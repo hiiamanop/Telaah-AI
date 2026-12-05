@@ -175,7 +175,9 @@ async function main(): Promise<void> {
   console.log(`Sparse index: ${SPARSE_INDEX_PATH}`);
 }
 
-main().catch((error) => {
-  console.error("RAG indexing failed:", error);
-  process.exitCode = 1;
-});
+main()
+  .then(() => process.exit(0))
+  .catch((error) => {
+    console.error("RAG indexing failed:", error);
+    process.exit(1);
+  });

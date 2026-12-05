@@ -247,6 +247,18 @@ describe("evaluation runner", () => {
     expect(run.scores[2].failures.join(" ")).toContain("generator error: boom");
   });
 
+  it("records samples when requested", async () => {
+    const run = await runEvaluation(
+      questions.slice(0, 2),
+      async () => ({ answer: "BBCA." }),
+      { includeSamples: true }
+    );
+    expect(run.samples).toHaveLength(2);
+    expect(run.samples?.[0].question.id).toBe("runner-pass");
+    expect(run.samples?.[1].question.id).toBe("runner-fail");
+    expect(run.samples?.[1].score.passed).toBe(false);
+  });
+
   it("supports concurrency and empty sets", async () => {
     const run = await runEvaluation(
       questions.slice(0, 2),

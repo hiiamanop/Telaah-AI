@@ -116,10 +116,17 @@ export interface CategorySummary {
   averages: EvalAverages;
 }
 
+export interface EvalSampleRecord {
+  question: GoldenQuestion;
+  sample: EvalSample;
+  score: QuestionScore;
+}
+
 export interface EvalRun {
   generatedAt: string;
   questions: number;
   scores: QuestionScore[];
   summary: EvalSummary;
   byCategory: CategorySummary[];
+  samples?: EvalSampleRecord[];
 }

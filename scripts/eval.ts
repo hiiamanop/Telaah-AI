@@ -9,6 +9,7 @@ if (fs.existsSync(".env")) {
   }
 }
 
+import { withEvalLock } from "../src/lib/eval/lock";
 import { GOLDEN_SET } from "../src/lib/eval/golden-set";
 import { createLiveEvalGenerator } from "../src/lib/eval/live";
 import { renderMarkdownReport } from "../src/lib/eval/metrics";
@@ -22,6 +23,7 @@ interface CliOptions {
   id?: string;
   concurrency: number;
   classifier: boolean;
+  saveSamples: boolean;
   outDir: string;
 }
 
@@ -30,11 +32,13 @@ function parseArgs(argv: string[]): CliOptions {
     live: process.env.EVAL_LIVE === "1",
     concurrency: 1,
     classifier: false,
+    saveSamples: false,
     outDir: path.join("docs", "portfolio", "evals"),
   };
   for (const arg of argv) {
     if (arg === "--live") options.live = true;
     else if (arg === "--classifier") options.classifier = true;
+    else if (arg === "--save-samples") options.saveSamples = true;
     else if (arg.startsWith("--category=")) options.category = arg.split("=")[1];
     else if (arg.startsWith("--route=")) options.route = arg.split("=")[1];
     else if (arg.startsWith("--id=")) options.id = arg.split("=")[1];
@@ -57,6 +61,7 @@ Usage:
   npm run eval -- --live --category=valuation
   npm run eval -- --live --route=analysis --concurrency=1
   npm run eval -- --live --classifier  Use the LLM classifier for intent/claims
+  npm run eval -- --live --save-samples  Save failed answer/context samples
 
 Options:
   --live                 Run against the real pipeline and market data
@@ -65,6 +70,7 @@ Options:
   --route=<name>        Filter by expected route
   --concurrency=<n>     Parallel questions (default 1; keep low for rate limits)
   --classifier          Use the LLM classifier (costs an extra model call)
+  --save-samples        Save failed answer/context samples for debugging
   --out=<dir>           Output directory (default docs/portfolio/evals)
 
 Environment:
@@ -105,18 +111,34 @@ function filterQuestions(options: CliOptions): typeof GOLDEN_SET {
   });
 }
 
-function writeReport(run: EvalRun, outDir: string): { json: string; md: string } {
+function writeReport(
+  run: EvalRun,
+  outDir: string
+): { json: string; md: string; samples?: string } {
   fs.mkdirSync(outDir, { recursive: true });
   const stamp = new Date().toISOString().replace(/[:.]/g, "-");
   const json = path.join(outDir, `baseline-${stamp}.json`);
   const md = path.join(outDir, `baseline-${stamp}.md`);
-  const jsonText = JSON.stringify(run, null, 2);
+  const { samples, ...report } = run;
+  const jsonText = JSON.stringify(report, null, 2);
   const markdown = renderMarkdownReport(run);
   fs.writeFileSync(json, jsonText);
   fs.writeFileSync(md, markdown);
   fs.writeFileSync(path.join(outDir, "latest.json"), jsonText);
   fs.writeFileSync(path.join(outDir, "latest.md"), markdown);
-  return { json, md };
+
+  let samplesPath: string | undefined;
+  const failedSamples = (samples ?? []).filter(
+    (record) => !record.score.passed
+  );
+  if (failedSamples.length > 0) {
+    samplesPath = path.join(outDir, `samples-${stamp}.json`);
+    const samplesText = JSON.stringify(failedSamples, null, 2);
+    fs.writeFileSync(samplesPath, samplesText);
+    fs.writeFileSync(path.join(outDir, "latest-samples.json"), samplesText);
+  }
+
+  return { json, md, samples: samplesPath };
 }
 
 async function main(): Promise<void> {
@@ -161,6 +183,7 @@ async function main(): Promise<void> {
   });
   const run = await runEvaluation(questions, generator, {
     concurrency: options.concurrency,
+    includeSamples: options.saveSamples,
   });
   const files = writeReport(run, options.outDir);
 
@@ -171,13 +194,18 @@ async function main(): Promise<void> {
   );
   console.log(`Report: ${files.md}`);
   console.log(`Raw:    ${files.json}`);
+  if (files.samples) {
+    console.log(`Samples: ${files.samples}`);
+  }
   if (run.summary.passed < run.summary.total) {
     process.exitCode = 1;
   }
 }
 
-main()
-  .then(() => process.exit(0))
+withEvalLock("rag-cli", main)
+  .then(() =>
+    process.exit(typeof process.exitCode === "number" ? process.exitCode : 0)
+  )
   .catch((error) => {
     console.error("Evaluation failed:", error);
     process.exit(1);

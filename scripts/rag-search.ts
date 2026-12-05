@@ -8,6 +8,7 @@ if (fs.existsSync(".env")) {
   }
 }
 
+import { withEvalLock } from "../src/lib/eval/lock";
 import { getDocumentIndex } from "../src/lib/rag/service";
 import { retrieveDocuments } from "../src/lib/rag/retrieval";
 import type { DocumentSearchFilter } from "../src/lib/rag/types";
@@ -86,8 +87,10 @@ async function main(): Promise<void> {
   });
 }
 
-main()
-  .then(() => process.exit(0))
+withEvalLock("rag-cli", main)
+  .then(() =>
+    process.exit(typeof process.exitCode === "number" ? process.exitCode : 0)
+  )
   .catch((error) => {
     console.error("Document search failed:", error);
     process.exit(1);

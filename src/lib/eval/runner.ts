@@ -7,6 +7,7 @@ import {
 import type {
   EvalRun,
   EvalSample,
+  EvalSampleRecord,
   EvalThresholds,
   GoldenQuestion,
   QuestionScore,
@@ -19,6 +20,7 @@ export type EvalGenerator = (
 export interface EvalRunOptions {
   thresholds?: Partial<EvalThresholds>;
   concurrency?: number;
+  includeSamples?: boolean;
 }
 
 export async function runEvaluation(
@@ -32,6 +34,7 @@ export async function runEvaluation(
   };
   const concurrency = Math.max(1, Math.min(options.concurrency ?? 1, 8));
   const scores: QuestionScore[] = new Array(questions.length);
+  const samples: EvalSampleRecord[] = new Array(questions.length);
   let cursor = 0;
 
   const worker = async (): Promise<void> => {
@@ -43,19 +46,20 @@ export async function runEvaluation(
       const question = questions[index];
       try {
         const sample = await generate(question);
-        scores[index] = scoreQuestion(question, sample, thresholds);
+        const score = scoreQuestion(question, sample, thresholds);
+        scores[index] = score;
+        if (options.includeSamples) {
+          samples[index] = { question, sample, score };
+        }
       } catch (error) {
-        const failed = scoreQuestion(
-          question,
-          {
-            answer: "",
-            evidenceModules: [],
-            evidenceIds: [],
-            refused: false,
-            abstained: false,
-          },
-          thresholds
-        );
+        const failedSample: EvalSample = {
+          answer: "",
+          evidenceModules: [],
+          evidenceIds: [],
+          refused: false,
+          abstained: false,
+        };
+        const failed = scoreQuestion(question, failedSample, thresholds);
         failed.failures.unshift(
           `generator error: ${
             error instanceof Error ? error.message : String(error)
@@ -63,6 +67,9 @@ export async function runEvaluation(
         );
         failed.passed = false;
         scores[index] = failed;
+        if (options.includeSamples) {
+          samples[index] = { question, sample: failedSample, score: failed };
+        }
       }
     }
   };
@@ -84,5 +91,8 @@ export async function runEvaluation(
     scores: filled,
     summary: summarizeScores(filled),
     byCategory: summarizeByCategory(filled),
+    samples: options.includeSamples
+      ? samples.filter((sample): sample is EvalSampleRecord => Boolean(sample))
+      : undefined,
   };
 }

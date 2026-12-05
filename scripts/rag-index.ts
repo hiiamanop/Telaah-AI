@@ -9,6 +9,7 @@ if (fs.existsSync(".env")) {
   }
 }
 
+import { withEvalLock } from "../src/lib/eval/lock";
 import { getEmbedding } from "../src/lib/vector/embeddings";
 import { chunkDocument } from "../src/lib/rag/chunk";
 import { QdrantDocumentStore } from "../src/lib/rag/dense";
@@ -175,8 +176,10 @@ async function main(): Promise<void> {
   console.log(`Sparse index: ${SPARSE_INDEX_PATH}`);
 }
 
-main()
-  .then(() => process.exit(0))
+withEvalLock("rag-cli", main)
+  .then(() =>
+    process.exit(typeof process.exitCode === "number" ? process.exitCode : 0)
+  )
   .catch((error) => {
     console.error("RAG indexing failed:", error);
     process.exit(1);

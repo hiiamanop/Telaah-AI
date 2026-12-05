@@ -14,6 +14,8 @@ import {
   InsiderClusterAnalysis,
   CommodityLensData,
 } from "../sectors/types";
+import type { GroundingReport } from "./grounding";
+import type { RetrievedDocument } from "../rag/types";
 
 export type AnalysisMode = "quick" | "full";
 
@@ -138,6 +140,8 @@ export interface CompanyIntelligenceReport {
   dataSource: "open-market" | "sectors";
   dataVersion: number;
   dataLimitations: string[];
+  documents?: RetrievedDocument[];
+  grounding?: GroundingReport;
   synthesisFailed?: boolean;
   synthesisError?: string;
 

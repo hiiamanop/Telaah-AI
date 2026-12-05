@@ -2,7 +2,17 @@
 
 import React, { useState } from "react";
 import { EvidenceRecord } from "@/lib/agent/types";
-import { X, Database, Copy, Check, Filter, ExternalLink, Code } from "lucide-react";
+import type { GroundingReport } from "@/lib/agent/grounding";
+import type { RetrievedDocument } from "@/lib/rag/types";
+import {
+  X,
+  Database,
+  Copy,
+  Check,
+  ExternalLink,
+  Code,
+  ShieldCheck,
+} from "lucide-react";
 
 interface EvidenceDrawerProps {
   isOpen: boolean;
@@ -16,6 +26,8 @@ interface EvidenceDrawerProps {
     provider?: string;
   }>;
   selectedEvidenceId?: string | null;
+  documents?: RetrievedDocument[];
+  grounding?: GroundingReport;
 }
 
 export const EvidenceDrawer: React.FC<EvidenceDrawerProps> = ({
@@ -24,8 +36,12 @@ export const EvidenceDrawer: React.FC<EvidenceDrawerProps> = ({
   evidenceRecords,
   toolCallTrace,
   selectedEvidenceId,
+  documents = [],
+  grounding,
 }) => {
-  const [activeTab, setActiveTab] = useState<"records" | "trace">("records");
+  const [activeTab, setActiveTab] = useState<"records" | "documents" | "trace">(
+    "records"
+  );
   const [filterModule, setFilterModule] = useState<string>("all");
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
@@ -69,7 +85,7 @@ export const EvidenceDrawer: React.FC<EvidenceDrawerProps> = ({
 
         {/* Tab Switcher */}
         <div className="px-5 py-2.5 border-b border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.04] flex items-center justify-between text-xs">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               onClick={() => setActiveTab("records")}
               className={`px-3 py-1.5 rounded-lg font-medium transition ${
@@ -79,6 +95,16 @@ export const EvidenceDrawer: React.FC<EvidenceDrawerProps> = ({
               }`}
             >
               Evidence Records ({evidenceRecords.length})
+            </button>
+            <button
+              onClick={() => setActiveTab("documents")}
+              className={`px-3 py-1.5 rounded-lg font-medium transition ${
+                activeTab === "documents"
+                  ? "bg-emerald-600/30 text-emerald-300 border border-emerald-500/40"
+                  : "text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200"
+              }`}
+            >
+              Dokumen ({documents.length})
             </button>
             <button
               onClick={() => setActiveTab("trace")}
@@ -184,6 +210,117 @@ export const EvidenceDrawer: React.FC<EvidenceDrawerProps> = ({
                   </div>
                 );
               })}
+            </div>
+          ) : activeTab === "documents" ? (
+            <div className="space-y-4">
+              <div className="p-4 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.03]">
+                <div className="flex items-center gap-2 mb-2">
+                  <ShieldCheck className="w-4 h-4 text-emerald-500" />
+                  <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
+                    Grounding & Sitasi
+                  </span>
+                </div>
+                {grounding ? (
+                  <div className="grid grid-cols-2 gap-2 text-[11px] text-slate-600 dark:text-slate-300">
+                    <div>
+                      Numeric grounding:{" "}
+                      <b>{(grounding.numericGroundingRatio * 100).toFixed(1)}%</b>
+                    </div>
+                    <div>
+                      Citation precision:{" "}
+                      <b>{(grounding.citationPrecision * 100).toFixed(1)}%</b>
+                    </div>
+                    <div>
+                      Evidence valid: <b>{grounding.citedEvidenceIds.length}</b>
+                    </div>
+                    <div>
+                      Evidence tidak dikenal:{" "}
+                      <b
+                        className={
+                          grounding.invalidEvidenceIds.length > 0
+                            ? "text-rose-500"
+                            : ""
+                        }
+                      >
+                        {grounding.invalidEvidenceIds.length}
+                      </b>
+                    </div>
+                  </div>
+                ) : (
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    Belum ada metadata grounding untuk laporan ini.
+                  </p>
+                )}
+                {grounding && grounding.ungroundedNumbers.length > 0 && (
+                  <p className="mt-2 text-[11px] text-amber-600 dark:text-amber-400">
+                    Angka belum tertelusur:{" "}
+                    {grounding.ungroundedNumbers.slice(0, 5).join(", ")}
+                  </p>
+                )}
+              </div>
+
+              {documents.length === 0 ? (
+                <div className="p-4 rounded-xl border border-dashed border-slate-300 dark:border-white/10 text-xs text-slate-500 dark:text-slate-400">
+                  Tidak ada dokumen pendukung pada laporan ini. Jalankan
+                  pipeline indexing dokumen untuk filing/berita.
+                </div>
+              ) : (
+                documents.map((document) => (
+                  <div
+                    key={document.evidenceId}
+                    className="p-4 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.03]"
+                  >
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="font-mono text-xs font-bold text-emerald-500">
+                        #{document.evidenceId}
+                      </span>
+                      <span className="text-[10px] uppercase font-semibold px-2 py-0.5 rounded bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-white/10">
+                        {document.kind ?? "document"}
+                      </span>
+                    </div>
+                    <h4 className="text-sm font-semibold text-slate-900 dark:text-white">
+                      {document.title}
+                    </h4>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                      {document.section}
+                      {document.page ? ` · halaman ${document.page}` : ""}
+                      {document.publishedAt
+                        ? ` · ${document.publishedAt.slice(0, 10)}`
+                        : ""}
+                    </p>
+                    <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed mt-2 line-clamp-4">
+                      {document.parentText || document.text}
+                    </p>
+                    <div className="flex items-center justify-between mt-3 text-[10px]">
+                      <a
+                        href={document.sourceUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="flex items-center gap-1 text-blue-500 hover:text-blue-400"
+                      >
+                        <ExternalLink className="w-3 h-3" /> Sumber
+                      </a>
+                      <button
+                        onClick={() =>
+                          handleCopy(document.evidenceId, `doc-${document.evidenceId}`)
+                        }
+                        className="flex items-center gap-1 text-slate-500 hover:text-slate-700 dark:hover:text-slate-300"
+                      >
+                        {copiedId === `doc-${document.evidenceId}` ? (
+                          <>
+                            <Check className="w-3 h-3 text-emerald-400" />
+                            Tersalin
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="w-3 h-3" /> Salin ID
+                          </>
+                        )}
+                      </button>
+                    </div>
+                  </div>
+                ))
+              )}
             </div>
           ) : (
             <div className="space-y-3">

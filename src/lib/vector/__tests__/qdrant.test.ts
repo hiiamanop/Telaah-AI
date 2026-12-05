@@ -35,7 +35,7 @@ describe("semantic cache versioning", () => {
       );
     vi.stubGlobal("fetch", fetchMock);
 
-    await searchSemanticReportCache("BBCA prospek", "BBCA", 0.88, "full");
+    await searchSemanticReportCache("BBCA prospek", "BBCA", 0.88, "full", "rag-v1");
 
     const searchCall = fetchMock.mock.calls.find((call) =>
       String(call[0]).includes("/points/search")
@@ -45,6 +45,7 @@ describe("semantic cache versioning", () => {
       expect.arrayContaining([
         { key: "dataSource", match: { value: CACHE_DATA_SOURCE } },
         { key: "dataVersion", match: { value: CACHE_DATA_VERSION } },
+        { key: "ragVersion", match: { value: "rag-v1" } },
       ])
     );
   });
@@ -74,7 +75,8 @@ describe("semantic cache versioning", () => {
       "BBCA prospek",
       "BBCA",
       { symbol: "BBCA" } as any,
-      "full"
+      "full",
+      "rag-v1"
     );
 
     const upsertCall = fetchMock.mock.calls.find(
@@ -83,5 +85,6 @@ describe("semantic cache versioning", () => {
     const body = JSON.parse(String(upsertCall?.[1]?.body));
     expect(body.points[0].payload.dataSource).toBe(CACHE_DATA_SOURCE);
     expect(body.points[0].payload.dataVersion).toBe(CACHE_DATA_VERSION);
+    expect(body.points[0].payload.ragVersion).toBe("rag-v1");
   });
 });

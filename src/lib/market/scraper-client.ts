@@ -76,6 +76,38 @@ export interface ScraperInsiderFeed {
   limitations?: string[];
 }
 
+export interface ScraperAnnouncement {
+  id: string | number | null;
+  date: string | null;
+  title: string;
+  body: string;
+  symbol: string;
+  category: string | null;
+  attachment_url: string | null;
+  attachments: Array<{ url: string; filename: string }>;
+}
+
+export interface ScraperDocumentPage {
+  page: number;
+  text: string;
+}
+
+export interface ScraperFilingDocument {
+  id: string;
+  symbol: string;
+  title: string;
+  date: string | null;
+  category: string | null;
+  body: string;
+  source_url: string;
+  attachment_url: string | null;
+  pages: ScraperDocumentPage[];
+  page_count: number;
+  text: string;
+  unparsed: boolean;
+  source: string;
+}
+
 export class ScraperClient {
   private readonly baseUrl: string | null;
   private readonly fetchImpl: typeof fetch;
@@ -231,6 +263,30 @@ export class ScraperClient {
       90_000
     );
     return result?.results ?? null;
+  }
+
+  async getAnnouncements(
+    symbol: string,
+    days = 365
+  ): Promise<ScraperAnnouncement[] | null> {
+    const result = await this.get<{ results: ScraperAnnouncement[] }>(
+      `/v1/idx/announcements/${encodeURIComponent(symbol)}`,
+      { symbol, days },
+      90_000
+    );
+    return result?.results ?? null;
+  }
+
+  async getAnnouncementDocument(
+    symbol: string,
+    announcementId: string,
+    days = 365
+  ): Promise<ScraperFilingDocument | null> {
+    return this.get<ScraperFilingDocument>(
+      `/v1/idx/announcement-document/${encodeURIComponent(symbol)}`,
+      { announcement_id: announcementId, days },
+      120_000
+    );
   }
 
   async getInsiderFeed(

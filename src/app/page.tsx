@@ -1407,6 +1407,8 @@ export default function Home() {
             evidenceRecords={report.evidenceRecords}
             toolCallTrace={report.toolCallTrace}
             selectedEvidenceId={selectedEvidenceId}
+            documents={report.documents}
+            grounding={report.grounding}
           />
 
           <ShareModal

@@ -1,0 +1,306 @@
+{
+  "generatedAt": "2026-12-05T04:13:32.144Z",
+  "questions": 12,
+  "k": 5,
+  "scores": [
+    {
+      "id": "doc-risk-bbca",
+      "category": "risk",
+      "passed": true,
+      "recallAtK": 1,
+      "mrr": 1,
+      "ndcgAtK": 1,
+      "evidenceCoverage": 1,
+      "latencyMs": 1,
+      "failures": []
+    },
+    {
+      "id": "doc-margin-bbca",
+      "category": "performance",
+      "passed": true,
+      "recallAtK": 1,
+      "mrr": 1,
+      "ndcgAtK": 1,
+      "evidenceCoverage": 1,
+      "latencyMs": 0,
+      "failures": []
+    },
+    {
+      "id": "doc-governance-bbca",
+      "category": "governance",
+      "passed": true,
+      "recallAtK": 1,
+      "mrr": 1,
+      "ndcgAtK": 1,
+      "evidenceCoverage": 1,
+      "latencyMs": 0,
+      "failures": []
+    },
+    {
+      "id": "doc-equity-bbca",
+      "category": "equity",
+      "passed": true,
+      "recallAtK": 1,
+      "mrr": 1,
+      "ndcgAtK": 1,
+      "evidenceCoverage": 1,
+      "latencyMs": 0,
+      "failures": []
+    },
+    {
+      "id": "doc-cashflow-bbca",
+      "category": "cash_flow",
+      "passed": true,
+      "recallAtK": 1,
+      "mrr": 1,
+      "ndcgAtK": 1,
+      "evidenceCoverage": 1,
+      "latencyMs": 1,
+      "failures": []
+    },
+    {
+      "id": "doc-segment-bbca",
+      "category": "segment",
+      "passed": true,
+      "recallAtK": 1,
+      "mrr": 1,
+      "ndcgAtK": 1,
+      "evidenceCoverage": 1,
+      "latencyMs": 0,
+      "failures": []
+    },
+    {
+      "id": "doc-dividend-bbca",
+      "category": "corporate_action",
+      "passed": true,
+      "recallAtK": 1,
+      "mrr": 1,
+      "ndcgAtK": 1,
+      "evidenceCoverage": 1,
+      "latencyMs": 0,
+      "failures": []
+    },
+    {
+      "id": "doc-strategy-tlkm",
+      "category": "strategy",
+      "passed": true,
+      "recallAtK": 1,
+      "mrr": 1,
+      "ndcgAtK": 1,
+      "evidenceCoverage": 1,
+      "latencyMs": 0,
+      "failures": []
+    },
+    {
+      "id": "doc-news-bumi",
+      "category": "news",
+      "passed": true,
+      "recallAtK": 1,
+      "mrr": 1,
+      "ndcgAtK": 1,
+      "evidenceCoverage": 1,
+      "latencyMs": 0,
+      "failures": []
+    },
+    {
+      "id": "doc-risk-news-bumi",
+      "category": "news",
+      "passed": true,
+      "recallAtK": 1,
+      "mrr": 1,
+      "ndcgAtK": 1,
+      "evidenceCoverage": 1,
+      "latencyMs": 0,
+      "failures": []
+    },
+    {
+      "id": "doc-filing-goto",
+      "category": "filing",
+      "passed": true,
+      "recallAtK": 1,
+      "mrr": 1,
+      "ndcgAtK": 1,
+      "evidenceCoverage": 1,
+      "latencyMs": 0,
+      "failures": []
+    },
+    {
+      "id": "doc-performance-adro",
+      "category": "performance",
+      "passed": true,
+      "recallAtK": 1,
+      "mrr": 1,
+      "ndcgAtK": 1,
+      "evidenceCoverage": 1,
+      "latencyMs": 0,
+      "failures": []
+    }
+  ],
+  "summary": {
+    "total": 12,
+    "passed": 12,
+    "passRate": 1,
+    "averages": {
+      "recallAtK": 1,
+      "mrr": 1,
+      "ndcgAtK": 1,
+      "evidenceCoverage": 1,
+      "citationPrecision": 0,
+      "citationRecall": 0,
+      "numericGrounding": 0
+    },
+    "totalLatencyMs": 2
+  },
+  "byCategory": [
+    {
+      "category": "cash_flow",
+      "total": 1,
+      "passed": 1,
+      "passRate": 1,
+      "averages": {
+        "recallAtK": 1,
+        "mrr": 1,
+        "ndcgAtK": 1,
+        "evidenceCoverage": 1,
+        "citationPrecision": 0,
+        "citationRecall": 0,
+        "numericGrounding": 0
+      }
+    },
+    {
+      "category": "corporate_action",
+      "total": 1,
+      "passed": 1,
+      "passRate": 1,
+      "averages": {
+        "recallAtK": 1,
+        "mrr": 1,
+        "ndcgAtK": 1,
+        "evidenceCoverage": 1,
+        "citationPrecision": 0,
+        "citationRecall": 0,
+        "numericGrounding": 0
+      }
+    },
+    {
+      "category": "equity",
+      "total": 1,
+      "passed": 1,
+      "passRate": 1,
+      "averages": {
+        "recallAtK": 1,
+        "mrr": 1,
+        "ndcgAtK": 1,
+        "evidenceCoverage": 1,
+        "citationPrecision": 0,
+        "citationRecall": 0,
+        "numericGrounding": 0
+      }
+    },
+    {
+      "category": "filing",
+      "total": 1,
+      "passed": 1,
+      "passRate": 1,
+      "averages": {
+        "recallAtK": 1,
+        "mrr": 1,
+        "ndcgAtK": 1,
+        "evidenceCoverage": 1,
+        "citationPrecision": 0,
+        "citationRecall": 0,
+        "numericGrounding": 0
+      }
+    },
+    {
+      "category": "governance",
+      "total": 1,
+      "passed": 1,
+      "passRate": 1,
+      "averages": {
+        "recallAtK": 1,
+        "mrr": 1,
+        "ndcgAtK": 1,
+        "evidenceCoverage": 1,
+        "citationPrecision": 0,
+        "citationRecall": 0,
+        "numericGrounding": 0
+      }
+    },
+    {
+      "category": "news",
+      "total": 2,
+      "passed": 2,
+      "passRate": 1,
+      "averages": {
+        "recallAtK": 1,
+        "mrr": 1,
+        "ndcgAtK": 1,
+        "evidenceCoverage": 1,
+        "citationPrecision": 0,
+        "citationRecall": 0,
+        "numericGrounding": 0
+      }
+    },
+    {
+      "category": "performance",
+      "total": 2,
+      "passed": 2,
+      "passRate": 1,
+      "averages": {
+        "recallAtK": 1,
+        "mrr": 1,
+        "ndcgAtK": 1,
+        "evidenceCoverage": 1,
+        "citationPrecision": 0,
+        "citationRecall": 0,
+        "numericGrounding": 0
+      }
+    },
+    {
+      "category": "risk",
+      "total": 1,
+      "passed": 1,
+      "passRate": 1,
+      "averages": {
+        "recallAtK": 1,
+        "mrr": 1,
+        "ndcgAtK": 1,
+        "evidenceCoverage": 1,
+        "citationPrecision": 0,
+        "citationRecall": 0,
+        "numericGrounding": 0
+      }
+    },
+    {
+      "category": "segment",
+      "total": 1,
+      "passed": 1,
+      "passRate": 1,
+      "averages": {
+        "recallAtK": 1,
+        "mrr": 1,
+        "ndcgAtK": 1,
+        "evidenceCoverage": 1,
+        "citationPrecision": 0,
+        "citationRecall": 0,
+        "numericGrounding": 0
+      }
+    },
+    {
+      "category": "strategy",
+      "total": 1,
+      "passed": 1,
+      "passRate": 1,
+      "averages": {
+        "recallAtK": 1,
+        "mrr": 1,
+        "ndcgAtK": 1,
+        "evidenceCoverage": 1,
+        "citationPrecision": 0,
+        "citationRecall": 0,
+        "numericGrounding": 0
+      }
+    }
+  ]
+}

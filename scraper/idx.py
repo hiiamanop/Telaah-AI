@@ -11,6 +11,7 @@ from scrapling.fetchers import Fetcher, StealthySession
 
 from .cache import TTLCache
 from .errors import UpstreamError
+from .filing_document import extract_pdf_pages, normalize_announcement_document
 
 logger = logging.getLogger("telaah.idx")
 logging.getLogger("scrapling").setLevel(logging.WARNING)
@@ -440,6 +441,62 @@ def get_announcements(
     )
     payload = fetch_json(url, cache_key=cache_key)
     return normalize_announcements(payload)
+
+
+def _safe_attachment_url(url: str | None) -> str | None:
+    if not url:
+        return None
+    value = url.strip()
+    if value.startswith("/"):
+        return f"{IDX_BASE}{value}"
+    if value.startswith("https://www.idx.co.id/") or value.startswith(
+        "http://www.idx.co.id/"
+    ):
+        return value
+    return None
+
+
+def get_announcement_document(
+    symbol: str,
+    announcement_id: str,
+    *,
+    days: int = 365,
+) -> dict[str, Any] | None:
+    clean = symbol.upper().strip()
+    today = datetime.now(timezone.utc)
+    date_from = (today - timedelta(days=days)).strftime("%Y%m%d")
+    date_to = today.strftime("%Y%m%d")
+    announcements = get_announcements(
+        clean,
+        page_size=1000,
+        date_from=date_from,
+        date_to=date_to,
+    )
+    target = next(
+        (
+            item
+            for item in announcements
+            if str(item.get("id")) == str(announcement_id)
+        ),
+        None,
+    )
+    if target is None:
+        return None
+
+    url = _safe_attachment_url(target.get("attachment_url"))
+    if not url:
+        return normalize_announcement_document(target, [], unparsed=True)
+
+    try:
+        body = fetch_bytes(url, cache_key=f"doc:{url}")
+        pages = extract_pdf_pages(body)
+    except Exception as exc:  # noqa: BLE001 - mark unparsed, never invent text
+        logger.warning("Gagal mengekstrak dokumen %s: %s", url, exc)
+        return normalize_announcement_document(
+            target, [], source_url=url, unparsed=True
+        )
+
+    return normalize_announcement_document(target, pages, source_url=url)
 
 
 def normalize_suspensions(payload: dict[str, Any]) -> list[dict[str, Any]]:

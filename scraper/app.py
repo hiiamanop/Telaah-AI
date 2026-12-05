@@ -71,6 +71,26 @@ def announcements(
     }
 
 
+@app.get("/v1/idx/announcement-document/{symbol}")
+def announcement_document(
+    symbol: str,
+    announcement_id: str = Query(..., min_length=1),
+    days: int = Query(default=365, ge=1, le=730),
+) -> dict[str, Any]:
+    result = idx.get_announcement_document(symbol, announcement_id, days=days)
+    if not result:
+        return JSONResponse(
+            status_code=404,
+            content={
+                "error": (
+                    f"Dokumen {announcement_id} untuk {symbol.upper()} "
+                    "tidak ditemukan."
+                )
+            },
+        )
+    return result
+
+
 @app.get("/v1/idx/insider/{symbol}")
 def insider(
     symbol: str,

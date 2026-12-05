@@ -60,6 +60,13 @@ data/bandar-alerts.log
 data/backups/
 data/harmonic_alerts_cache.json
 data/alert_watchlist.json
+data/rag_index/
+
+# generated evaluation run history; keep curated latest-* reports
+docs/portfolio/evals/documents-*.json
+docs/portfolio/evals/documents-*.md
+docs/portfolio/evals/baseline-*.json
+docs/portfolio/evals/baseline-*.md
 
 # python scraper
 __pycache__/

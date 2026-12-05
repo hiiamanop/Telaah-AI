@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { getRedisReady } from "@/lib/storage/redis";
+import { getDocumentIndexSummary } from "@/lib/rag/service";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -109,6 +110,20 @@ export async function GET() {
   });
 
   checks.stockbit = await timed(checkStockbit);
+
+  checks.documents = await timed(async () => {
+    const summary = getDocumentIndexSummary();
+    if (summary.chunks === 0) {
+      return {
+        status: "degraded",
+        detail: "index dokumen belum dibangun",
+      };
+    }
+    return {
+      status: "ok",
+      detail: `${summary.chunks} chunks · ${summary.version}`,
+    };
+  });
 
   const coreDown = ["redis", "qdrant"].some(
     (key) => checks[key]?.status === "down"

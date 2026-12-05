@@ -67,6 +67,8 @@ docs/portfolio/evals/documents-*.json
 docs/portfolio/evals/documents-*.md
 docs/portfolio/evals/baseline-*.json
 docs/portfolio/evals/baseline-*.md
+docs/portfolio/evals/samples-*.json
+docs/portfolio/evals/latest-samples.json
 
 # python scraper
 __pycache__/

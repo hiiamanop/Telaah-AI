@@ -294,6 +294,7 @@ Data belum disinkronkan lintas browser atau akun pengguna.
 - [`Design.md`](./Design.md) — rancangan tampilan dan pengalaman pengguna
 - [`API-MAP-Telaah-360.md`](./API-MAP-Telaah-360.md) — pemetaan endpoint
 - [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md) — arsitektur runtime setelah pembaruan pipeline RAG
+- [`docs/AI_ENGINEERING_ROADMAP.md`](./docs/AI_ENGINEERING_ROADMAP.md) — roadmap AI engineering dan portofolio berbasis Telaah-AI
 - [`Sectors-API-v2-Audit.md`](./Sectors-API-v2-Audit.md) — catatan historis audit Sectors API v2 (legacy)
 - [`docs/superpowers/specs/`](./docs/superpowers/specs/) — spesifikasi perubahan besar
 - [`docs/superpowers/plans/`](./docs/superpowers/plans/) — implementation plans

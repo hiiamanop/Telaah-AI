@@ -7,7 +7,7 @@ import { getEmbedding } from "./embeddings";
 
 const QDRANT_BASE_URL = process.env.QDRANT_URL || "http://localhost:6333";
 const COLLECTION_NAME = "telaah_harmonic_knowledge";
-const VECTOR_SIZE = 1536;
+const VECTOR_SIZE = Number(process.env.EMBEDDING_DIMENSIONS || 1536);
 
 export interface HarmonicKnowledgeHit {
   score: number;
@@ -73,7 +73,9 @@ export async function ingestHarmonicKnowledge(): Promise<number> {
     payload: HarmonicKnowledgeDoc;
   }> = [];
   for (const doc of HARMONIC_KNOWLEDGE) {
-    const vector = await getEmbedding(`${doc.title}\n${doc.content}`);
+    const vector = await getEmbedding(`${doc.title}\n${doc.content}`, {
+      kind: "document",
+    });
     if (!vector) continue;
     points.push({ id: pointId(doc.id), vector, payload: doc });
   }
@@ -127,7 +129,7 @@ export async function searchHarmonicKnowledge(
   try {
     const ready = await ensureCollection();
     if (!ready) return keywordSearch(query, options.pattern, limit);
-    const vector = await getEmbedding(query);
+    const vector = await getEmbedding(query, { kind: "query" });
     if (!vector) return keywordSearch(query, options.pattern, limit);
     const response = await fetch(
       `${QDRANT_BASE_URL}/collections/${COLLECTION_NAME}/points/search`,

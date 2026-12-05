@@ -6,7 +6,9 @@ import type {
 } from "./types";
 
 export const DOCUMENT_COLLECTION = "telaah_document_chunks";
-export const DOCUMENT_VECTOR_SIZE = 1536;
+export const DOCUMENT_VECTOR_SIZE = Number(
+  process.env.EMBEDDING_DIMENSIONS || 1536
+);
 
 export interface DenseSearchHit {
   chunk: DocumentChunk;

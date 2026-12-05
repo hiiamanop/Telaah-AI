@@ -1,4 +1,4 @@
-import { getEmbedding } from "@/lib/vector/embeddings";
+import { getEmbedding, type EmbeddingFn } from "@/lib/vector/embeddings";
 import { QdrantDocumentStore, type DenseSearchHit } from "./dense";
 import { hybridSearch, type HybridSearchOptions } from "./hybrid";
 import { BM25Index } from "./sparse";
@@ -20,7 +20,7 @@ export interface DocumentIndexOptions {
   dense?: DocumentDenseStore;
   sparse?: BM25Index;
   sparseState?: unknown;
-  embed?: (text: string) => Promise<number[] | null>;
+  embed?: EmbeddingFn;
   batchSize?: number;
 }
 
@@ -38,7 +38,7 @@ export interface IndexResult {
 export class DocumentIndex {
   readonly dense: DocumentDenseStore;
   readonly sparse: BM25Index;
-  private readonly embed: (text: string) => Promise<number[] | null>;
+  private readonly embed: EmbeddingFn;
   private readonly batchSize: number;
 
   constructor(options: DocumentIndexOptions = {}) {
@@ -63,7 +63,8 @@ export class DocumentIndex {
       const vectors = await Promise.all(
         batch.map((chunk) =>
           this.embed(
-            `${chunk.metadata.title}\n${chunk.section}\n${chunk.text}`
+            `${chunk.metadata.title}\n${chunk.section}\n${chunk.text}`,
+            { kind: "document" }
           ).catch(() => null)
         )
       );

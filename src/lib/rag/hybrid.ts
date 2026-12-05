@@ -1,5 +1,6 @@
 import type { DenseSearchHit } from "./dense";
 import type { SparseSearchHit } from "./sparse";
+import type { EmbeddingFn } from "@/lib/vector/embeddings";
 import type {
   DocumentChunk,
   DocumentSearchFilter,
@@ -71,7 +72,7 @@ export interface HybridSearchOptions {
       options?: { limit?: number; filter?: DocumentSearchFilter }
     ): SparseSearchHit[];
   };
-  embed: (text: string) => Promise<number[] | null>;
+  embed: EmbeddingFn;
   filter?: DocumentSearchFilter;
   limit?: number;
   candidateLimit?: number;
@@ -90,7 +91,7 @@ export async function hybridSearch(
 
   let denseHits: DenseSearchHit[] = [];
   try {
-    const vector = await options.embed(query);
+    const vector = await options.embed(query, { kind: "query" });
     if (vector && vector.length > 0) {
       denseHits = await options.dense.search(
         vector,

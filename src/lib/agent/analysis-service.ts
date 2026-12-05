@@ -21,6 +21,11 @@ import {
 } from "@/lib/vector/qdrant";
 import { cacheGet, cacheSet, hashKey } from "@/lib/storage/json-cache";
 import { searchHarmonicKnowledge } from "@/lib/vector/harmonic-knowledge";
+import {
+  getDocumentIndexVersion,
+  retrieveDocumentEvidence,
+} from "@/lib/rag/service";
+import { routeDocumentQuery } from "@/lib/rag/retrieval";
 
 const HARMONIC_TERMS =
   /harmonic|prz|gartley|bat|butterfly|crab|shark|cypher/i;
@@ -45,11 +50,20 @@ function harmonicKnowledgeReply(
 function exactTerminalKey(
   prompt: string,
   mode: AnalysisMode,
-  symbol: string
+  symbol: string,
+  ragVersion?: string
 ): string {
   return `terminal:exact:${getTodayWIB()}:${hashKey(
-    `${prompt}|${mode}|${symbol}`
+    `${prompt}|${mode}|${symbol}|${ragVersion ?? "static"}`
   )}`;
+}
+
+function documentCacheVersion(
+  prompt: string,
+  symbol?: string
+): string | undefined {
+  if (!routeDocumentQuery(prompt, { symbol }).useDocuments) return undefined;
+  return getDocumentIndexVersion();
 }
 
 export type AnalysisResult =
@@ -117,7 +131,8 @@ export async function runAnalysis(input: AnalysisInput): Promise<AnalysisResult>
 
   // Exact prompt cache: avoids even the embedding call for a repeat prompt.
   if (confirmedSymbol && /^[A-Z]{4}$/.test(confirmedSymbol)) {
-    const exactKey = exactTerminalKey(prompt, mode, confirmedSymbol);
+    const ragVersion = documentCacheVersion(prompt, confirmedSymbol);
+    const exactKey = exactTerminalKey(prompt, mode, confirmedSymbol, ragVersion);
     const exact = await cacheGet<CompanyIntelligenceReport>(exactKey);
     if (
       exact &&
@@ -133,7 +148,13 @@ export async function runAnalysis(input: AnalysisInput): Promise<AnalysisResult>
         },
       };
     }
-    const cacheCheck = await searchSemanticReportCache(prompt, confirmedSymbol, 0.88, mode);
+    const cacheCheck = await searchSemanticReportCache(
+      prompt,
+      confirmedSymbol,
+      0.88,
+      mode,
+      ragVersion
+    );
     if (
       cacheCheck.isMatch &&
       cacheCheck.isFresh &&
@@ -195,7 +216,13 @@ export async function runAnalysis(input: AnalysisInput): Promise<AnalysisResult>
   }
 
   // Step 1b: Exact cache, then semantic vector cache with targetSymbol.
-  const exactKey = exactTerminalKey(prompt, mode, targetSymbol);
+  const targetRagVersion = documentCacheVersion(prompt, targetSymbol);
+  const exactKey = exactTerminalKey(
+    prompt,
+    mode,
+    targetSymbol,
+    targetRagVersion
+  );
   const exact = await cacheGet<CompanyIntelligenceReport>(exactKey);
   if (
     exact &&
@@ -211,7 +238,13 @@ export async function runAnalysis(input: AnalysisInput): Promise<AnalysisResult>
       },
     };
   }
-  const cacheHit = await searchSemanticReportCache(prompt, targetSymbol, 0.88, mode);
+  const cacheHit = await searchSemanticReportCache(
+    prompt,
+    targetSymbol,
+    0.88,
+    mode,
+    targetRagVersion
+  );
   if (
     cacheHit.isMatch &&
     cacheHit.isFresh &&
@@ -243,18 +276,34 @@ export async function runAnalysis(input: AnalysisInput): Promise<AnalysisResult>
     classification.claims
   );
 
-  // Step 3: Synthesis Guard & Final Report Generation
+  // Step 3: Optional document evidence for narrative questions.
+  const documentEvidence = await retrieveDocumentEvidence(prompt, {
+    symbol: targetSymbol,
+    intent: classification.intent,
+    limit: 5,
+  });
+  if (
+    documentEvidence.route.useDocuments &&
+    documentEvidence.documents.length === 0
+  ) {
+    evidence.dataLimitations.push(
+      "Tidak ada dokumen pendukung (filing/berita) yang ditemukan di indeks."
+    );
+  }
+
+  // Step 4: Synthesis Guard & Final Report Generation
   const report = await synthesizeIntelligenceReport(
     evidence,
     prompt,
     mode,
     classification.intent,
-    classification.claims
+    classification.claims,
+    documentEvidence.documents
   );
 
-  // Step 4: Save the exact prompt result and asynchronously update Qdrant.
+  // Step 5: Save the exact prompt result and asynchronously update Qdrant.
   await cacheSet(exactKey, report, 18 * 3600);
-  upsertReportToVectorCache(prompt, targetSymbol, report, mode)
+  upsertReportToVectorCache(prompt, targetSymbol, report, mode, targetRagVersion)
     .then((ok) => {
       if (!ok) console.warn("Qdrant vector cache upsert did not complete.");
     })

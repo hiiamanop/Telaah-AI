@@ -426,10 +426,19 @@ export const ReportHeader: React.FC<ReportHeaderProps> = ({
               <button
                 type="button"
                 onClick={onOpenEvidence}
-                title="Lihat Bukti Data & Audit Trail"
-                className="p-1.5 rounded-lg bg-white dark:bg-slate-800 hover:bg-slate-100 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-slate-900 transition"
+                title={
+                  report.documents && report.documents.length > 0
+                    ? `Lihat Bukti Data, Dokumen & Audit Trail (${report.documents.length} dokumen)`
+                    : "Lihat Bukti Data & Audit Trail"
+                }
+                className="relative p-1.5 rounded-lg bg-white dark:bg-slate-800 hover:bg-slate-100 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-slate-900 transition"
               >
                 <Database className="w-3.5 h-3.5" />
+                {report.documents && report.documents.length > 0 && (
+                  <span className="absolute -top-1.5 -right-1.5 min-w-4 h-4 px-1 rounded-full bg-emerald-500 text-[9px] font-bold text-white flex items-center justify-center">
+                    {report.documents.length}
+                  </span>
+                )}
               </button>
               {onOpenTradingPlan && (
                 <button

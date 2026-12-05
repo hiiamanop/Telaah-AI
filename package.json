@@ -8,7 +8,11 @@
     "start": "next start",
     "lint": "next lint",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "eval": "tsx scripts/eval.ts",
+    "eval:docs": "tsx scripts/eval-documents.ts",
+    "rag:index": "tsx scripts/rag-index.ts",
+    "rag:search": "tsx scripts/rag-search.ts"
   },
   "dependencies": {
     "clsx": "^2.1.1",

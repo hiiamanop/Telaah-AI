@@ -23,6 +23,7 @@ export interface VectorCachePayload {
   capturedTimestamp: number;
   dataSource: string;
   dataVersion: number;
+  ragVersion?: string | null;
   report: CompanyIntelligenceReport;
 }
 
@@ -113,6 +114,11 @@ export async function ensureCollectionExists(): Promise<boolean> {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ field_name: "dataVersion", field_schema: "integer" }),
         }),
+        fetch(`${QDRANT_BASE_URL}/collections/${COLLECTION_NAME}/index`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ field_name: "ragVersion", field_schema: "keyword" }),
+        }),
       ]).catch(() => {});
 
       isCollectionReady = true;
@@ -134,7 +140,8 @@ export async function searchSemanticReportCache(
   prompt: string,
   symbol?: string,
   minSimilarity: number = 0.88,
-  requiredMode?: AnalysisMode
+  requiredMode?: AnalysisMode,
+  ragVersion?: string
 ): Promise<SemanticMatchResult> {
   try {
     const collectionOk = await ensureCollectionExists();
@@ -157,6 +164,13 @@ export async function searchSemanticReportCache(
       mustConditions.push({
         key: "symbol",
         match: { value: symbol.toUpperCase().replace(".JK", "") },
+      });
+    }
+
+    if (ragVersion) {
+      mustConditions.push({
+        key: "ragVersion",
+        match: { value: ragVersion },
       });
     }
 
@@ -225,7 +239,8 @@ export async function upsertReportToVectorCache(
   prompt: string,
   symbol: string,
   report: CompanyIntelligenceReport,
-  mode: AnalysisMode
+  mode: AnalysisMode,
+  ragVersion?: string
 ): Promise<boolean> {
   if (report.synthesisFailed) {
     return false;
@@ -252,6 +267,7 @@ export async function upsertReportToVectorCache(
       capturedTimestamp: Date.now(),
       dataSource: CACHE_DATA_SOURCE,
       dataVersion: CACHE_DATA_VERSION,
+      ragVersion: ragVersion ?? null,
       report,
     };
 

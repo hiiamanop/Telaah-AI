@@ -1,0 +1,45 @@
+name: CD Production
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cd-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy production
+    runs-on: [self-hosted, telaah]
+    environment: production
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          # The server workspace holds .env and data/. Never clean ignored files.
+          clean: false
+          fetch-depth: 1
+
+      - name: Verify deploy host
+        run: |
+          command -v podman
+          command -v curl
+          test -f .env
+          test -f data/brokers_registry.json
+
+      - name: Build and deploy
+        env:
+          APP_IMAGE: telaah-ai:${{ github.sha }}
+          SCRAPER_IMAGE: telaah-scraper:${{ github.sha }}
+          GITHUB_SHA: ${{ github.sha }}
+        run: ./deploy/podman/release.sh
+
+      - name: Show status on failure
+        if: failure()
+        run: ./deploy/podman/status.sh || true

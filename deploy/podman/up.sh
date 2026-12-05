@@ -4,6 +4,9 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$ROOT"
 
+APP_IMAGE="${APP_IMAGE:-telaah-ai:local}"
+SCRAPER_IMAGE="${SCRAPER_IMAGE:-telaah-scraper:local}"
+
 if [ ! -f .env ]; then
   echo "ERROR: .env tidak ditemukan. Salin dari .env.example dan isi OPENROUTER_API_KEY."
   exit 1
@@ -14,14 +17,14 @@ if [ ! -f data/brokers_registry.json ]; then
   exit 1
 fi
 
-if [ "${REBUILD:-0}" = "1" ] || ! podman image exists telaah-ai:local; then
-  echo "Building image telaah-ai:local ..."
-  podman build -t telaah-ai:local .
+if [ "${REBUILD:-0}" = "1" ] || ! podman image exists "$APP_IMAGE"; then
+  echo "Building image $APP_IMAGE ..."
+  podman build -t "$APP_IMAGE" .
 fi
 
-if [ "${REBUILD:-0}" = "1" ] || [ "${REBUILD_SCRAPER:-0}" = "1" ] || ! podman image exists telaah-scraper:local; then
-  echo "Building image telaah-scraper:local ..."
-  podman build -t telaah-scraper:local -f scraper/Dockerfile .
+if [ "${REBUILD:-0}" = "1" ] || [ "${REBUILD_SCRAPER:-0}" = "1" ] || ! podman image exists "$SCRAPER_IMAGE"; then
+  echo "Building image $SCRAPER_IMAGE ..."
+  podman build -t "$SCRAPER_IMAGE" -f scraper/Dockerfile .
 fi
 
 if podman pod exists telaah-pod; then
@@ -74,7 +77,7 @@ podman run -d \
   --env IDX_CACHE_TTL_SECONDS=900 \
   --env STOCKBIT_SESSION_FILE=/app/data/stockbit_session.json \
   -v "$ROOT/data:/app/data:Z" \
-  telaah-scraper:local
+  "$SCRAPER_IMAGE"
 
 echo "Waiting for scraper health ..."
 for _ in $(seq 1 30); do
@@ -94,7 +97,7 @@ podman run -d \
   --env REDIS_URL=redis://127.0.0.1:6379 \
   --env QDRANT_URL=http://127.0.0.1:6333 \
   -v "$ROOT/data:/app/data:Z" \
-  telaah-ai:local
+  "$APP_IMAGE"
 
 TOKEN="$(grep -E '^TUNNEL_TOKEN=' .env | head -1 | cut -d= -f2- || true)"
 if [ -n "${TOKEN:-}" ]; then

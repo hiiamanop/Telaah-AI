@@ -61,6 +61,7 @@ data/backups/
 data/harmonic_alerts_cache.json
 data/alert_watchlist.json
 data/rag_index/
+data/deploy/
 
 # generated evaluation run history; keep curated latest-* reports
 docs/portfolio/evals/documents-*.json

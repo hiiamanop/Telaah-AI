@@ -99,6 +99,9 @@ export async function getEmbedding(
         input,
         ...(dimensions ? { dimensions } : {}),
       }),
+      signal: AbortSignal.timeout(
+        Number(process.env.EMBEDDING_TIMEOUT_MS || 60_000)
+      ),
     });
 
     if (!res.ok) {

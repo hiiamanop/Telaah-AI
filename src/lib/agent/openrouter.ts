@@ -258,6 +258,9 @@ async function makeOllamaRequest<T>(
       ...(config.apiKey ? { Authorization: `Bearer ${config.apiKey}` } : {}),
     },
     body: JSON.stringify(payload),
+    signal: AbortSignal.timeout(
+      Number(process.env.LLM_TIMEOUT_MS || 300_000)
+    ),
   });
 
   if (!res.ok) {
@@ -316,6 +319,9 @@ async function makeOpenAiRequest<T>(
         : {}),
     },
     body: JSON.stringify(payload),
+    signal: AbortSignal.timeout(
+      Number(process.env.LLM_TIMEOUT_MS || 300_000)
+    ),
   });
 
   if (!res.ok) {

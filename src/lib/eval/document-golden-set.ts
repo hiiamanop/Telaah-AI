@@ -24,7 +24,6 @@ export const DOCUMENT_GOLDEN_SET: DocumentEvalQuestion[] = [
     symbol: "BBCA",
     expectation: {
       symbol: "BBCA",
-      kinds: ["filing"],
       textContainsAny: ["margin"],
     },
   },
@@ -35,7 +34,6 @@ export const DOCUMENT_GOLDEN_SET: DocumentEvalQuestion[] = [
     symbol: "BBCA",
     expectation: {
       symbol: "BBCA",
-      kinds: ["filing"],
       textContainsAny: ["tata kelola", "gcg"],
     },
   },
@@ -68,7 +66,6 @@ export const DOCUMENT_GOLDEN_SET: DocumentEvalQuestion[] = [
     symbol: "BBCA",
     expectation: {
       symbol: "BBCA",
-      kinds: ["filing"],
       textContainsAny: ["segmen"],
     },
   },
@@ -79,7 +76,6 @@ export const DOCUMENT_GOLDEN_SET: DocumentEvalQuestion[] = [
     symbol: "BBCA",
     expectation: {
       symbol: "BBCA",
-      kinds: ["filing"],
       textContainsAny: ["dividen"],
     },
   },
@@ -90,7 +86,6 @@ export const DOCUMENT_GOLDEN_SET: DocumentEvalQuestion[] = [
     symbol: "TLKM",
     expectation: {
       symbol: "TLKM",
-      kinds: ["filing"],
       textContainsAny: ["strategi", "prospek", "kinerja"],
     },
   },

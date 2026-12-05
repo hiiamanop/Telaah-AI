@@ -9,8 +9,14 @@ import { getEmbedding } from "./embeddings";
 
 const QDRANT_BASE_URL = process.env.QDRANT_URL || "http://localhost:6333";
 const COLLECTION_NAME = "telaah_intelligence_cache";
-const VECTOR_SIZE = Number(process.env.EMBEDDING_DIMENSIONS || 1536);
-const EMBEDDING_VERSION = process.env.EMBEDDING_VERSION?.trim() || undefined;
+function vectorSize(): number {
+  const configured = Number(process.env.EMBEDDING_DIMENSIONS || 0);
+  return Number.isFinite(configured) && configured > 0 ? configured : 1536;
+}
+
+function embeddingVersion(): string | undefined {
+  return process.env.EMBEDDING_VERSION?.trim() || undefined;
+}
 const CACHE_TTL_DAYS = 7;
 
 export const CACHE_DATA_SOURCE = REPORT_DATA_SOURCE;
@@ -87,7 +93,7 @@ export async function ensureCollectionExists(): Promise<boolean> {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         vectors: {
-          size: VECTOR_SIZE,
+          size: vectorSize(),
           distance: "Cosine",
         },
       }),
@@ -181,10 +187,11 @@ export async function searchSemanticReportCache(
       });
     }
 
-    if (EMBEDDING_VERSION) {
+    const currentEmbeddingVersion = embeddingVersion();
+    if (currentEmbeddingVersion) {
       mustConditions.push({
         key: "embeddingVersion",
-        match: { value: EMBEDDING_VERSION },
+        match: { value: currentEmbeddingVersion },
       });
     }
 
@@ -282,7 +289,7 @@ export async function upsertReportToVectorCache(
       dataSource: CACHE_DATA_SOURCE,
       dataVersion: CACHE_DATA_VERSION,
       ragVersion: ragVersion ?? null,
-      embeddingVersion: EMBEDDING_VERSION ?? null,
+      embeddingVersion: embeddingVersion() ?? null,
       report,
     };
 

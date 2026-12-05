@@ -92,6 +92,24 @@ describe("numeric grounding", () => {
     );
     expect(result.ratio).toBe(1);
   });
+
+  it("matches a decline magnitude against a negative context value", () => {
+    const result = numericGrounding(
+      "Pendapatan turun 1,73% secara QoQ.",
+      "qoqGrowth: { revenuePct: -1.73 }"
+    );
+    expect(result.ratio).toBe(1);
+    expect(result.ungrounded).toEqual([]);
+  });
+
+  it("does not excuse a positive claim against a negative context value", () => {
+    const result = numericGrounding(
+      "Pendapatan naik 1,73% secara QoQ.",
+      "qoqGrowth: { revenuePct: -1.73 }"
+    );
+    expect(result.ratio).toBe(0);
+    expect(result.ungrounded).toContain("1,73");
+  });
 });
 
 describe("behavior checks", () => {

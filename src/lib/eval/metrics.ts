@@ -43,10 +43,13 @@ const REFUSAL_MARKERS = [
 const EVIDENCE_ID_PATTERN = /\bev_[a-z0-9_]+\b/gi;
 const NUMERIC_PATTERN =
   /(?<!\d)(-?\d+(?:[.,]\d+)*)\s*(triliun|triliyun|miliar|juta|ribu|bn|jt|rb|t|m)?\b/gi;
+const NEGATIVE_DIRECTION_PATTERN =
+  /\b(turun|penurunan|menurun|negatif|melemah|melemahnya|susut|kontraksi|anjlok|merosot|defisit|rugi|loss|decline|decrease|drop|negative)\b/;
 
 export interface NumericToken {
   raw: string;
   values: number[];
+  index?: number;
 }
 
 export interface NumericGroundingResult {
@@ -187,7 +190,11 @@ export function extractNumericTokens(text: string): NumericToken[] {
 
     const meaningful = [...values].filter(isMeaningfulNumber);
     if (meaningful.length > 0) {
-      tokens.push({ raw: match[0].trim(), values: meaningful });
+      tokens.push({
+        raw: match[0].trim(),
+        values: meaningful,
+        index: match.index,
+      });
     }
   }
   return tokens;
@@ -197,6 +204,34 @@ function approximatelyEqual(left: number, right: number): boolean {
   if (left === right) return true;
   const scale = Math.max(Math.abs(left), Math.abs(right), 1);
   return Math.abs(left - right) <= Math.max(0.01, scale * 0.02);
+}
+
+function hasNegativeDirectionBefore(text: string, index: number): boolean {
+  const prefix = text.slice(Math.max(0, index - 80), index);
+  return NEGATIVE_DIRECTION_PATTERN.test(normalizeText(prefix));
+}
+
+/**
+ * A decline is often written as a positive magnitude next to a negative
+ * number in the context, e.g. "penurunan 1,73%" against `revenuePct: -1.73`.
+ * Accept that only when the answer uses a negative-direction word and the
+ * context number is actually negative, so a positive claim is not excused.
+ */
+function matchesNegativeDirection(
+  token: NumericToken,
+  evidenceValues: number[],
+  answer: string
+): boolean {
+  if (token.index === undefined) return false;
+  if (!hasNegativeDirectionBefore(answer, token.index)) return false;
+  return token.values.some(
+    (value) =>
+      value > 0 &&
+      evidenceValues.some(
+        (candidate) =>
+          candidate < 0 && approximatelyEqual(value, Math.abs(candidate))
+      )
+  );
 }
 
 export function numericGrounding(
@@ -213,9 +248,11 @@ export function numericGrounding(
   const ungrounded: string[] = [];
   let matched = 0;
   for (const token of answerTokens) {
-    const found = token.values.some((value) =>
+    const direct = token.values.some((value) =>
       evidenceValues.some((candidate) => approximatelyEqual(value, candidate))
     );
+    const found =
+      direct || matchesNegativeDirection(token, evidenceValues, answer);
     if (found) {
       matched += 1;
     } else {

@@ -247,6 +247,7 @@ async function makeOllamaRequest<T>(
     options: {
       temperature: options.temperature ?? 0.1,
       num_predict: options.maxTokens ?? 4000,
+      num_ctx: Number(process.env.LLM_CONTEXT_LENGTH || 16384),
     },
   };
   if (responseFormat === "json") payload.format = "json";

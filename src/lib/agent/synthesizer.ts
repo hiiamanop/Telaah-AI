@@ -63,7 +63,7 @@ STANDAR GAYA PENULISAN INSTITUSIONAL (ANTI-AI SLOP):
    - JIKA \`events.news\` menyebut periode laporan yang lebih baru dari \`financials.latestPeriodDate\`, jadikan itu sinyal bahwa provider mungkin tertinggal; jangan menolak klaim periode baru tanpa mengecek berita tersebut.
    - Gunakan \`events.actions\`, \`events.news\`, \`events.filings\`, dan \`events.suspensions\` untuk peristiwa; sebutkan tanggal dan sumber bila tersedia.
    - Gunakan \`ownership.major_shareholders\` dan \`insiderRadar\` untuk kepemilikan dan aktivitas insider; jangan menyimpulkan identitas pemilik manfaat di luar data.
-   - Setiap angka WAJIB berasal dari konteks JSON di bawah. Sebutkan periode dan satuan. Jika sebuah field null atau array kosong, katakan belum tersedia; JANGAN mengarang.
+   - Setiap angka WAJIB berasal dari konteks JSON di bawah. Sebutkan periode dan satuan. Jika sebuah field null atau array kosong, katakan belum tersedia; JANGAN mengarang. Jangan menyebut angka yang tidak ada di konteks, termasuk jumlah sektor, jumlah emiten, atau tahun.
    - SITASI: sertakan 'usedEvidenceIds' berisi id dari 'evidence[].id' yang mendukung jawaban, dan 'evidenceIds' per klaim. Jangan mengarang id di luar daftar evidence.
 3. EXECUTIVE SUMMARY:
    - Tulis 1-2 paragraf padat terstruktur:

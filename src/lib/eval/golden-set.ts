@@ -174,7 +174,7 @@ export const GOLDEN_SET: GoldenQuestion[] = [
         "valuation.current_pe",
         "valuation.current_pb",
       ],
-      expectedEvidenceIds: ["ev_peers_01"],
+      expectedEvidenceIds: ["ev_valuation_01"],
       mustContain: ["PER", "PBV"],
     },
   },

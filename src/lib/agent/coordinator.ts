@@ -518,6 +518,23 @@ export async function executeEvidencePlan(
     }
   }
 
+  if (companyReport?.valuation) {
+    const multiples = extractValuationMultiples(companyReport.valuation);
+    evidenceRecords.push({
+      id: "ev_valuation_01",
+      module: "valuation",
+      sourceEndpoint: `/v2/company/report/${clean}/?sections=valuation`,
+      asOfDate: retrievedAt.split("T")[0],
+      retrievedAt,
+      summary: `Valuasi ${clean}: PER ${
+        multiples.pe ?? "-"
+      }x, PBV ${multiples.pb ?? "-"}x${
+        multiples.lastClosePrice ? `, harga Rp ${multiples.lastClosePrice}` : ""
+      }.`,
+      rawData: companyReport.valuation,
+    });
+  }
+
   // 6. Process Events & Timeline
   const normalizedActions = normalizeCorporateActions(corporateActions?.corporate_actions);
   const events: EventsTimelineData = {

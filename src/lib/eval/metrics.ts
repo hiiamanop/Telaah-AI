@@ -42,7 +42,7 @@ const REFUSAL_MARKERS = [
 
 const EVIDENCE_ID_PATTERN = /\bev_[a-z0-9_]+\b/gi;
 const NUMERIC_PATTERN =
-  /(-?\d+(?:[.,]\d+)*)\s*(triliun|triliyun|miliar|juta|ribu|bn|jt|rb|t|m)?\b/gi;
+  /(?<!\d)(-?\d+(?:[.,]\d+)*)\s*(triliun|triliyun|miliar|juta|ribu|bn|jt|rb|t|m)?\b/gi;
 
 export interface NumericToken {
   raw: string;
@@ -159,11 +159,18 @@ function isMeaningfulNumber(value: number): boolean {
   return true;
 }
 
+function stripDatePatterns(text: string): string {
+  return text
+    .replace(/\b\d{4}-\d{2}-\d{2}\b/g, " ")
+    .replace(/\b\d{4}\s*[-–]\s*\d{4}\b/g, " ");
+}
+
 export function extractNumericTokens(text: string): NumericToken[] {
   const tokens: NumericToken[] = [];
+  const source = stripDatePatterns(text);
   const pattern = new RegExp(NUMERIC_PATTERN.source, NUMERIC_PATTERN.flags);
   let match: RegExpExecArray | null;
-  while ((match = pattern.exec(text)) !== null) {
+  while ((match = pattern.exec(source)) !== null) {
     const raw = match[1];
     const scaleRaw = match[2] ?? "";
     const scale = scaleFor(scaleRaw);

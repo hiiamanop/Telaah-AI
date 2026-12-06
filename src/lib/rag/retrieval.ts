@@ -264,7 +264,7 @@ export async function retrieveDocuments(
   const limit = Math.max(1, options.limit ?? 5);
   const candidateLimit = Math.max(
     limit,
-    options.candidateLimit ?? 20
+    options.candidateLimit ?? 50
   );
   const hits = await options.searcher.search(query, {
     filter: options.filter,

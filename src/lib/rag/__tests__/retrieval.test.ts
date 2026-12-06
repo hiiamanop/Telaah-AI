@@ -165,7 +165,7 @@ describe("retrieveDocuments", () => {
     });
     expect(search).toHaveBeenCalledWith("risiko likuiditas", {
       filter: { symbol: "BBCA" },
-      limit: 20,
+      limit: 50,
     });
     expect(documents[0].chunkId).toBe("relevant");
   });

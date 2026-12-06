@@ -238,9 +238,27 @@ export default function Home() {
     }
   }, [symbolParam]);
 
+  const ensureChatSessionId = (): string => {
+    if (activeSessionId && sessions.some((session) => session.id === activeSessionId)) {
+      return activeSessionId;
+    }
+    const id = "chat_" + Date.now();
+    const newSession: ChatSession = {
+      id,
+      title: "Obrolan Baru",
+      date: new Date().toLocaleDateString("id-ID"),
+      messages: [],
+      report: null,
+    };
+    persistSessions([newSession, ...sessions]);
+    setActiveSessionId(id);
+    return id;
+  };
+
   // Copilot contextual chat khusus emiten aktif di kanvas
   const handleCopilotSend = async (userText: string) => {
     if (!report || !isReportCacheCompatible(report)) return;
+    const chatSessionId = ensureChatSessionId();
     const timeStr = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
     const userMsg: ChatMessage = {
       id: "u_cop_" + Date.now(),
@@ -262,7 +280,12 @@ export default function Home() {
       const qaRes = await fetch("/api/qa", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question: userText, report, history: historyPayload }),
+        body: JSON.stringify({
+          question: userText,
+          report,
+          history: historyPayload,
+          sessionId: `${chatSessionId}_copilot`,
+        }),
       });
       const qaData = await qaRes.json();
       if (!qaRes.ok) {
@@ -413,6 +436,7 @@ export default function Home() {
     const cached = getReportFromCache(clean);
     if (cached) {
       setReport(cached);
+      setCopilotMessages([]);
       setErrorMessage(null);
       setNeedsConfirmation(false);
       return;
@@ -465,6 +489,7 @@ export default function Home() {
 
   // Main chat prompt submission handler (supports images & copy-paste)
   const handleChatSend = async (userText: string, mode: AnalysisMode = "quick", images?: string[]) => {
+    const chatSessionId = ensureChatSessionId();
     const timeStr = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
     const userMsg: ChatMessage = {
       id: "u_" + Date.now(),
@@ -476,7 +501,7 @@ export default function Home() {
 
     const newMessages = [...messages, userMsg];
     setMessages(newMessages);
-    updateActiveSession(newMessages, report);
+    updateActiveSession(newMessages, report, chatSessionId);
 
     // 1. Check if user asked to open Kamus or Jargon Buster
     if (/kamus|istilah|jargon/i.test(userText)) {
@@ -489,7 +514,7 @@ export default function Home() {
       };
       const finalMsgs = [...newMessages, botReply];
       setMessages(finalMsgs);
-      updateActiveSession(finalMsgs, report);
+      updateActiveSession(finalMsgs, report, chatSessionId);
       return;
     }
 
@@ -504,7 +529,7 @@ export default function Home() {
       };
       const finalMsgs = [...newMessages, botReply];
       setMessages(finalMsgs);
-      updateActiveSession(finalMsgs, report);
+      updateActiveSession(finalMsgs, report, chatSessionId);
       return;
     }
 
@@ -534,7 +559,7 @@ export default function Home() {
           };
           const finalMsgs = [...newMessages, botReply];
           setMessages(finalMsgs);
-          updateActiveSession(finalMsgs, report);
+          updateActiveSession(finalMsgs, report, chatSessionId);
           setIsLoading(false);
           setLoadingStage("");
           return;
@@ -584,7 +609,13 @@ export default function Home() {
         const qaRes = await fetch("/api/qa", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ question: userText, report, history: historyPayload, images }),
+          body: JSON.stringify({
+            question: userText,
+            report,
+            history: historyPayload,
+            images,
+            sessionId: chatSessionId,
+          }),
         });
         const qaData = await qaRes.json();
 
@@ -601,7 +632,7 @@ export default function Home() {
 
         const finalMsgs = [...newMessages, botReply];
         setMessages(finalMsgs);
-        updateActiveSession(finalMsgs, activeReport);
+        updateActiveSession(finalMsgs, activeReport, chatSessionId);
       } catch (err: any) {
         const botReply: ChatMessage = {
           id: "b_" + Date.now(),
@@ -611,7 +642,7 @@ export default function Home() {
         };
         const finalMsgs = [...newMessages, botReply];
         setMessages(finalMsgs);
-        updateActiveSession(finalMsgs, report);
+        updateActiveSession(finalMsgs, report, chatSessionId);
       } finally {
         setIsLoading(false);
         setLoadingStage("");
@@ -623,12 +654,16 @@ export default function Home() {
     await executeAnalysis(userText, mode, undefined, newMessages, images);
   };
 
-  const updateActiveSession = (updatedMessages: ChatMessage[], newReport?: CompanyIntelligenceReport | null) => {
-    let currentId = activeSessionId;
+  const updateActiveSession = (
+    updatedMessages: ChatMessage[],
+    newReport?: CompanyIntelligenceReport | null,
+    sessionIdOverride?: string
+  ) => {
+    let currentId = sessionIdOverride ?? activeSessionId;
     let currentList = [...sessions];
 
     if (!currentId || !currentList.find((s) => s.id === currentId)) {
-      currentId = "chat_" + Date.now();
+      currentId = currentId ?? "chat_" + Date.now();
       setActiveSessionId(currentId);
       currentList.unshift({
         id: currentId,

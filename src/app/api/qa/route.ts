@@ -11,6 +11,16 @@ import { buildBankShortlistMessage } from "@/lib/screener/bank-screener";
 import { RATE_LIMIT_RULES, guardRateLimit } from "@/lib/security/rate-limit";
 import { CompanyIntelligenceReport } from "@/lib/agent/types";
 import { extractValuationMultiples } from "@/lib/sectors/types";
+import { getOwnerId, setOwnerCookie } from "@/lib/session/cookie";
+import {
+  appendSessionMessages,
+  createSession,
+  getSession,
+  newOwnerId,
+  newSessionId,
+  resetSession,
+  saveSession,
+} from "@/lib/session/store";
 
 export async function POST(req: NextRequest) {
   const limited = await guardRateLimit(req, "qa", RATE_LIMIT_RULES.qa);
@@ -40,6 +50,18 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const requestedSessionId =
+      typeof body.sessionId === "string" ? body.sessionId : undefined;
+    if (
+      requestedSessionId !== undefined &&
+      !/^[A-Za-z0-9_-]{1,64}$/.test(requestedSessionId)
+    ) {
+      return NextResponse.json(
+        { error: "sessionId tidak valid." },
+        { status: 400 }
+      );
+    }
+
     if (looksLikePromptInjection(question)) {
       return NextResponse.json({ success: true, answer: INJECTION_REFUSAL });
     }
@@ -49,6 +71,44 @@ export async function POST(req: NextRequest) {
         success: true,
         answer: await buildBankShortlistMessage(),
       });
+    }
+
+    const ownerId = getOwnerId(req) ?? newOwnerId();
+    const sessionId = requestedSessionId ?? newSessionId();
+    const symbol = report.symbol.toUpperCase();
+    const storedSession = await getSession(ownerId, sessionId);
+    let session = storedSession ?? (await createSession(ownerId, sessionId));
+
+    if (session.activeSymbol && session.activeSymbol !== symbol) {
+      session = await resetSession(ownerId, sessionId, symbol);
+    } else if (!session.activeSymbol) {
+      session = await saveSession({
+        ...session,
+        activeSymbol: symbol,
+      });
+    }
+
+    const safeHistory = history
+      .filter(
+        (message) =>
+          message &&
+          (message.role === "user" || message.role === "assistant") &&
+          typeof message.text === "string"
+      )
+      .slice(-6)
+      .map((message) => ({
+        role: message.role,
+        text: message.text.slice(0, 4000),
+        at: new Date().toISOString(),
+      }));
+
+    if (session.messages.length === 0 && safeHistory.length > 0) {
+      const seeded = await appendSessionMessages(
+        ownerId,
+        sessionId,
+        safeHistory
+      );
+      if (seeded) session = seeded;
     }
 
     let visionContext = "";
@@ -71,7 +131,10 @@ KEPRIBADIAN & CARA MENJAWAB:
    - Jaga gaya bahasa tetap santai, tajam, profesional, ramah ritel, dan berwawasan institusional tanpa rekomendasi beli/jual ilegal.`;
 
     const multiples = extractValuationMultiples(report.valuation);
-    const recentHistoryText = history.slice(-6).map((h) => `${h.role === "user" ? "Pengguna" : "Copilot"}: ${h.text}`).join("\n");
+    const recentHistoryText = session.messages
+      .slice(-6)
+      .map((message) => `${message.role === "user" ? "Pengguna" : "Copilot"}: ${message.text}`)
+      .join("\n");
 
     const userPrompt = `Konteks Ringkasan Pasar Modal ${report.symbol} (${report.companyName}):
 - Sektor / Subsektor: ${report.overview?.sector || "N/A"} / ${report.overview?.sub_sector || "N/A"}
@@ -103,7 +166,23 @@ ${visionContext}${recentHistoryText ? `Riwayat Percakapan Sebelumnya:\n${recentH
         `*Catatan:* Gunakan menu Studio 360° jika ingin melihat grafik candlestick dan broker summary detail.`;
     }
 
-    return NextResponse.json({ success: true, answer });
+    const now = new Date().toISOString();
+    await appendSessionMessages(ownerId, sessionId, [
+      {
+        role: "user",
+        text: question || "Tolong analisis terkait emiten ini.",
+        at: now,
+      },
+      { role: "assistant", text: answer, at: now },
+    ]);
+
+    const response = NextResponse.json({
+      success: true,
+      answer,
+      sessionId,
+    });
+    setOwnerCookie(response, ownerId);
+    return response;
   } catch (error: any) {
     console.error("Error in /api/qa:", error);
     return NextResponse.json(

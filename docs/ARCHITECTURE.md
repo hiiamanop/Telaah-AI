@@ -1,6 +1,6 @@
 # Telaah-AI Architecture
 
-Status: revised 2026-12-06. This document describes the target runtime architecture and marks which parts are already implemented. The local-first migration is deployed; the context engine, fundamental and technical theory knowledge, and fine-tuning loop are planned extensions.
+Status: revised 2026-12-06. This document describes the target runtime architecture and marks which parts are already implemented. The local-first migration is deployed. The Context Engine foundation is partially implemented; fundamental and technical theory knowledge and the fine-tuning loop remain planned extensions.
 
 Implementation legend:
 
@@ -123,10 +123,10 @@ BM25 snapshots · market file cache · optional durable session DB
 | BM25 | `data/rag_index/bm25.json`, 2,529 chunks |
 | Theory collection | Planned: `telaah_theory_chunks` with `domain=fundamental|technical` |
 | Harmonic knowledge | Specialized technical RAG collection; empty after migration and requires re-ingest |
-| Session store | Partial: client localStorage only; server-side Context Engine planned |
+| Session store | Partial: server store, signed owner cookie, and QA history isolation implemented; active-report ownership and analysis-cache scoping pending |
 | Fine-tuning | Planned; base model is used today |
 | Deployment | Podman pod: app, Redis, Qdrant, scraper, Cloudflare Tunnel |
-| Tests | 313 passing in 67 files |
+| Tests | 337 passing in 71 files |
 | Live eval | 30/37 latest full run; 33/37 and 32/37 in prior runs |
 
 ---
@@ -300,17 +300,26 @@ A cache entry created with one session's claims must never be returned to anothe
 
 ## 6. Context Engine
 
-The Context Engine is the component that prevents one session from contaminating another. It is **planned** for the server and currently only partially represented by client-side chat storage.
+The Context Engine is the component that prevents one session from contaminating another. Its first slice is implemented: a server-side session store, signed owner cookie, session API, and server-owned QA history. Active-report ownership, analysis-cache scoping, and full UI migration remain follow-ups.
 
-### 6.1 Problems in the current implementation
+### 6.1 Current implementation
 
-- Chat sessions live in `localStorage`.
-- `/api/qa` trusts `report` and `history` supplied by the client.
-- Exact and semantic caches are not scoped by session.
-- There is no server-side active-symbol state.
-- There is no session isolation test.
+Implemented in the first Context Engine slice:
 
-This is acceptable for a single-owner demo but not for a trustworthy context architecture.
+- `src/lib/session/types.ts` and `src/lib/session/store.ts` provide owner-scoped, conversation-scoped session state with a 7-day TTL and a 20-message cap.
+- `src/lib/session/cookie.ts` signs the owner cookie with HMAC-SHA256 and uses an HttpOnly, SameSite=Lax cookie.
+- `/api/sessions/current` supports create, read, and delete for the owner-scoped conversation.
+- `/api/qa` loads history from the server session instead of using client history as authority, resets issuer-specific history on symbol change, and appends both sides of the exchange.
+
+Still open:
+
+- The UI conversation IDs are still created in `localStorage`; the server treats the client conversation ID as a selector, not as an identity.
+- `/api/qa` still accepts the active report from the client; server-owned active-report generation is a follow-up.
+- Exact and semantic report caches are not yet scoped by session.
+- There is no multi-user authentication or tenant isolation.
+- Cache-isolation and concurrent-write tests remain follow-ups.
+
+This is acceptable for the current single-owner deployment, but not a complete multi-tenant Context Engine.
 
 ### 6.2 Session contract
 
@@ -395,16 +404,16 @@ The context builder ranks and trims by relevance, freshness, provenance, and whe
 
 ### 6.6 Session APIs
 
-Planned endpoints:
+Current and planned endpoints:
 
 ```text
-POST   /api/sessions             create session
-GET    /api/sessions/current     read current session
-DELETE /api/sessions/current     clear session
-POST   /api/chat                 send a message using server-side session state
+POST   /api/sessions/current     create or return the owner-scoped session   implemented
+GET    /api/sessions/current     read the owner-scoped session               implemented
+DELETE /api/sessions/current     delete the owner-scoped session             implemented
+POST   /api/chat                 server-owned chat endpoint                  planned
 ```
 
-The session ID should be carried by a signed, HttpOnly, SameSite cookie. It should not be accepted from an arbitrary request body as the source of identity.
+The **owner identity** is carried by a signed, HttpOnly, SameSite cookie. A client conversation ID is a selector within that owner; it is not an authentication identity. The current UI sends `sessionId` with QA requests for compatibility. The planned `/api/chat` endpoint will make server-owned active-report and cache state authoritative.
 
 ### 6.7 Session cache isolation
 
@@ -879,7 +888,7 @@ Evaluation is offline and separate from the request path.
 
 The current implementation has:
 
-- 313 passing tests in 67 files;
+- 337 passing tests in 71 files;
 - clean typecheck;
 - zero lint errors;
 - 37-question analysis eval;
@@ -895,7 +904,8 @@ Known limitations:
 - BUMI document cash flow is in USD and 9M, while the structured period is Q2; the model must not convert or relabel it.
 - Some technical answers derive percentages not present in context.
 - Document retrieval is 6/12; fundamental and technical theory retrieval do not exist yet.
-- Session isolation is not yet server-side.
+- QA history isolation is server-side; active-report ownership, exact/semantic cache scoping, and multi-user isolation are still pending.
+- Client conversation IDs still come from `localStorage`; the server treats them as selectors within a signed owner cookie.
 - Technical fact evaluation exists in the analysis golden set; technical theory evaluation is still planned.
 - `telaah_harmonic_knowledge` is empty after the migration and must be re-ingested.
 
@@ -1030,8 +1040,10 @@ These remain intentionally separate:
 | Trading plan | `src/lib/quant/tradingPlan.ts` | Implemented |
 | Harmonic patterns | `src/lib/harmonic/*` | Implemented |
 | Theory RAG | `src/lib/knowledge/*` | Planned |
-| Context Engine | `src/lib/context/*` | Planned |
-| Session store | `src/lib/session/*` | Planned |
+| Context Engine | `src/lib/context/*` | Partial |
+| Session store | `src/lib/session/*` | Implemented |
+| Session API | `src/app/api/sessions/current/route.ts` | Implemented |
+| QA session history | `src/app/api/qa/route.ts` | Partial |
 | Analysis eval | `src/lib/eval/*` | Implemented |
 | Theory eval | `src/lib/eval/theory*` | Planned |
 | Context isolation eval | `src/lib/eval/context*` | Planned |

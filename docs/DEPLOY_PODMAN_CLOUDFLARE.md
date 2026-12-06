@@ -20,6 +20,7 @@ Container app dan tunnel berada dalam satu Podman pod, jadi cloudflared cukup me
 
 - Podman terpasang (`podman --version`).
 - `.env` berisi `OPENROUTER_API_KEY`.
+- `.env` berisi `SESSION_SECRET` minimal 32 karakter. Generate dengan `openssl rand -hex 32`; jangan gunakan nilai contoh.
 - Domain sudah ditambahkan sebagai **Public Hostname** di tunnel Cloudflare dengan service:
   ```text
   http://localhost:3000

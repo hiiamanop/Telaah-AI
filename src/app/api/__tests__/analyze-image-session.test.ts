@@ -206,5 +206,6 @@ describe("/api/analyze image report ownership", () => {
     const body = await response.json();
     expect(response.status).toBe(409);
     expect(body.code).toBe("session_conflict");
+    expect(mocks.evidenceCalls).toBe(0);
   });
 });

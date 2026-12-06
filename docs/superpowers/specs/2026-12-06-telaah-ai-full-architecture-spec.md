@@ -523,7 +523,7 @@ retrieval coverage, context coverage, numeric grounding, unit/currency/period co
 
 ### 19.3 Current baseline
 
-- 420 tests / 83 files at the session-CAS slice;
+- 422 tests / 84 files at the image-report slice;
 - clean typecheck and lint;
 - 37-question analysis eval: 30–33/37 across live runs;
 - document retrieval: 6/12;
@@ -598,7 +598,8 @@ Operational gaps:
 - server session store and API (implemented);
 - QA history isolation (implemented);
 - active-report ownership for the text path (implemented);
-- image/legacy path and full server-issued session UI migration (planned);
+- image/legacy active-report ownership (implemented);
+- full server-issued session UI migration (planned);
 - analysis-cache scoping and session-write CAS (implemented).
 
 ### Phase 2 — Theory knowledge

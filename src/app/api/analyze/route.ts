@@ -12,7 +12,6 @@ import { marketDataErrorMessage } from "@/lib/market/errors";
 import {
   searchSemanticReportCache,
   upsertReportToVectorCache,
-  getTodayWIB,
 } from "@/lib/vector/qdrant";
 import { getOwnerId, setOwnerCookie } from "@/lib/session/cookie";
 import {
@@ -143,14 +142,11 @@ export async function POST(req: NextRequest) {
         requestedSessionId
       );
       if (cacheCheck.isMatch && cacheCheck.isFresh && cacheCheck.payload?.report) {
-        return NextResponse.json({
-          success: true,
-          report: {
-            ...cacheCheck.payload.report,
-            fromVectorCache: true,
-            cacheScore: Number(cacheCheck.score.toFixed(3)),
-            cacheDate: cacheCheck.payload.capturedDate,
-          },
+        return await persistActiveReport(req, requestedSessionId, {
+          ...cacheCheck.payload.report,
+          fromVectorCache: true,
+          cacheScore: Number(cacheCheck.score.toFixed(3)),
+          cacheDate: cacheCheck.payload.capturedDate,
         });
       }
     }
@@ -217,14 +213,11 @@ DILARANG memberikan rekomendasi beli/jual ilegal (selalu sertakan disclaimer edu
         requestedSessionId
       );
       if (cacheHit.isMatch && cacheHit.isFresh && cacheHit.payload?.report) {
-        return NextResponse.json({
-          success: true,
-          report: {
-            ...cacheHit.payload.report,
-            fromVectorCache: true,
-            cacheScore: Number(cacheHit.score.toFixed(3)),
-            cacheDate: cacheHit.payload.capturedDate,
-          },
+        return await persistActiveReport(req, requestedSessionId, {
+          ...cacheHit.payload.report,
+          fromVectorCache: true,
+          cacheScore: Number(cacheHit.score.toFixed(3)),
+          cacheDate: cacheHit.payload.capturedDate,
         });
       }
     } catch (e) {
@@ -289,7 +282,7 @@ BAHAS DENGAN MENDALAM:
       console.warn("Failed to async upsert report to Qdrant:", err);
     });
 
-    return NextResponse.json({ success: true, report });
+    return await persistActiveReport(req, requestedSessionId, report);
   } catch (error: any) {
     if (error instanceof SessionConflictError) {
       return NextResponse.json(

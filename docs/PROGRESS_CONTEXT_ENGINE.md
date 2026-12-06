@@ -1,8 +1,8 @@
 # Context Engine Progress Tracker
 
 **Last updated:** 2026-12-06  
-**Branch:** `feat/context-session-cas`  
-**Status:** Active-report ownership, analysis cache scoping, and session write CAS implemented; full UI migration remains.
+**Branch:** `feat/context-image-report`  
+**Status:** Active-report ownership (text and image paths), analysis cache scoping, and session write CAS implemented; full UI migration remains.
 
 ## Source of truth
 
@@ -10,6 +10,8 @@
 - Master plan: `docs/superpowers/plans/2026-12-06-telaah-ai-master-plan.md`
 - Active-report slice spec: `docs/superpowers/specs/2026-12-06-active-report-ownership-design.md`
 - Active-report plan: `docs/superpowers/plans/2026-12-06-active-report-ownership.md`
+- Image-report spec: `docs/superpowers/specs/2026-12-06-image-report-ownership-design.md`
+- Image-report plan: `docs/superpowers/plans/2026-12-06-image-report-ownership.md`
 - Runtime reference: `docs/ARCHITECTURE.md`
 
 ## Completed
@@ -40,12 +42,17 @@
 - [x] `/api/analyze` and `/api/qa` write active state through `mutateSession`.
 - [x] Exhausted retries return `409 session_conflict`.
 - [x] Redis CAS, reset-retry, and insert-if-absent tests.
+- [x] Session CAS and insert idempotence merged (PR #18).
+- [x] Image final report persists through `persistActiveReport`.
+- [x] Image semantic-cache hits persist through the same helper.
+- [x] Both image branches return `sessionId` and set the owner cookie.
+- [x] Image final-report and cache-hit ownership tests.
 
 ## Verification
 
 | Check | Result |
 |---|---|
-| `npm test` | 420 passing / 83 files |
+| `npm test` | 422 passing / 84 files |
 | `npx tsc --noEmit` | clean |
 | `npm run lint` | 0 errors; existing warnings only |
 | `npm run build` | succeeds |
@@ -72,12 +79,11 @@
 ## Remaining Context Engine work
 
 - [ ] Full migration from localStorage session IDs to server-issued IDs.
-- [ ] Unify image/legacy analysis path with active-report ownership.
 - [ ] Remove client report payload after UI migration.
 - [ ] Make Qdrant payload-index creation idempotent for existing collections.
 
 ## Next
 
-1. Fresh review and merge session CAS.
-2. Complete UI migration and unify image/legacy analysis.
-3. Add context-isolation evaluation.
+1. Complete the server-issued session UI migration.
+2. Add context-isolation evaluation.
+3. Make Qdrant payload-index creation idempotent.

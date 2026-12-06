@@ -40,6 +40,17 @@ describe("createServerSessionId", () => {
     await expect(createServerSessionId(fetcher)).resolves.toBeNull();
   });
 
+  it("returns null when the response is not JSON", async () => {
+    const fetcher = vi.fn(
+      async () =>
+        new Response("not-json", {
+          status: 200,
+          headers: { "content-type": "text/plain" },
+        })
+    );
+    await expect(createServerSessionId(fetcher)).resolves.toBeNull();
+  });
+
   it("returns null when the network fails", async () => {
     const fetcher = vi.fn(async () => {
       throw new Error("offline");

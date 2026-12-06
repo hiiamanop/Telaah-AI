@@ -80,10 +80,18 @@ export default function Home() {
   // Chat Sessions & Messages State
   const [sessions, setSessions] = useState<ChatSession[]>([]);
   const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
+  const sessionsRef = useRef<ChatSession[]>([]);
+  const activeSessionIdRef = useRef<string | null>(null);
+  const sessionCreationRef = useRef<Promise<string | null> | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   // Browser storage must be hydrated after mount to keep server/client HTML identical.
   const [sidebarHistory, setSidebarHistory] = useState<ReturnType<typeof getHistory>>([]);
   const [sidebarWatchlist, setSidebarWatchlist] = useState<string[]>([]);
+
+  const setActiveChatSession = (id: string | null) => {
+    activeSessionIdRef.current = id;
+    setActiveSessionId(id);
+  };
 
   // Active Report State
   const [report, setReport] = useState<CompanyIntelligenceReport | null>(null);
@@ -206,8 +214,9 @@ export default function Home() {
           }));
           const requestedId = new URLSearchParams(window.location.search).get("session");
           const selected = (requestedId && parsed.find((session: ChatSession) => session.id === requestedId)) || parsed[0];
+          sessionsRef.current = parsed;
           setSessions(parsed);
-          setActiveSessionId(selected.id);
+          setActiveChatSession(selected.id);
           setMessages(selected.messages || []);
           if (selected.report) setReport(selected.report);
           if (typeof window !== "undefined") {
@@ -232,6 +241,30 @@ export default function Home() {
     }
   }, []);
 
+  // AppShell mutates the shared session store for delete/clear actions.
+  useEffect(() => {
+    const syncSessions = () => {
+      try {
+        const parsed = JSON.parse(
+          localStorage.getItem("telaah_chat_sessions") || "[]"
+        );
+        if (!Array.isArray(parsed)) return;
+        sessionsRef.current = parsed;
+        setSessions(parsed);
+        const currentId = activeSessionIdRef.current;
+        if (currentId && !parsed.some((session) => session.id === currentId)) {
+          setActiveChatSession(null);
+          setMessages([]);
+          setReport(null);
+        }
+      } catch {
+        // Keep the current view if storage is malformed.
+      }
+    };
+    window.addEventListener("telaah:sessions", syncSessions);
+    return () => window.removeEventListener("telaah:sessions", syncSessions);
+  }, []);
+
   // Handle URL ?symbol= query parameter (e.g. redirected from Watchlist)
   useEffect(() => {
     if (symbolParam) {
@@ -240,26 +273,43 @@ export default function Home() {
   }, [symbolParam]);
 
   const createChatSession = async (): Promise<string | null> => {
-    const id = await createServerSessionId();
-    if (!id) {
-      setErrorMessage("Gagal membuat sesi obrolan. Silakan coba lagi.");
-      return null;
+    if (sessionCreationRef.current) return sessionCreationRef.current;
+
+    const task = (async () => {
+      const id = await createServerSessionId();
+      if (!id) {
+        setErrorMessage("Gagal membuat sesi obrolan. Silakan coba lagi.");
+        return null;
+      }
+      const newSession: ChatSession = {
+        id,
+        title: "Obrolan Baru",
+        date: new Date().toLocaleDateString("id-ID"),
+        messages: [],
+        report: null,
+      };
+      persistSessions([
+        newSession,
+        ...sessionsRef.current.filter((session) => session.id !== id),
+      ]);
+      setActiveChatSession(id);
+      return id;
+    })();
+
+    sessionCreationRef.current = task;
+    try {
+      return await task;
+    } finally {
+      if (sessionCreationRef.current === task) {
+        sessionCreationRef.current = null;
+      }
     }
-    const newSession: ChatSession = {
-      id,
-      title: "Obrolan Baru",
-      date: new Date().toLocaleDateString("id-ID"),
-      messages: [],
-      report: null,
-    };
-    persistSessions([newSession, ...sessions]);
-    setActiveSessionId(id);
-    return id;
   };
 
   const ensureChatSessionId = async (): Promise<string | null> => {
-    if (activeSessionId && sessions.some((session) => session.id === activeSessionId)) {
-      return activeSessionId;
+    const currentId = activeSessionIdRef.current;
+    if (currentId && sessionsRef.current.some((session) => session.id === currentId)) {
+      return currentId;
     }
     return createChatSession();
   };
@@ -322,6 +372,7 @@ export default function Home() {
     }
   };
   const persistSessions = (updatedSessions: ChatSession[]) => {
+    sessionsRef.current = updatedSessions;
     setSessions(updatedSessions);
     try {
       localStorage.setItem("telaah_chat_sessions", JSON.stringify(updatedSessions));
@@ -360,9 +411,9 @@ export default function Home() {
   };
 
   const handleSelectSession = (sessionId: string) => {
-    const session = sessions.find((s) => s.id === sessionId);
+    const session = sessionsRef.current.find((s) => s.id === sessionId);
     if (session) {
-      setActiveSessionId(session.id);
+      setActiveChatSession(session.id);
       setMessages(session.messages);
       setReport(
         session.report && isReportCacheCompatible(session.report)
@@ -380,21 +431,21 @@ export default function Home() {
   };
 
   const handleDeleteSession = (sessionId: string) => {
-    const updated = sessions.filter((s) => s.id !== sessionId);
+    const updated = sessionsRef.current.filter((s) => s.id !== sessionId);
     persistSessions(updated);
-    if (activeSessionId === sessionId) {
+    if (activeSessionIdRef.current === sessionId) {
       if (updated.length > 0) {
-        setActiveSessionId(updated[0].id);
+        setActiveChatSession(updated[0].id);
         setMessages(updated[0].messages);
         if (updated[0].report) setReport(updated[0].report);
       } else {
-        handleNewChat();
+        void handleNewChat();
       }
     }
   };
 
   const handleTogglePinSession = (sessionId: string) => {
-    const updated = sessions.map((s) =>
+    const updated = sessionsRef.current.map((s) =>
       s.id === sessionId ? { ...s, isPinned: !s.isPinned } : s
     );
     persistSessions(updated);
@@ -403,7 +454,7 @@ export default function Home() {
   const handleClearAllSessions = () => {
     if (confirm("Apakah Anda yakin ingin menghapus seluruh riwayat obrolan?")) {
       persistSessions([]);
-      handleNewChat();
+      void handleNewChat();
     }
   };
 
@@ -666,8 +717,8 @@ export default function Home() {
     newReport?: CompanyIntelligenceReport | null,
     sessionIdOverride?: string
   ) => {
-    const currentId = sessionIdOverride ?? activeSessionId;
-    let currentList = [...sessions];
+    const currentId = sessionIdOverride ?? activeSessionIdRef.current;
+    let currentList = [...sessionsRef.current];
 
     if (!currentId) return;
 
@@ -716,6 +767,17 @@ export default function Home() {
     const analysisSessionId =
       sessionId ?? (await ensureChatSessionId());
     if (!analysisSessionId) return;
+
+    const commitMessages = (
+      nextMessages: ChatMessage[],
+      nextReport?: CompanyIntelligenceReport | null
+    ) => {
+      updateActiveSession(nextMessages, nextReport, analysisSessionId);
+      if (activeSessionIdRef.current === analysisSessionId) {
+        setMessages(nextMessages);
+      }
+    };
+
     setIsLoading(true);
     setErrorMessage(null);
     setNeedsConfirmation(false);
@@ -732,8 +794,7 @@ export default function Home() {
         timestamp: timeStr,
       };
       baseMessages = [...messages, userMsg];
-      setMessages(baseMessages);
-      updateActiveSession(baseMessages, report, analysisSessionId);
+      commitMessages(baseMessages, report);
     }
 
     setLoadingStage(images && images.length > 0 ? "Membaca data visual & memverifikasi berita..." : "Menganalisis intensi & mengekstrak data emiten...");
@@ -767,8 +828,7 @@ export default function Home() {
           timestamp: timeStr,
         };
         const finalMsgs = [...baseMessages, botReply];
-        setMessages(finalMsgs);
-        updateActiveSession(finalMsgs, report, analysisSessionId);
+        commitMessages(finalMsgs, report);
         return;
       }
 
@@ -781,8 +841,7 @@ export default function Home() {
           timestamp: timeStr,
         };
         const finalMsgs = [...baseMessages, botReply];
-        setMessages(finalMsgs);
-        updateActiveSession(finalMsgs, report, analysisSessionId);
+        commitMessages(finalMsgs, report);
         return;
       }
 
@@ -798,8 +857,7 @@ export default function Home() {
           timestamp: new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }),
         };
         const finalMsgs = [...baseMessages, botReply];
-        setMessages(finalMsgs);
-        updateActiveSession(finalMsgs, report, analysisSessionId);
+        commitMessages(finalMsgs, report);
         setIsLoading(false);
         return;
       }
@@ -863,11 +921,12 @@ export default function Home() {
         };
 
         const finalMsgs = [...baseMessages, botReply];
-        setMessages(finalMsgs);
-        updateActiveSession(finalMsgs, rep, analysisSessionId);
+        commitMessages(finalMsgs, rep);
       }
     } catch (err: any) {
-      setErrorMessage(err.message || "Terjadi kesalahan saat memproses data.");
+      if (activeSessionIdRef.current === analysisSessionId) {
+        setErrorMessage(err.message || "Terjadi kesalahan saat memproses data.");
+      }
       const botReply: ChatMessage = {
         id: "b_" + Date.now(),
         sender: "assistant",
@@ -875,8 +934,7 @@ export default function Home() {
         timestamp: new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }),
       };
       const finalMsgs = [...baseMessages, botReply];
-      setMessages(finalMsgs);
-      updateActiveSession(finalMsgs, report, analysisSessionId);
+      commitMessages(finalMsgs, report);
     } finally {
       setIsLoading(false);
       setLoadingStage("");

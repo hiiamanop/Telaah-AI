@@ -287,7 +287,7 @@ Completed:
 - image final-report and cache-hit paths persist active reports (PR #19);
 - `main` at `edea541` rebuilt and deployed on `webos`; health and theory/QA smoke tests passed;
 - new UI chats use server-issued session IDs; copilot shares the active session;
-- 428 tests / 85 files, tsc clean, lint clean, build passing.
+- 431 tests / 86 files, tsc clean, lint clean, build passing.
 
 Remaining:
 - server-owned session list/history hydration;

@@ -81,3 +81,6 @@ data/stockbit_session.lock
 data/stockbit_session.tmp
 data/harmonic_candidates.json
 data/harmonic_evaluations.json
+
+docs/portfolio/evals/theory-*.json
+docs/portfolio/evals/theory-*.md

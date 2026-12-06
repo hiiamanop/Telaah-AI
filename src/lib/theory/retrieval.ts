@@ -11,7 +11,7 @@ import type {
 } from "./types";
 
 const CONCEPTUAL_PATTERN =
-  /\b(apa itu|apa artinya|arti|apakah|pengertian|definisi|jelaskan|cara|bagaimana|kenapa|mengapa|aturan|framework)\b/i;
+  /\b(apa itu|apa artinya|arti|apakah|pengertian|definisi|jelaskan|cara|bagaimana|kapan|kenapa|mengapa|aturan|framework)\b/i;
 const ISSUER_FACT_PATTERN = /\b(berapa|sekarang|hari ini)\b/i;
 const REPORT_CONTEXT_PATTERN =
   /\b(perseroan|emiten|laporan ini|saham ini|kuartal|terakhir|peer|yoy|q[1-4])\b/i;
@@ -66,6 +66,10 @@ const COMMON_WORDS = new Set([
   "karya",
   "kota",
   "laba",
+  "pada",
+  "area",
+  "satu",
+  "kuat",
   "mega",
   "media",
   "mitra",
@@ -119,7 +123,7 @@ const DOMAIN_PATTERNS: Array<{
   {
     domain: "technical",
     pattern:
-      /\b(rsi|macd|sma|ema|bollinger|atr|support|resistance|trend|breakout|volume|candlestick|chart|pola|fibonacci|harmonic|timeframe|momentum|vwap)\b/i,
+      /\b(rsi|macd|sma|ema|moving average|bollinger|atr|support|resistance|trend|breakout|volume|candlestick|chart|pola|fibonacci|harmonic|timeframe|momentum|vwap|slippage)\b/i,
   },
   {
     domain: "risk",

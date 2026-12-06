@@ -972,7 +972,7 @@ Planned hardening:
 
 These remain intentionally separate:
 
-1. **Image analysis path** — legacy inline pipeline; not yet unified with text.
+1. **Image analysis path** — local Qwen 3.5 vision plus the inline analysis pipeline; report ownership is unified with the text path.
 2. **`/api/qa`** — server-session active-report copilot with a client-report compatibility fallback; pure theory uses theory RAG, while report-specific and mixed prompts still use the report path. Full server-session chat remains planned.
 3. **`/api/compare`** — provider-level comparison; has no document RAG or theory RAG.
 4. **Ingestion coverage** — filings adapter exists; news ingestion is not scheduled.

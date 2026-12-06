@@ -1,8 +1,8 @@
 # Progress: Local Model Migration
 
-Last updated: 2026-12-06 09:20 WIB
+Last updated: 2026-12-06 18:21 WIB
 
-Status: local chat and hosted embeddings are working in evaluation and the web app. The app image has been rebuilt from the latest branch head and deployed. The branch is not merged to `main` yet.
+Status: local chat and local vision run on Ollama; embeddings remain hosted on OpenCode Go. The app image is deployed from `main`.
 
 ---
 
@@ -10,7 +10,7 @@ Status: local chat and hosted embeddings are working in evaluation and the web a
 
 Replace the paid OpenRouter synthesis path with:
 
-- local chat on the Linux PC (`webos`)
+- local chat and local vision on the Linux PC (`webos`)
 - high-quality hosted embeddings via OpenCode Go
 
 while keeping the RAG pipeline, grounding, refusal guardrails, and evaluation usable.
@@ -23,18 +23,21 @@ while keeping the RAG pipeline, grounding, refusal guardrails, and evaluation us
 |---|---|
 | Host | `webos`, 100.89.13.81 (Tailscale) |
 | Repo path | `/home/ahmad/workspace/Telaah-AI` |
-| Git branch | `fix/cli-process-exit` |
-| Last commit | `2ef6743` (`fix: ignore Indonesian calendar dates in numeric grounding`) |
+| Git branch | `main` |
+| Deployment | Local Qwen 3.5 chat + vision, 100% GPU |
 | GPU | AMD RX 7600 8GB, ROCm detected as `gfx1102` |
 | Ollama | user-space install at `~/.local/ollama`, running as a background process |
 | Ollama model | `qwen3.5:9b-q4_K_M` |
 | Ollama context | 16384 |
-| Ollama runtime | 7.8GB, roughly 92% GPU / 8% CPU |
+| Ollama runtime | 6.0GB, 100% GPU, 16k context |
+| Vision model | `qwen3.5:9b-q4_K_M` via Ollama |
 | Embedding provider | OpenCode Go `qwen3-embedding-8b` |
 | Embedding dimensions | 4096 |
 | Qdrant document collection | `telaah_document_chunks`, 2,529 points, 4096 dims |
 | Qdrant report cache | collection exists again; created during live analysis |
 | BM25 sparse snapshot | `data/rag_index/bm25.json`, 2,529 chunks |
+| Local vision smoke test | Chart screenshot → BBCA, 6100, RSI 56.7, Bullish |
+| App image analysis | `/api/analyze` image request returned a BBCA report at 6100 |
 | App image | rebuilt from `2ef6743` and deployed |
 | Podman pod | `telaah-pod` running: app, scraper, Redis, Qdrant, tunnel |
 

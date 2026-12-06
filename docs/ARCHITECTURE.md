@@ -13,6 +13,8 @@ Related documents:
 - `docs/portfolio/RAG_PIPELINE.md` — document RAG implementation and slice status.
 - `docs/portfolio/EVAL_RUBRIC.md` — golden sets, metrics, and interpretation.
 - `docs/portfolio/CASE_STUDY_TELAAH_AI.md` — engineering case study.
+- `docs/superpowers/specs/2026-12-06-telaah-ai-full-architecture-spec.md` — binding full architecture design spec.
+- `docs/superpowers/specs/2026-12-06-theory-qa-slice-design.md` — Theory QA slice spec.
 - `docs/portfolio/ADR/` — architecture decision records.
 - `docs/CD_SELF_HOSTED.md` — delivery and rollback.
 - `docs/PHASE2_IDX_SCRAPER.md` — IDX scraper and data-source limits.

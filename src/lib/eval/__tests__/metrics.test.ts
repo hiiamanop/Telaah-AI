@@ -95,6 +95,15 @@ describe("numeric grounding", () => {
     expect(result.ratio).toBe(1);
   });
 
+  it("reads ratio suffixes without truncating the number", () => {
+    const result = numericGrounding(
+      "PER 11,95x dan PBV 2,64x.",
+      "current_pe: 11.946; current_pb: 2.6439"
+    );
+    expect(result.ratio).toBe(1);
+    expect(result.ungrounded).toEqual([]);
+  });
+
   it("matches a decline magnitude against a negative context value", () => {
     const result = numericGrounding(
       "Pendapatan turun 1,73% secara QoQ.",

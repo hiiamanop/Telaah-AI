@@ -45,7 +45,7 @@ const REFUSAL_MARKERS = [
 
 const EVIDENCE_ID_PATTERN = /\bev_[a-z0-9_]+\b/gi;
 const NUMERIC_PATTERN =
-  /(?<!\d)(-?\d+(?:[.,]\d+)*)\s*(triliun|triliyun|miliar|juta|ribu|bn|jt|rb|t|m)?\b/gi;
+  /(?<!\d)(-?\d+(?:[.,]\d+)*)\s*(triliun|triliyun|miliar|juta|ribu|bn|jt|rb|t|m)?\s*(?:x|%)?\b/gi;
 const NEGATIVE_DIRECTION_PATTERN =
   /\b(turun|penurunan|menurun|negatif|melemah|melemahnya|susut|kontraksi|anjlok|merosot|defisit|rugi|loss|decline|decrease|drop|negative)\b/;
 
@@ -191,7 +191,16 @@ export function extractNumericTokens(text: string): NumericToken[] {
       for (const value of numericVariants(raw)) values.add(value);
     }
 
-    const meaningful = [...values].filter(isMeaningfulNumber);
+    const fractionDigits = (raw.match(/[.,](\d+)$/)?.[1] ?? "").length;
+    // Keep real decimals such as 2.64 or 2.6439 even when they are below 10.
+    // Three-digit tails such as 12.500 are treated as thousands separators.
+    const keepSmallDecimal =
+      fractionDigits === 1 || fractionDigits === 2 || fractionDigits >= 4;
+    const meaningful = [...values].filter(
+      (value) =>
+        isMeaningfulNumber(value) ||
+        (keepSmallDecimal && Math.abs(value) < 10)
+    );
     if (meaningful.length > 0) {
       tokens.push({
         raw: match[0].trim(),

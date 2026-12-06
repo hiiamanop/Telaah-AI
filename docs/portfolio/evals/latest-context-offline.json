@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-12-06T11:48:50.463Z",
+  "generatedAt": "2026-12-06T12:01:57.366Z",
   "mode": "offline",
-  "gitSha": "06f9892",
+  "gitSha": "da072de",
   "scenarios": [
     {
       "id": "owner-session",
@@ -12,7 +12,7 @@
         "both owners have their own session record"
       ],
       "failures": [],
-      "latencyMs": 5
+      "latencyMs": 4
     },
     {
       "id": "owner-report",
@@ -89,7 +89,7 @@
         "stale snapshot rejected; fresh state kept"
       ],
       "failures": [],
-      "latencyMs": 0
+      "latencyMs": 1
     },
     {
       "id": "idempotent-create",
@@ -100,7 +100,7 @@
         "create is idempotent"
       ],
       "failures": [],
-      "latencyMs": 1
+      "latencyMs": 0
     },
     {
       "id": "undiscoverable",
@@ -151,7 +151,7 @@
     "total": 13,
     "passed": 13,
     "passRate": 1,
-    "totalLatencyMs": 7
+    "totalLatencyMs": 6
   },
   "byCategory": [
     {

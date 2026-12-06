@@ -64,8 +64,8 @@ Each scenario uses separate cookie jars and the deployed base URL:
 
 1. Create session A and B; B cannot read A's session.
 2. Session list for A contains only A's conversation.
-3. Display PUT for A is unreadable with B's cookie.
-4. Display PUT with a stale `expectedEpoch` returns 409.
+3. Display PUT for A is unreadable with B's cookie; a foreign PUT returns 404 and leaves A unchanged.
+4. Display PUT with a stale `expectedEpoch` returns 409 `display_conflict` and does not persist.
 5. Bulk delete for B leaves A intact.
 
 Live mode never calls the model. It only uses session/display/delete APIs.

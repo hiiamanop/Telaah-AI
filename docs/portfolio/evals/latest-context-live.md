@@ -1,12 +1,12 @@
 # Context Isolation Evaluation
 
-Generated: 2026-12-06T11:48:58.643Z
+Generated: 2026-12-06T12:02:19.620Z
 
 Mode: live
 
 Base URL: http://127.0.0.1:3000
 
-Git: 06f9892
+Git: da072de
 
 ## Summary
 
@@ -15,7 +15,7 @@ Git: 06f9892
 | Scenarios | 5 |
 | Passed | 5 |
 | Pass rate | 100.0% |
-| Total latency | 1088 ms |
+| Total latency | 17090 ms |
 
 ## By category
 

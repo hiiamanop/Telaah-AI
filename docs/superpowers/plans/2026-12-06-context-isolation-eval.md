@@ -41,7 +41,7 @@
 - [x] Run offline eval 13/13.
 - [x] Run live eval 5/5 against the webos pod at `127.0.0.1:3000`.
 - [x] Full suite, tsc, lint, build.
-- [ ] Fresh review/PR.
+- [x] Fresh review passed; PR opened.
 
 ### Deferred
 

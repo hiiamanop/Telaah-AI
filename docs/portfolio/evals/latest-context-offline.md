@@ -1,10 +1,10 @@
 # Context Isolation Evaluation
 
-Generated: 2026-12-06T11:48:50.463Z
+Generated: 2026-12-06T12:01:57.366Z
 
 Mode: offline
 
-Git: 06f9892
+Git: da072de
 
 ## Summary
 
@@ -13,7 +13,7 @@ Git: 06f9892
 | Scenarios | 13 |
 | Passed | 13 |
 | Pass rate | 100.0% |
-| Total latency | 7 ms |
+| Total latency | 6 ms |
 
 ## By category
 

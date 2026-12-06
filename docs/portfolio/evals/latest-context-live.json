@@ -1,8 +1,8 @@
 {
-  "generatedAt": "2026-12-06T11:48:58.643Z",
+  "generatedAt": "2026-12-06T12:02:19.620Z",
   "mode": "live",
   "baseUrl": "http://127.0.0.1:3000",
-  "gitSha": "06f9892",
+  "gitSha": "da072de",
   "scenarios": [
     {
       "id": "live-owner-session",
@@ -13,7 +13,7 @@
         "owner session read stayed scoped"
       ],
       "failures": [],
-      "latencyMs": 1047
+      "latencyMs": 17049
     },
     {
       "id": "live-session-list",
@@ -24,7 +24,7 @@
         "session lists stayed owner-scoped"
       ],
       "failures": [],
-      "latencyMs": 10
+      "latencyMs": 9
     },
     {
       "id": "live-display-isolation",
@@ -35,7 +35,7 @@
         "display snapshot stayed owner-scoped"
       ],
       "failures": [],
-      "latencyMs": 13
+      "latencyMs": 14
     },
     {
       "id": "live-display-epoch",
@@ -64,7 +64,7 @@
     "total": 5,
     "passed": 5,
     "passRate": 1,
-    "totalLatencyMs": 1088
+    "totalLatencyMs": 17090
   },
   "byCategory": [
     {

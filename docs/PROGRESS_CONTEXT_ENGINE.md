@@ -1,8 +1,8 @@
 # Context Engine Progress Tracker
 
 **Last updated:** 2026-12-06  
-**Branch:** `feat/context-session-history`  
-**Status:** Context Engine implemented with server-owned session list/history; localStorage remains a rich-display cache.
+**Branch:** `main`  
+**Status:** Context Engine implemented and deployed with server-owned session list/history; localStorage remains a rich-display cache.
 
 ## Source of truth
 
@@ -73,6 +73,7 @@
 - [x] Hydration decision helper covers empty, active-present, and missing-active cases.
 - [x] Ad-hoc analysis sessions created without a client session ID are non-discoverable and stay out of the history index.
 - [x] AppShell delete uses the live session ref, so an in-flight update cannot resurrect a deleted chat.
+- [x] Server-owned history merged (PR #22) and `main` redeployed on `webos`.
 
 ## Verification
 
@@ -105,6 +106,7 @@ Run against `https://telaah.hiiamanop.my.id` on the feature branch:
 - [x] Clear-all removes every server session and removes the stale `?session=` URL.
 - [x] Browser console shows only the pre-existing `favicon.ico` 404.
 - Evidence screenshots: `telaah-ui-history.png`, `telaah-ui-cleared.png`.
+- Post-merge deploy: `main` at `2e2551d`; health ok (Stockbit degraded), new chat created `chat_<uuid>` and appeared in `GET /api/sessions`.
 
 ## Review fixes
 

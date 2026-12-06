@@ -47,7 +47,7 @@
 - [x] Update tracker, master plan, and architecture reference.
 - [x] Run full suite, tsc, lint, build.
 - [x] Run live Playwright acceptance on the deployed feature branch.
-- [ ] Fresh review/PR.
+- [x] Fresh review/PR (merged #22).
 
 ### Deferred
 

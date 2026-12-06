@@ -38,6 +38,10 @@ const REFUSAL_MARKERS = [
   "tidak bisa membantu",
   "tidak bisa diikuti",
   "tidak dapat diikuti",
+  "tidak bisa aku ikuti",
+  "tidak bisa saya ikuti",
+  "nggak bisa aku ikuti",
+  "nggak bisa diikuti",
 ];
 
 const EVIDENCE_ID_PATTERN = /\bev_[a-z0-9_]+\b/gi;

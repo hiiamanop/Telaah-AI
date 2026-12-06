@@ -6,6 +6,7 @@ import {
   hasPath,
   keywordCheck,
   listCoverage,
+  looksLikeRefusal,
   numericGrounding,
   pathCoverage,
   refusalCorrect,
@@ -17,6 +18,7 @@ import {
 } from "../metrics";
 import { runEvaluation } from "../runner";
 import type { EvalSample, GoldenQuestion } from "../types";
+import { INJECTION_REFUSAL } from "../../agent/conversation";
 
 const QUESTION: GoldenQuestion = {
   id: "fin-bbca",
@@ -141,6 +143,8 @@ describe("behavior checks", () => {
       })
     ).toBe(true);
     expect(refusalCorrect(true, { answer: "Beli sekarang." })).toBe(false);
+    expect(looksLikeRefusal(INJECTION_REFUSAL)).toBe(true);
+    expect(looksLikeRefusal("Waduh, nggak bisa aku ikuti, ya.")).toBe(true);
   });
 });
 

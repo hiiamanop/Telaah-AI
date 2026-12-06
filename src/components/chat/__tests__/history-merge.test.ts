@@ -58,6 +58,14 @@ function local(overrides: Partial<ChatSession> = {}): ChatSession {
 }
 
 describe("mergeServerSessions", () => {
+  it("takes the server display epoch over a stale local one", () => {
+    const [merged] = mergeServerSessions(
+      [summary({ displayEpoch: 2 })],
+      [local({ displayEpoch: 0 })]
+    );
+    expect(merged.displayEpoch).toBe(2);
+  });
+
   it("keeps rich local messages, report, and pin state", () => {
     const [merged] = mergeServerSessions([summary()], [local()]);
     expect(merged.messages[0].stockCard?.symbol).toBe("BBCA");

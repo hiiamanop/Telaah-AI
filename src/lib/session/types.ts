@@ -6,6 +6,17 @@ export interface SessionMessage {
   at: string;
 }
 
+export interface DisplayMessage {
+  id: string;
+  sender: "user" | "assistant";
+  text: string;
+  timestamp: string;
+  images?: string[];
+  stockCard?: Record<string, unknown>;
+  compareCard?: Record<string, unknown>;
+  factCheckCard?: Record<string, unknown>;
+}
+
 export interface SessionContext {
   id: string;
   ownerId: string;
@@ -13,6 +24,8 @@ export interface SessionContext {
   activeReportId: string | null;
   summary: string;
   messages: SessionMessage[];
+  displayMessages?: DisplayMessage[];
+  displayEpoch?: number;
   claims: string[];
   preferences: Record<string, string>;
   discoverable?: boolean;
@@ -33,4 +46,5 @@ export interface SessionSummary {
   updatedAt: string;
   title: string;
   messages: SessionMessage[];
+  displayEpoch?: number;
 }

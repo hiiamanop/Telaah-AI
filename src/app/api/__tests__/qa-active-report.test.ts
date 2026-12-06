@@ -177,7 +177,10 @@ describe("/api/qa active report", () => {
     const response = await POST(
       request("Harga BBRI sekarang?", OWNER, report("BBRI"))
     );
+    const body = await response.json();
     expect(response.status).toBe(200);
+    expect(body.sessionReset).toBe(true);
+    expect(body.displayEpoch).toBe(1);
     const session = await getSession(OWNER, SESSION);
     const active = await getSessionReport(OWNER, SESSION);
     expect(session?.activeSymbol).toBe("BBRI");

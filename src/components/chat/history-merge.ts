@@ -57,6 +57,7 @@ export function mergeServerSessions(
       date: new Date(summary.updatedAt).toLocaleDateString("id-ID"),
       messages: toChatMessages(summary.messages),
       report: null,
+      displayEpoch: summary.displayEpoch ?? 0,
     };
     const local = localById.get(summary.id);
     if (!local) return base;
@@ -64,6 +65,7 @@ export function mergeServerSessions(
     return {
       ...base,
       ...local,
+      displayEpoch: summary.displayEpoch ?? local.displayEpoch,
       title:
         local.title === "Obrolan Baru" && summary.title !== "Obrolan Baru"
           ? summary.title

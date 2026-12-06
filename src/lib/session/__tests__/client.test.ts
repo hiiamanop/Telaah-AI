@@ -4,6 +4,8 @@ import {
   deleteAllServerSessions,
   deleteServerSession,
   fetchServerSessions,
+  fetchSessionDisplay,
+  saveSessionDisplay,
 } from "../client";
 
 function jsonResponse(body: unknown, status = 200): Response {
@@ -136,5 +138,88 @@ describe("deleteAllServerSessions", () => {
     expect(fetcher).toHaveBeenCalledWith("/api/sessions", {
       method: "DELETE",
     });
+  });
+});
+
+describe("session display client", () => {
+  it("fetches and sanitizes the display", async () => {
+    const fetcher = vi.fn(async () =>
+      jsonResponse({
+        displayMessages: [
+          {
+            id: "m1",
+            sender: "assistant",
+            text: "Halo",
+            timestamp: "13:55",
+            stockCard: { symbol: "BBCA" },
+            isLoading: true,
+          },
+        ],
+        displayEpoch: 3,
+      })
+    );
+    const snapshot = await fetchSessionDisplay("chat_a", fetcher);
+    expect(snapshot.messages).toHaveLength(1);
+    expect(snapshot.messages[0].stockCard?.symbol).toBe("BBCA");
+    expect(snapshot.messages[0]).not.toHaveProperty("isLoading");
+    expect(snapshot.epoch).toBe(3);
+    expect(fetcher).toHaveBeenCalledWith(
+      "/api/sessions/current/display?sessionId=chat_a",
+      { method: "GET" }
+    );
+  });
+
+  it("retries without images when the server rejects the payload size", async () => {
+    const fetcher = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse({ error: "too large" }, 413))
+      .mockResolvedValueOnce(jsonResponse({ success: true }));
+    const display = [
+      {
+        id: "m1",
+        sender: "assistant" as const,
+        text: "Halo",
+        timestamp: "13:55",
+        images: ["data:image/png;base64,AAAA"],
+        stockCard: { symbol: "BBCA" },
+      },
+    ];
+    await expect(
+      saveSessionDisplay("chat_a", display, { fetcher })
+    ).resolves.toBe(true);
+    const secondBody = JSON.parse(
+      String((fetcher.mock.calls[1][1] as RequestInit).body)
+    );
+    expect(secondBody.displayMessages[0].images).toBeUndefined();
+    expect(secondBody.displayMessages[0].stockCard.symbol).toBe("BBCA");
+  });
+
+  it("saves the display snapshot", async () => {
+    const fetcher = vi.fn(async () => jsonResponse({ success: true }));
+    const display = [
+      {
+        id: "m1",
+        sender: "assistant" as const,
+        text: "Halo",
+        timestamp: "13:55",
+      },
+    ];
+    await expect(
+      saveSessionDisplay("chat_a", display, {
+        fetcher,
+        expectedEpoch: 3,
+      })
+    ).resolves.toBe(true);
+    expect(fetcher).toHaveBeenCalledWith(
+      "/api/sessions/current/display",
+      expect.objectContaining({
+        method: "PUT",
+        body: JSON.stringify({
+          sessionId: "chat_a",
+          displayMessages: display,
+          expectedEpoch: 3,
+        }),
+      })
+    );
   });
 });

@@ -134,9 +134,13 @@ export async function POST(req: NextRequest) {
 
     const symbol = normalizeSymbol(report.symbol);
     report = { ...report, symbol };
-    const bound = await mutateSession(ownerId, sessionId, (current) =>
-      applyActiveSymbol(current, symbol)
-    );
+    let sessionReset = false;
+    const bound = await mutateSession(ownerId, sessionId, (current) => {
+      const symbolChanged =
+        Boolean(current.activeSymbol) && current.activeSymbol !== symbol;
+      if (symbolChanged) sessionReset = true;
+      return applyActiveSymbol(current, symbol);
+    });
     if (!bound) throw new SessionConflictError(sessionId);
     session = bound;
 
@@ -172,7 +176,7 @@ export async function POST(req: NextRequest) {
         at: new Date().toISOString(),
       }));
 
-    if (session.messages.length === 0 && safeHistory.length > 0) {
+    if (!sessionReset && session.messages.length === 0 && safeHistory.length > 0) {
       const seeded = await appendSessionMessages(
         ownerId,
         sessionId,
@@ -198,6 +202,8 @@ export async function POST(req: NextRequest) {
           answer: theoryAnswer.answer,
           citations: theoryAnswer.citations,
           sessionId,
+          sessionReset,
+          displayEpoch: session.displayEpoch ?? 0,
         });
         setOwnerCookie(response, ownerId);
         return response;
@@ -205,10 +211,15 @@ export async function POST(req: NextRequest) {
     }
 
     if (detectSectorRequest(question)) {
-      return NextResponse.json({
+      const response = NextResponse.json({
         success: true,
         answer: await buildBankShortlistMessage(),
+        sessionId,
+        sessionReset,
+        displayEpoch: session.displayEpoch ?? 0,
       });
+      setOwnerCookie(response, ownerId);
+      return response;
     }
 
     let visionContext = "";
@@ -280,6 +291,8 @@ ${visionContext}${recentHistoryText ? `Riwayat Percakapan Sebelumnya:\n${recentH
       success: true,
       answer,
       sessionId,
+      sessionReset,
+      displayEpoch: session.displayEpoch ?? 0,
     });
     setOwnerCookie(response, ownerId);
     return response;

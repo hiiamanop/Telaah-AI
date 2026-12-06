@@ -28,12 +28,20 @@ import {
   deleteAllServerSessions,
   deleteServerSession,
   fetchServerSessions,
+  fetchSessionDisplay,
+  saveSessionDisplay,
 } from "@/lib/session/client";
 import {
   mergeServerSessions,
   pickHydratedActiveSession,
   removeChatSession,
 } from "@/components/chat/history-merge";
+import {
+  fromDisplayMessages,
+  mergeDisplayOverlay,
+  selectReportTurn,
+  toDisplayMessages,
+} from "@/components/chat/display";
 import { AnalysisMode, CompanyIntelligenceReport } from "@/lib/agent/types";
 import { extractValuationMultiples } from "@/lib/sectors/types";
 import { searchEmiten, IDXCompany } from "@/lib/sectors/companies";
@@ -314,6 +322,16 @@ export default function Home() {
           }
         }
       }
+      const activeId = activeSessionIdRef.current;
+      const activeSession = activeId
+        ? merged.find((session) => session.id === activeId)
+        : null;
+      if (activeSession) {
+        void hydrateSessionDisplay(
+          activeSession.id,
+          activeSession.messages
+        );
+      }
     })();
     return () => {
       cancelled = true;
@@ -342,6 +360,7 @@ export default function Home() {
         date: new Date().toLocaleDateString("id-ID"),
         messages: [],
         report: null,
+        displayEpoch: 0,
       };
       persistSessions([
         newSession,
@@ -367,6 +386,29 @@ export default function Home() {
       return currentId;
     }
     return createChatSession();
+  };
+
+  const hydrateSessionDisplay = async (
+    sessionId: string,
+    fallbackMessages: ChatMessage[]
+  ) => {
+    const snapshot = await fetchSessionDisplay(sessionId);
+    const richMessages = fromDisplayMessages(snapshot.messages);
+    const merged = mergeDisplayOverlay(fallbackMessages, richMessages);
+
+    const updated = sessionsRef.current.map((session) =>
+      session.id === sessionId
+        ? {
+            ...session,
+            messages: merged,
+            displayEpoch: snapshot.epoch ?? session.displayEpoch,
+          }
+        : session
+    );
+    persistSessions(updated);
+    if (activeSessionIdRef.current === sessionId) {
+      setMessages(merged);
+    }
   };
 
   // Copilot contextual chat khusus emiten aktif di kanvas
@@ -470,6 +512,7 @@ export default function Home() {
     if (session) {
       setActiveChatSession(session.id);
       setMessages(session.messages);
+      void hydrateSessionDisplay(session.id, session.messages);
       setReport(
         session.report && isReportCacheCompatible(session.report)
           ? session.report
@@ -585,6 +628,27 @@ export default function Home() {
         setReport(data.report);
         saveReportToHistory(data.report);
         setSidebarHistory(getHistory());
+
+        const epoch =
+          typeof data.displayEpoch === "number"
+            ? data.displayEpoch
+            : undefined;
+        const updatedSessions = sessionsRef.current.map((session) =>
+          session.id === chatSessionId
+            ? {
+                ...session,
+                ...(data.sessionReset ? { messages: [] } : {}),
+                displayEpoch: epoch ?? session.displayEpoch,
+              }
+            : session
+        );
+        persistSessions(updatedSessions);
+        if (
+          data.sessionReset &&
+          activeSessionIdRef.current === chatSessionId
+        ) {
+          setMessages([]);
+        }
         // Reset copilot kanvas dengan sambutan awal khusus emiten ini
         const initialCopilotMsg: ChatMessage = {
           id: "b_cop_init_" + Date.now(),
@@ -610,9 +674,15 @@ export default function Home() {
 
     const commitChatMessages = (
       nextMessages: ChatMessage[],
-      nextReport?: CompanyIntelligenceReport | null
+      nextReport?: CompanyIntelligenceReport | null,
+      displayEpoch?: number
     ) => {
-      updateActiveSession(nextMessages, nextReport, chatSessionId);
+      updateActiveSession(
+        nextMessages,
+        nextReport,
+        chatSessionId,
+        displayEpoch
+      );
       if (activeSessionIdRef.current === chatSessionId) {
         setMessages(nextMessages);
       }
@@ -754,8 +824,16 @@ export default function Home() {
           timestamp: new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }),
         };
 
-        const finalMsgs = [...newMessages, botReply];
-        commitChatMessages(finalMsgs, activeReport);
+        const turnMessages = selectReportTurn(
+          newMessages,
+          qaData.sessionReset === true
+        );
+        const finalMsgs = [...turnMessages, botReply];
+        commitChatMessages(
+          finalMsgs,
+          activeReport,
+          qaData.displayEpoch
+        );
       } catch (err: any) {
         const botReply: ChatMessage = {
           id: "b_" + Date.now(),
@@ -779,7 +857,8 @@ export default function Home() {
   const updateActiveSession = (
     updatedMessages: ChatMessage[],
     newReport?: CompanyIntelligenceReport | null,
-    sessionIdOverride?: string
+    sessionIdOverride?: string,
+    displayEpochOverride?: number
   ) => {
     const currentId = sessionIdOverride ?? activeSessionIdRef.current;
     let currentList = [...sessionsRef.current];
@@ -793,6 +872,7 @@ export default function Home() {
         date: new Date().toLocaleDateString("id-ID"),
         messages: updatedMessages,
         report: newReport || report,
+        displayEpoch: displayEpochOverride ?? 0,
       });
     } else {
       currentList = currentList.map((s) => {
@@ -802,6 +882,7 @@ export default function Home() {
             title: s.title === "Obrolan Baru" && updatedMessages[0] ? updatedMessages[0].text.slice(0, 26) : s.title,
             messages: updatedMessages,
             report: newReport !== undefined ? newReport : s.report,
+            displayEpoch: displayEpochOverride ?? s.displayEpoch,
           };
         }
         return s;
@@ -809,6 +890,20 @@ export default function Home() {
     }
 
     persistSessions(currentList);
+    const updatedSession = currentList.find(
+      (session) => session.id === currentId
+    );
+    if (updatedSession) {
+      void saveSessionDisplay(
+        currentId,
+        toDisplayMessages(updatedSession.messages),
+        { expectedEpoch: updatedSession.displayEpoch }
+      ).then((saved) => {
+        if (!saved) {
+          void hydrateSessionDisplay(currentId, updatedSession.messages);
+        }
+      });
+    }
 
     if (
       typeof window !== "undefined" &&
@@ -838,9 +933,15 @@ export default function Home() {
 
     const commitMessages = (
       nextMessages: ChatMessage[],
-      nextReport?: CompanyIntelligenceReport | null
+      nextReport?: CompanyIntelligenceReport | null,
+      displayEpoch?: number
     ) => {
-      updateActiveSession(nextMessages, nextReport, analysisSessionId);
+      updateActiveSession(
+        nextMessages,
+        nextReport,
+        analysisSessionId,
+        displayEpoch
+      );
       if (activeSessionIdRef.current === analysisSessionId) {
         setMessages(nextMessages);
       }
@@ -990,8 +1091,12 @@ export default function Home() {
           },
         };
 
-        const finalMsgs = [...baseMessages, botReply];
-        commitMessages(finalMsgs, rep);
+        const turnMessages = selectReportTurn(
+          baseMessages,
+          data.sessionReset === true
+        );
+        const finalMsgs = [...turnMessages, botReply];
+        commitMessages(finalMsgs, rep, data.displayEpoch);
       }
     } catch (err: any) {
       if (activeSessionIdRef.current === analysisSessionId) {

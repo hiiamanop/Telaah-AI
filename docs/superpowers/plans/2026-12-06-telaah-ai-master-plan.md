@@ -35,6 +35,8 @@ Active and completed slice plans:
 - Server-issued chat session IDs spec: `docs/superpowers/specs/2026-12-06-server-session-ids-design.md`
 - Server-owned chat history: `docs/superpowers/plans/2026-12-06-server-owned-history.md`
 - Server-owned chat history spec: `docs/superpowers/specs/2026-12-06-server-owned-history-design.md`
+- Rich display persistence: `docs/superpowers/plans/2026-12-06-rich-display-persistence.md`
+- Rich display persistence spec: `docs/superpowers/specs/2026-12-06-rich-display-persistence-design.md`
 
 ## Global Constraints
 
@@ -132,6 +134,13 @@ Active and completed slice plans:
 - [x] Adopt server-issued session IDs for new chats.
 - [x] Make the server list and text history authoritative; localStorage is a rich-display cache.
 - [ ] Reset copilot context on symbol switches.
+
+### 1.5 Rich display persistence
+- [x] Add bounded `displayMessages` to the server session.
+- [x] Add owner-scoped GET/PUT display API with CAS.
+- [x] Hydrate rich cards/images on load/switch.
+- [x] Clear display on symbol changes.
+- [x] Add sanitizer, API, store, client, and mapping tests.
 
 **Gate:** No cross-session or cross-owner leakage in tests; no lost-update regression.
 
@@ -279,7 +288,7 @@ Active and completed slice plans:
 
 ## Current Execution
 
-Active branch: `main`
+Active branch: `feat/context-rich-display`
 
 Completed:
 - theory QA merged (PR #14) and theory index live (PR #15);
@@ -291,9 +300,11 @@ Completed:
 - new UI chats use server-issued session IDs; copilot shares the active session (PR #21);
 - server session index, `GET /api/sessions`, and UI history hydration implemented (PR #22);
 - `main` at `2e2551d` redeployed on `webos`; live Playwright acceptance passed;
-- 457 tests / 88 files, tsc clean, lint clean, build passing.
+- bounded rich-display persistence with owner-scoped GET/PUT and UI hydration;
+- 489 tests / 91 files, tsc clean, lint clean, build passing.
 
 Remaining:
-- rich card/image persistence for cross-device restore;
+- fresh review/PR for rich display;
+- binary image storage for large attachments;
 - client report payload removal;
 - context-isolation evaluation.

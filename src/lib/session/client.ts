@@ -1,4 +1,12 @@
-import type { SessionMessage, SessionSummary } from "./types";
+import {
+  MAX_DISPLAY_BYTES,
+  sanitizeDisplayMessages,
+} from "./display";
+import type {
+  DisplayMessage,
+  SessionMessage,
+  SessionSummary,
+} from "./types";
 
 const SESSION_ID_PATTERN = /^chat_[A-Za-z0-9_-]{1,64}$/;
 
@@ -67,6 +75,105 @@ export async function deleteServerSession(
       `/api/sessions/current?sessionId=${encodeURIComponent(sessionId)}`,
       { method: "DELETE" }
     );
+    return response.ok;
+  } catch {
+    return false;
+  }
+}
+
+export interface SessionDisplaySnapshot {
+  messages: DisplayMessage[];
+  epoch: number | null;
+}
+
+export async function fetchSessionDisplay(
+  sessionId: string,
+  fetcher: SessionFetch = fetch
+): Promise<SessionDisplaySnapshot> {
+  try {
+    const response = await fetcher(
+      `/api/sessions/current/display?sessionId=${encodeURIComponent(sessionId)}`,
+      { method: "GET" }
+    );
+    if (!response.ok) return { messages: [], epoch: null };
+    const data = (await response.json()) as {
+      displayMessages?: unknown;
+      displayEpoch?: unknown;
+    };
+    const sanitized = sanitizeDisplayMessages(data.displayMessages);
+    return {
+      messages: sanitized.ok ? sanitized.messages : [],
+      epoch:
+        typeof data.displayEpoch === "number" ? data.displayEpoch : 0,
+    };
+  } catch {
+    return { messages: [], epoch: null };
+  }
+}
+
+export interface SaveSessionDisplayOptions {
+  expectedEpoch?: number;
+  fetcher?: SessionFetch;
+}
+
+function stripDisplayImages(
+  messages: DisplayMessage[]
+): DisplayMessage[] {
+  return messages.map((message) => {
+    const copy = { ...message };
+    delete copy.images;
+    return copy;
+  });
+}
+
+function stripDisplayRich(
+  messages: DisplayMessage[]
+): DisplayMessage[] {
+  return messages.map((message) => {
+    const copy = { ...message };
+    delete copy.stockCard;
+    delete copy.compareCard;
+    delete copy.factCheckCard;
+    return copy;
+  });
+}
+
+export async function saveSessionDisplay(
+  sessionId: string,
+  displayMessages: DisplayMessage[],
+  options: SaveSessionDisplayOptions = {}
+): Promise<boolean> {
+  const fetcher = options.fetcher ?? fetch;
+  const send = async (messages: DisplayMessage[]): Promise<Response> =>
+    fetcher("/api/sessions/current/display", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        sessionId,
+        displayMessages: messages,
+        ...(typeof options.expectedEpoch === "number"
+          ? { expectedEpoch: options.expectedEpoch }
+          : {}),
+      }),
+    });
+
+  try {
+    let payload = displayMessages;
+    if (JSON.stringify(payload).length > MAX_DISPLAY_BYTES) {
+      payload = stripDisplayImages(payload);
+    }
+    if (JSON.stringify(payload).length > MAX_DISPLAY_BYTES) {
+      payload = stripDisplayRich(payload);
+    }
+
+    let response = await send(payload);
+    if (response.status !== 413) return response.ok;
+
+    const withoutImages = stripDisplayImages(payload);
+    response = await send(withoutImages);
+    if (response.status !== 413) return response.ok;
+
+    response = await send(stripDisplayRich(withoutImages));
     return response.ok;
   } catch {
     return false;

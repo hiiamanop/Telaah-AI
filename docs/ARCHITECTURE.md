@@ -129,7 +129,7 @@ BM25 snapshots · market file cache · optional durable session DB
 | Session store | Partial: server store, signed cookie, QA history isolation, and text-path active-report ownership implemented; cache scoping/CAS/UI migration pending |
 | Fine-tuning | Planned; base model is used today |
 | Deployment | Podman pod: app, Redis, Qdrant, scraper, Cloudflare Tunnel |
-| Tests | 404 passing in 82 files |
+| Tests | 407 passing in 82 files |
 | Live eval | 30/37 latest full run; 33/37 and 32/37 in prior runs |
 
 ---
@@ -420,28 +420,30 @@ The **owner identity** is carried by a signed, HttpOnly, SameSite cookie. A clie
 
 ### 6.7 Session cache isolation
 
-Exact cache key:
+Current shipped exact cache key:
 
 ```text
-exact:{sessionId}:{mode}:{symbol}:{contextHash}:{dataVersion}:{theoryVersion}:{documentVersion}
+terminal:exact:{WIB-date}:{hash(prompt|mode|symbol|ragVersion|scope)}
 ```
 
-Semantic cache payload filters:
+`scope` is `session:<conversationId>` when a session is present, otherwise `global`.
+
+Current shipped Qdrant payload/filter includes:
 
 ```json
 {
-  "sessionId": "...",
-  "userId": "...",
-  "contextHash": "...",
+  "sessionId": "session:<conversationId> | global",
   "symbol": "...",
   "mode": "quick",
-  "dataVersion": "...",
-  "theoryVersion": "...",
-  "documentVersion": "..."
+  "dataVersion": 1,
+  "ragVersion": "...",
+  "embeddingVersion": "..."
 }
 ```
 
-Global cache is allowed only for outputs that do not depend on session claims or history.
+The point ID includes the same scope, so different sessions cannot overwrite each other. Global readers filter to `sessionId=global`; session readers filter to their own scope.
+
+Target expansion (not shipped yet): `userId`, `contextHash`, `theoryVersion`, and `documentVersion` in the semantic cache key/filter. The cache token does not yet include `userId`; this is a single-owner limitation to close before multi-user caching.
 
 ---
 
@@ -900,7 +902,7 @@ Evaluation is offline and separate from the request path.
 
 The current implementation has:
 
-- 404 passing tests in 82 files;
+- 407 passing tests in 82 files;
 - clean typecheck;
 - zero lint errors;
 - theory corpus/chunking/store/retrieval/CLI foundation;

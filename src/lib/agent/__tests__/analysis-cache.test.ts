@@ -19,4 +19,16 @@ describe("analysis exact cache scoping", () => {
     const second = exactTerminalKey("Analisis BBCA", "quick", "BBCA", "rag-v1");
     expect(first).toBe(second);
   });
+
+  it("does not let a literal session id named global collide with global scope", () => {
+    const global = exactTerminalKey("Analisis BBCA", "quick", "BBCA", "rag-v1");
+    const named = exactTerminalKey(
+      "Analisis BBCA",
+      "quick",
+      "BBCA",
+      "rag-v1",
+      "global"
+    );
+    expect(named).not.toBe(global);
+  });
 });

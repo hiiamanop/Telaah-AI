@@ -275,7 +275,7 @@ Completed:
 - theory QA merged (PR #14) and theory index live (PR #15);
 - active-report ownership merged (PR #16);
 - analysis exact cache and Qdrant report cache session-scoped;
-- 404 tests / 82 files, tsc clean, lint clean, build passing.
+- 407 tests / 82 files, tsc clean, lint clean, build passing.
 
 Remaining:
 - fresh review/PR for cache scoping;

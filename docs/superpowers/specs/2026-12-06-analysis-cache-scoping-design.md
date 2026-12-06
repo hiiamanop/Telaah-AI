@@ -11,11 +11,12 @@ Prevent report cache entries produced with one session/context from being reused
 
 ## 2. Scope
 
-- Add `sessionId` to the exact report cache key.
-- Add `sessionId` to the Qdrant report-cache payload/filter/index.
+- Add a scoped cache token (`session:<id>` or `global`) to the exact report cache key.
+- Add the same token to the Qdrant report-cache payload/filter/index and point ID.
 - Pass `sessionId` from `/api/analyze`/`runAnalysis`/image cache calls.
 - Keep global cache behavior for callers without a session (offline eval, Telegram, scripts).
-- Tests for exact-key separation, Qdrant filter, and payload.
+- Ensure global readers cannot read session-scoped points and sessions cannot overwrite each other.
+- Tests for exact-key separation, Qdrant filter/payload, point IDs, and global scoping.
 
 Out of scope:
 
@@ -27,23 +28,27 @@ Out of scope:
 ## 3. Contract
 
 ```text
-exact:{date}:{hash(prompt|mode|symbol|ragVersion|sessionId)}
+terminal:exact:{date}:{hash(prompt|mode|symbol|ragVersion|scope)}
 ```
 
-If `sessionId` is absent, the literal `global` is used. Qdrant payload adds `sessionId: string | null`; search adds a `sessionId` filter when provided. Payload index: `sessionId` keyword.
+`scope` is `session:<id>` when a session is present, otherwise `global`. Qdrant payload stores the same scope under `sessionId`; search always filters by the scope. The point ID includes the scope so two sessions with the same prompt/symbol cannot overwrite each other. Payload index: `sessionId` keyword.
 
 ## 4. Isolation rules
 
 1. Same prompt/symbol/mode with different sessions must not share exact cache.
 2. Semantic cache search with a session must filter by that session.
-3. Session-agnostic callers can share global cache.
-4. Cache entries must still be invalidated by data/RAG/embedding versions.
-5. No session report content is written to the semantic cache by this slice.
+3. Session-agnostic callers share only `global` entries and cannot read session entries.
+4. Different sessions must not overwrite each other's Qdrant points.
+5. Cache entries must still be invalidated by data/RAG/embedding versions.
+6. Session-scoped report content is readable only through the matching scope.
+
+Known limitation: the cache token is based on the client conversation ID and does not include `userId`; this is acceptable for the single-owner deployment, but multi-user/shared caching must bind the scope to the owner/tenant.
 
 ## 5. Acceptance
 
 - Exact keys differ across sessions and match within one session.
-- Qdrant search includes the session filter.
-- Qdrant upsert payload includes `sessionId`.
+- Qdrant search always includes a scope filter (`session:<id>` or `global`).
+- Qdrant upsert payload includes the scope token.
+- Different sessions generate distinct point IDs.
 - Existing cache/version tests pass.
 - Full suite, tsc, lint, and build pass.

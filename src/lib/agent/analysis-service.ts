@@ -23,6 +23,7 @@ import {
   upsertReportToVectorCache,
 } from "@/lib/vector/qdrant";
 import { cacheGet, cacheSet, hashKey } from "@/lib/storage/json-cache";
+import { reportCacheScope } from "@/lib/vector/cache-scope";
 import { searchHarmonicKnowledge } from "@/lib/vector/harmonic-knowledge";
 import {
   getDocumentIndexVersion,
@@ -58,7 +59,7 @@ export function exactTerminalKey(
   sessionId?: string
 ): string {
   return `terminal:exact:${getTodayWIB()}:${hashKey(
-    `${prompt}|${mode}|${symbol}|${ragVersion ?? "static"}|${sessionId ?? "global"}`
+    `${prompt}|${mode}|${symbol}|${ragVersion ?? "static"}|${reportCacheScope(sessionId)}`
   )}`;
 }
 

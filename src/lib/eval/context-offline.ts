@@ -72,8 +72,10 @@ export function createOfflineContextScenarios(): ContextEvalScenario[] {
           const failures: string[] = [];
           if (!a) failures.push("owner A lost its session");
           if (!b) failures.push("owner B lost its session");
-          if (a && b && a.ownerId !== ownerA)
+          if (a && a.ownerId !== ownerA)
             failures.push("owner A session has the wrong owner");
+          if (b && b.ownerId !== ownerB)
+            failures.push("owner B session has the wrong owner");
           return result(
             ["both owners have their own session record"],
             failures
@@ -136,6 +138,46 @@ export function createOfflineContextScenarios(): ContextEvalScenario[] {
         } finally {
           await cleanup(ownerA, [sessionId]);
           await cleanup(ownerB, [sessionId]);
+        }
+      },
+    },
+    {
+      id: "conversation-isolation",
+      category: "session",
+      description: "Two conversations under one owner stay isolated",
+      run: async () => {
+        const ownerId = newOwnerId();
+        const sessionA = newSessionId();
+        const sessionB = newSessionId();
+        try {
+          await createSession(ownerId, sessionA);
+          await createSession(ownerId, sessionB);
+          await appendSessionMessages(ownerId, sessionA, [
+            { role: "user", text: "chat A", at: "2026-12-06T00:00:00.000Z" },
+          ]);
+          const a = await getSession(ownerId, sessionA);
+          await saveSession({
+            ...a!,
+            activeSymbol: "BBCA",
+            displayMessages: [displayMessage("A card")],
+          });
+          await storeSessionReport(ownerId, sessionA, {
+            symbol: "BBCA",
+            directAnswer: "A only",
+          } as any);
+          const b = await getSession(ownerId, sessionB);
+          const failures: string[] = [];
+          if ((b?.messages ?? []).length !== 0)
+            failures.push("chat B inherited chat A messages");
+          if ((b?.displayMessages ?? []).length !== 0)
+            failures.push("chat B inherited chat A display");
+          if (await getSessionReport(ownerId, sessionB))
+            failures.push("chat B read chat A report");
+          if (!(await getSessionReport(ownerId, sessionA)))
+            failures.push("chat A lost its own report");
+          return result(["same-owner conversations stayed isolated"], failures);
+        } finally {
+          await cleanup(ownerId, [sessionA, sessionB]);
         }
       },
     },
@@ -307,7 +349,9 @@ export function createOfflineContextScenarios(): ContextEvalScenario[] {
             { role: "user", text: "tool run", at: "2026-12-06T00:00:00.000Z" },
           ]);
           const summaries = await listSessionSummaries(ownerId);
+          const stored = await getSession(ownerId, sessionId);
           const failures: string[] = [];
+          if (!stored) failures.push("tool session was not stored");
           if (summaries.some((summary) => summary.id === sessionId))
             failures.push("tool session entered the history list");
           return result(["tool session ignored by the index"], failures);

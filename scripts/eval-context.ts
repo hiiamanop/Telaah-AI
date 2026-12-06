@@ -75,9 +75,28 @@ function filterScenarios(
 
 function gitSha(): string {
   try {
-    return execSync("git rev-parse --short HEAD", { encoding: "utf8" }).trim();
+    const sha = execSync("git rev-parse --short HEAD", {
+      encoding: "utf8",
+    }).trim();
+    const dirty = execSync("git status --porcelain", {
+      encoding: "utf8",
+    }).trim();
+    return dirty ? `${sha}-dirty` : sha;
   } catch {
     return "unknown";
+  }
+}
+
+function safeBaseUrl(value: string): string {
+  try {
+    const url = new URL(value);
+    url.username = "";
+    url.password = "";
+    url.search = "";
+    url.hash = "";
+    return url.toString().replace(/\/$/, "");
+  } catch {
+    return value.split(/[?#]/)[0];
   }
 }
 
@@ -114,8 +133,9 @@ async function main(): Promise<void> {
     return;
   }
 
+  const baseUrl = safeBaseUrl(options.baseUrl);
   const all = options.live
-    ? createLiveContextScenarios(options.baseUrl)
+    ? createLiveContextScenarios(baseUrl)
     : createOfflineContextScenarios();
   const scenarios = filterScenarios(all, options);
 
@@ -143,7 +163,7 @@ async function main(): Promise<void> {
 
   const run = await runContextEvaluation(scenarios, {
     mode: options.offline ? "offline" : "live",
-    baseUrl: options.live ? options.baseUrl : undefined,
+    baseUrl: options.live ? baseUrl : undefined,
     gitSha: gitSha(),
   });
   const filtered = Boolean(options.id || options.category);

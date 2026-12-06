@@ -47,6 +47,6 @@ describe("offline context isolation scenarios", () => {
     });
     const failed = run.scenarios.filter((scenario) => !scenario.passed);
     expect(failed.map((scenario) => scenario.id)).toEqual([]);
-    expect(run.summary.passed).toBe(12);
+    expect(run.summary.passed).toBe(13);
   });
 });

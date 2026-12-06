@@ -123,6 +123,9 @@ export function renderContextMarkdownReport(run: ContextEvalRun): string {
     for (const failure of failures) {
       lines.push(`### ${failure.id} (${failure.category})`, "");
       for (const reason of failure.failures) lines.push(`- ${reason}`);
+      if (failure.evidence.length > 0) {
+        lines.push(`- Evidence: ${failure.evidence.join("; ")}`);
+      }
       lines.push("");
     }
   }

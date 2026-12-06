@@ -38,9 +38,10 @@
 ## Evaluation
 
 - Fixture: **9/9**, route/retrieval/fact/citation 100%, fallback 0.
-- Live: **9/9** with local `qwen3.5:9b-q4_K_M`, route/retrieval/fact/citation 100%, fallback 0.
+- Live: **9/9** with local `qwen3.5:9b-q4_K_M`, route/retrieval/fact/citation 100%, fallback 0. Live mode uses the live theory index and model; the fact plane is a deterministic fixture report so scoring isolates answer behavior.
 - Questions: 6 mixed + 3 guards.
 - Live report provenance includes git SHA, model, and theory collection.
+- App route smoke: `POST /api/qa` for `RSI BBCA 61,9 apa artinya?` returned 200 with `ev_mixed_technical` + `theory_...` citations and `usedFallback: false`.
 
 Live command on the host must override the container hostname:
 

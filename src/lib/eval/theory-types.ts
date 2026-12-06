@@ -59,6 +59,8 @@ export interface TheoryEvalSummary {
   total: number;
   passed: number;
   passRate: number;
+  fallbackCount: number;
+  fallbackRate: number;
   averages: TheoryEvalAverages;
   totalLatencyMs: number;
 }

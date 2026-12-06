@@ -37,6 +37,8 @@ Active and completed slice plans:
 - Server-owned chat history spec: `docs/superpowers/specs/2026-12-06-server-owned-history-design.md`
 - Rich display persistence: `docs/superpowers/plans/2026-12-06-rich-display-persistence.md`
 - Rich display persistence spec: `docs/superpowers/specs/2026-12-06-rich-display-persistence-design.md`
+- Theory evaluation: `docs/superpowers/plans/2026-12-06-theory-evaluation.md`
+- Theory evaluation spec: `docs/superpowers/specs/2026-12-06-theory-evaluation-design.md`
 
 ## Global Constraints
 
@@ -78,7 +80,7 @@ Active and completed slice plans:
 | Theory `/api/qa` pure path | Done | merged in PR #14 |
 | Mixed theory + issuer facts | Planned | deferred |
 | Theory Qdrant population | Done | 41 chunks, 4096 dims, four domains |
-| Theory golden-set evaluation | Planned | no theory eval yet |
+| Theory golden-set evaluation | Done | 27 questions; live route/retrieval/citation/safety 100%; 21/27 deterministic fallback |
 | Harmonic knowledge collection | Blocked | empty after migration; re-ingest pending |
 | Document retrieval quality | Partial | 6/12; coverage/chunking/rerank gaps |
 | Historical valuation snapshots | Planned | provider field missing for some issuers |
@@ -170,10 +172,11 @@ Active and completed slice plans:
 - [ ] Add mixed evaluation.
 
 ### 2.4 Theory evaluation
-- [ ] Fundamental golden set.
-- [ ] Technical golden set.
-- [ ] Citation/grounding/abstention metrics.
-- [ ] Live baseline and failure analysis.
+- [x] Fundamental golden set.
+- [x] Technical/risk/market golden set.
+- [x] Citation/safety/route/keyword metrics.
+- [x] Fixture and live baseline (27/27; fallback rate recorded).
+- [x] Guard questions for issuer/report/advice/out-of-domain.
 
 ### 2.5 Harmonic knowledge
 - [ ] Re-ingest `telaah_harmonic_knowledge`.
@@ -288,7 +291,7 @@ Active and completed slice plans:
 
 ## Current Execution
 
-Active branch: `feat/context-rich-display`
+Active branch: `feat/theory-eval`
 
 Completed:
 - theory QA merged (PR #14) and theory index live (PR #15);
@@ -300,11 +303,13 @@ Completed:
 - new UI chats use server-issued session IDs; copilot shares the active session (PR #21);
 - server session index, `GET /api/sessions`, and UI history hydration implemented (PR #22);
 - `main` at `2e2551d` redeployed on `webos`; live Playwright acceptance passed;
-- bounded rich-display persistence with owner-scoped GET/PUT and UI hydration;
-- 495 tests / 92 files, tsc clean, lint clean, build passing.
+- bounded rich-display persistence with owner-scoped GET/PUT and UI hydration (PR #24);
+- theory golden set + fixture/live evaluation; 27/27 live, 21/27 fallback;
+- 504 tests / 93 files, tsc clean, lint clean, build passing.
 
 Remaining:
-- fresh review/PR for rich display;
+- fresh review/PR for theory evaluation;
+- mixed theory + issuer facts;
 - binary image storage for large attachments;
 - client report payload removal;
 - context-isolation evaluation.

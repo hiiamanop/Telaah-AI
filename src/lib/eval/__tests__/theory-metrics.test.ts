@@ -115,7 +115,7 @@ describe("scoreTheoryQuestion", () => {
 
   it("summarizes route, retrieval, citation, and safety rates", () => {
     const run = summarizeTheoryScores([
-      scoreTheoryQuestion(question(), sample()),
+      scoreTheoryQuestion(question(), sample({ usedFallback: true })),
       scoreTheoryQuestion(
         question({
           id: "guard",
@@ -126,6 +126,8 @@ describe("scoreTheoryQuestion", () => {
       ),
     ]);
     expect(run.passed).toBe(2);
+    expect(run.fallbackCount).toBe(1);
+    expect(run.fallbackRate).toBe(0.5);
     expect(run.averages.routeAccuracy).toBe(1);
     expect(run.averages.safetyRate).toBe(1);
   });

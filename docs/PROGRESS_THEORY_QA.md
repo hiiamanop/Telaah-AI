@@ -1,8 +1,8 @@
 # Theory QA Progress Tracker
 
 **Last updated:** 2026-12-06  
-**Branch:** `main` (merged PR #14)  
-**Status:** Theory QA slice merged; live theory index populated; live smoke tests passed.
+**Branch:** `feat/theory-eval`  
+**Status:** Theory QA merged and indexed; theory golden-set evaluation implemented; mixed theory+facts remains.
 
 ## Source of truth
 
@@ -10,6 +10,8 @@
 - Master delivery plan: `docs/superpowers/plans/2026-12-06-telaah-ai-master-plan.md`
 - Theory QA slice spec: `docs/superpowers/specs/2026-12-06-theory-qa-slice-design.md`
 - Theory QA implementation plan: `docs/superpowers/plans/2026-12-06-theory-qa-integration.md`
+- Theory evaluation spec: `docs/superpowers/specs/2026-12-06-theory-evaluation-design.md`
+- Theory evaluation plan: `docs/superpowers/plans/2026-12-06-theory-evaluation.md`
 - Runtime reference: `docs/ARCHITECTURE.md`
 
 ## Scope
@@ -87,11 +89,20 @@ Pure theory questions with an active report are answered from theory RAG with ci
 
 The live answer currently uses the deterministic cited fallback in both API paths. This is the expected fail-safe behavior when model output validation rejects the generated text; retrieval and citation plumbing are live.
 
+### Theory evaluation
+
+- Golden set: 27 questions (fundamental 9, technical 6, risk 4, market 2, guard 6).
+- Fixture mode: 27/27; lexical retrieval + deterministic fallback.
+- Live mode (Qdrant + configured model): 27/27.
+- Route/retrieval/citation/keyword/safety: 100% each.
+- Deterministic fallback: 21/27 (77.8%); generated answers are accepted on 6/27.
+- Baseline artifacts: `docs/portfolio/evals/latest-theory-fixture.*`, `docs/portfolio/evals/latest-theory-live.*`.
+
 ### Verification
 
 | Check | Result |
 |---|---|
-| `npm test` | 388 passing / 78 files |
+| `npm test` | 504 passing / 93 files |
 | `npx tsc --noEmit` | clean |
 | `npm run lint` | 0 errors; existing warnings only |
 | `npm run build` | succeeds |
@@ -101,15 +112,13 @@ The live answer currently uses the deterministic cited fallback in both API path
 - Mixed theory + active issuer facts.
 - Confirmed-symbol theory + report synthesis.
 - Theory UI/evidence drawer.
-- Theory golden-set evaluation.
 - Persistent theory BM25.
 - Theory answer cache.
-- Full server-session UI migration.
+- Harmonic theory evaluation.
 
 ## Next
 
-1. Complete Context Engine: active-report ownership, cache scoping, concurrency CAS.
-2. Add mixed theory + issuer-fact routing.
-3. Add theory golden sets and isolation eval.
-4. Improve document retrieval and data freshness.
-5. Fine-tuning and portfolio packaging.
+1. Add mixed theory + issuer-fact routing and evaluation.
+2. Add context-isolation evaluation.
+3. Improve document retrieval and data freshness.
+4. Fine-tuning and portfolio packaging.

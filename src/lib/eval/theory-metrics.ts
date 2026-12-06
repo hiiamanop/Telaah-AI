@@ -151,10 +151,15 @@ export function summarizeTheoryScores(
 ): TheoryEvalSummary {
   const total = scores.length;
   const passed = scores.filter((score) => score.passed).length;
+  const fallbackCount = scores.filter(
+    (score) => score.usedFallback === true
+  ).length;
   return {
     total,
     passed,
     passRate: total === 0 ? 0 : passed / total,
+    fallbackCount,
+    fallbackRate: total === 0 ? 0 : fallbackCount / total,
     averages: averages(scores),
     totalLatencyMs: scores.reduce(
       (totalMs, score) => totalMs + (score.latencyMs ?? 0),
@@ -211,6 +216,11 @@ export function renderTheoryMarkdownReport(run: TheoryEvalRun): string {
   lines.push(`| Questions | ${run.summary.total} |`);
   lines.push(`| Passed | ${run.summary.passed} |`);
   lines.push(`| Pass rate | ${ratio(run.summary.passRate)} |`);
+  lines.push(
+    `| Deterministic fallback | ${run.summary.fallbackCount}/${run.summary.total} (${ratio(
+      run.summary.fallbackRate
+    )}) |`
+  );
   lines.push(`| Route accuracy | ${ratio(run.summary.averages.routeAccuracy)} |`);
   lines.push(
     `| Retrieval accuracy | ${ratio(run.summary.averages.retrievalAccuracy)} |`

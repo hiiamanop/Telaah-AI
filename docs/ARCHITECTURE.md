@@ -129,7 +129,7 @@ BM25 snapshots · market file cache · optional durable session DB
 | Session store | Partial: server store, signed cookie, QA history isolation, text-path active-report ownership, cache scoping, and CAS implemented; UI migration pending |
 | Fine-tuning | Planned; base model is used today |
 | Deployment | Podman pod: app, Redis, Qdrant, scraper, Cloudflare Tunnel |
-| Tests | 414 passing in 83 files |
+| Tests | 419 passing in 83 files |
 | Live eval | 30/37 latest full run; 33/37 and 32/37 in prior runs |
 
 ---
@@ -385,7 +385,7 @@ The prompt must delimit these sections explicitly:
 3. A new session starts with no active symbol and no report.
 4. Changing the active symbol clears issuer-specific working memory but may keep user preferences.
 5. Old messages are summarized per session; summaries never cross sessions.
-6. Session writes use optimistic version checks: Redis Lua compare-and-set when available, with an in-process compare-and-set fallback and bounded retries.
+6. Session writes use optimistic version checks: Redis Lua compare-and-set and `SET NX` insertion when available, with in-process fallbacks and bounded retries.
 7. Deleting or expiring a session deletes its session-scoped cache.
 8. Raw session data is not used for fine-tuning without explicit consent and anonymization.
 
@@ -902,7 +902,7 @@ Evaluation is offline and separate from the request path.
 
 The current implementation has:
 
-- 414 passing tests in 83 files;
+- 419 passing tests in 83 files;
 - clean typecheck;
 - zero lint errors;
 - theory corpus/chunking/store/retrieval/CLI foundation;

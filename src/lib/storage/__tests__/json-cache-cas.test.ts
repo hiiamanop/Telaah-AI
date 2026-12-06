@@ -1,7 +1,11 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+const redisState = vi.hoisted(() => ({
+  client: null as null | { eval: (...args: any[]) => Promise<number> },
+}));
 
 vi.mock("../redis", () => ({
-  getRedisReady: async () => null,
+  getRedisReady: async () => redisState.client,
   getRedisClient: () => null,
 }));
 
@@ -9,6 +13,7 @@ import {
   cacheCompareAndSet,
   cacheGet,
   cacheSet,
+  cacheSetIfAbsent,
 } from "../json-cache";
 
 let sequence = 0;
@@ -16,6 +21,10 @@ function key(name: string): string {
   sequence += 1;
   return `cas-test-${name}-${sequence}`;
 }
+
+afterEach(() => {
+  redisState.client = null;
+});
 
 describe("cache compare-and-set", () => {
   it("replaces the value when the expected snapshot matches", async () => {
@@ -42,5 +51,63 @@ describe("cache compare-and-set", () => {
     await expect(
       cacheCompareAndSet(key("missing"), { version: 1 }, { version: 2 }, 60)
     ).resolves.toBe("missing");
+  });
+
+  it("uses the redis eval path and maps ok, conflict, and missing", async () => {
+    const store = new Map<string, string>();
+    const evalMock = vi.fn(
+      async (
+        _script: string,
+        _numKeys: number,
+        redisKey: string,
+        expected: string,
+        next: string
+      ) => {
+        const current = store.get(redisKey);
+        if (current === undefined) return 0;
+        if (current !== expected) return -1;
+        store.set(redisKey, next);
+        return 1;
+      }
+    );
+    redisState.client = { eval: evalMock };
+
+    const k = key("redis");
+    const fullKey = `telaah:cache:${k}`;
+    const expected = { version: 1 };
+    const next = { version: 2 };
+    store.set(fullKey, JSON.stringify(expected));
+
+    await expect(
+      cacheCompareAndSet(k, expected, next, 60)
+    ).resolves.toBe("ok");
+    expect(store.get(fullKey)).toBe(JSON.stringify(next));
+    expect(evalMock).toHaveBeenCalledWith(
+      expect.any(String),
+      1,
+      fullKey,
+      JSON.stringify(expected),
+      JSON.stringify(next),
+      "60"
+    );
+
+    store.set(fullKey, JSON.stringify({ version: 3 }));
+    await expect(
+      cacheCompareAndSet(k, next, { version: 3 }, 60)
+    ).resolves.toBe("conflict");
+
+    store.delete(fullKey);
+    await expect(
+      cacheCompareAndSet(k, next, { version: 3 }, 60)
+    ).resolves.toBe("missing");
+  });
+});
+
+describe("cache set-if-absent", () => {
+  it("inserts once and reports the existing key afterwards", async () => {
+    const k = key("insert");
+    await expect(cacheSetIfAbsent(k, { version: 1 }, 60)).resolves.toBe(true);
+    await expect(cacheSetIfAbsent(k, { version: 2 }, 60)).resolves.toBe(false);
+    await expect(cacheGet(k)).resolves.toEqual({ version: 1 });
   });
 });

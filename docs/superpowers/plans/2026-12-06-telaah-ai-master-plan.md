@@ -62,7 +62,7 @@ Active and completed slice plans:
 | QA history isolation | Done | `/api/qa` server session history |
 | Active-report ownership | Partial | text `/api/analyze` stores report; `/api/qa` prefers session report; image/legacy + full UI migration pending |
 | Analysis cache scoping | Done | exact key + Qdrant payload/filter/index session-scoped |
-| Session CAS/concurrency | Done | Redis Lua CAS + retrying session writes; 409 on exhausted conflicts |
+| Session CAS/concurrency | Done | Redis Lua CAS + insert-if-absent + retrying writes; 409 on exhausted conflicts |
 | Theory corpus/chunking/store | Done | 10 docs, 41 chunks, Qdrant store |
 | Theory routing/lexical fallback | Done | domain filters, 3-chunk budget, 2/domain cap |
 | Theory answer service | Done | citations, validation, deterministic fallback |
@@ -117,8 +117,10 @@ Active and completed slice plans:
 
 ### 1.3 Concurrency
 - [x] Add CAS/version checks for session writes.
+- [x] Make session creation insert-if-absent and idempotent.
+- [x] Preserve concurrent messages when the active symbol is unchanged.
 - [x] Retry bounded read-modify-write operations; fail closed with 409.
-- [x] Add overlapping append and stale-write tests.
+- [x] Add overlapping append, stale-write, insert-idempotence, and reset-retry tests.
 
 ### 1.4 UI migration
 - [ ] Adopt server-issued session IDs.
@@ -278,7 +280,7 @@ Completed:
 - active-report ownership merged (PR #16);
 - analysis exact cache and Qdrant report cache session-scoped (PR #17);
 - session writes use Redis Lua CAS with bounded retries and 409 conflicts;
-- 414 tests / 83 files, tsc clean, lint clean, build passing.
+- 419 tests / 83 files, tsc clean, lint clean, build passing.
 
 Remaining:
 - fresh review/PR for session CAS;

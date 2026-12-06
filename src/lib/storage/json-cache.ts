@@ -67,6 +67,39 @@ export async function cacheSet<T>(
   }
 }
 
+export async function cacheSetIfAbsent<T>(
+  key: string,
+  value: T,
+  ttlSeconds: number
+): Promise<boolean> {
+  const fullKey = `${PREFIX}${key}`;
+  const ttl = Math.max(1, ttlSeconds);
+
+  const client = await getRedisReady(250);
+  if (client) {
+    try {
+      const result = await client.set(
+        fullKey,
+        JSON.stringify(value),
+        "EX",
+        ttl,
+        "NX"
+      );
+      if (result === "OK") {
+        memorySet(fullKey, value, ttl);
+        return true;
+      }
+      return false;
+    } catch {
+      // Fall back to the in-process insert below.
+    }
+  }
+
+  if (memoryGet<T>(fullKey) !== null) return false;
+  memorySet(fullKey, value, ttl);
+  return true;
+}
+
 export type CacheCasResult = "ok" | "conflict" | "missing";
 
 const CAS_SCRIPT = `

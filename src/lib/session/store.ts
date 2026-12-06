@@ -3,7 +3,7 @@ import {
   cacheCompareAndSet,
   cacheDel,
   cacheGet,
-  cacheSet,
+  cacheSetIfAbsent,
 } from "@/lib/storage/json-cache";
 import type { SessionContext, SessionMessage } from "./types";
 
@@ -53,8 +53,21 @@ export async function createSession(
     updatedAt: now,
     expiresAt: expiryIso(),
   };
-  await cacheSet(sessionKey(ownerId, sessionId), session, SESSION_TTL_SECONDS);
-  return session;
+
+  for (let attempt = 0; attempt < MAX_SESSION_WRITE_ATTEMPTS; attempt += 1) {
+    if (
+      await cacheSetIfAbsent(
+        sessionKey(ownerId, sessionId),
+        session,
+        SESSION_TTL_SECONDS
+      )
+    ) {
+      return session;
+    }
+    const existing = await getSession(ownerId, sessionId);
+    if (existing) return existing;
+  }
+  throw new SessionConflictError(sessionId);
 }
 
 export async function getSession(
@@ -135,27 +148,51 @@ export async function appendSessionMessages(
   }));
 }
 
+/**
+ * Apply a symbol transition against the latest session snapshot. A repeated
+ * request for the same symbol must not clear messages appended by a concurrent
+ * request; only a real symbol change resets issuer-scoped state.
+ */
+export function applyActiveSymbol(
+  session: SessionContext,
+  activeSymbol: string
+): SessionContext {
+  const symbol = activeSymbol.toUpperCase();
+  if (session.activeSymbol === symbol) return session;
+  if (!session.activeSymbol) {
+    return { ...session, activeSymbol: symbol };
+  }
+  return {
+    ...session,
+    activeSymbol: symbol,
+    activeReportId: null,
+    summary: "",
+    messages: [],
+    claims: [],
+  };
+}
+
 export async function resetSession(
   ownerId: string,
   sessionId: string,
   activeSymbol: string
 ): Promise<SessionContext> {
-  const reset = await mutateSession(ownerId, sessionId, (session) => ({
+  const resetMutation = (session: SessionContext): SessionContext => ({
     ...session,
     activeSymbol: activeSymbol.toUpperCase(),
     activeReportId: null,
     summary: "",
     messages: [],
     claims: [],
-  }));
+  });
+
+  const reset = await mutateSession(ownerId, sessionId, resetMutation);
   if (reset) return reset;
 
-  const created = await createSession(ownerId, sessionId);
-  return saveSession({
-    ...created,
-    activeSymbol: activeSymbol.toUpperCase(),
-    activeReportId: null,
-  });
+  await createSession(ownerId, sessionId);
+  const initialized = await mutateSession(ownerId, sessionId, resetMutation);
+  if (initialized) return initialized;
+  throw new SessionConflictError(sessionId);
 }
 
 export async function deleteSession(

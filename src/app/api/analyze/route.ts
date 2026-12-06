@@ -17,6 +17,7 @@ import {
 import { getOwnerId, setOwnerCookie } from "@/lib/session/cookie";
 import {
   SessionConflictError,
+  applyActiveSymbol,
   createSession,
   getSession,
   mutateSession,
@@ -39,18 +40,10 @@ async function persistActiveReport(
   const symbol = report.symbol.toUpperCase();
   const activeReportId = await storeSessionReport(ownerId, sessionId, report);
 
-  const session = await mutateSession(ownerId, sessionId, (current) => {
-    const symbolChanged =
-      Boolean(current.activeSymbol) && current.activeSymbol !== symbol;
-    return {
-      ...current,
-      ...(symbolChanged
-        ? { summary: "", messages: [], claims: [] }
-        : {}),
-      activeSymbol: symbol,
-      activeReportId,
-    };
-  });
+  const session = await mutateSession(ownerId, sessionId, (current) => ({
+    ...applyActiveSymbol(current, symbol),
+    activeReportId,
+  }));
   if (!session) {
     throw new SessionConflictError(sessionId);
   }

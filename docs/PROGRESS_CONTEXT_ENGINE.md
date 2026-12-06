@@ -32,17 +32,20 @@
 - [x] Session-agnostic callers keep global cache.
 - [x] Exact-key and Qdrant cache-scoping tests.
 - [x] Redis Lua compare-and-set plus in-process CAS fallback.
+- [x] Redis `SET NX` insert-if-absent; `createSession` is idempotent.
 - [x] `saveSession` rejects stale versions instead of overwriting newer state.
 - [x] `mutateSession` retries bounded read-modify-write operations.
 - [x] Concurrent message appends preserve both messages.
+- [x] Repeated same-symbol application preserves concurrent messages.
 - [x] `/api/analyze` and `/api/qa` write active state through `mutateSession`.
 - [x] Exhausted retries return `409 session_conflict`.
+- [x] Redis CAS, reset-retry, and insert-if-absent tests.
 
 ## Verification
 
 | Check | Result |
 |---|---|
-| `npm test` | 414 passing / 83 files |
+| `npm test` | 419 passing / 83 files |
 | `npx tsc --noEmit` | clean |
 | `npm run lint` | 0 errors; existing warnings only |
 | `npm run build` | succeeds |
@@ -64,6 +67,7 @@
 - The cache scope uses the client-supplied conversation ID plus the signed owner cookie at the API boundary. The cache token itself does not include a `userId`; this is acceptable for the current single-owner deployment but must be bound to `userId` before multi-user or shared-cache use.
 - Existing Qdrant collections may not have the new `sessionId` payload index until recreated; filtering still works, but index creation should become idempotent in a follow-up.
 - Redis and the in-process cache can diverge while Redis is unavailable. Redis remains authoritative when ready; the memory CAS is the documented degraded mode.
+- On a `409`, the report blob may already be stored while the session still points at the previous report. The next `/api/qa` deletes the orphan; a follow-up can clean it up eagerly.
 
 ## Remaining Context Engine work
 

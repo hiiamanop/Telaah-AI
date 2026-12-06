@@ -24,6 +24,7 @@ import { answerTheoryQuestion } from "@/lib/theory/answer";
 import {
   SessionConflictError,
   appendSessionMessages,
+  applyActiveSymbol,
   createSession,
   getSession,
   mutateSession,
@@ -129,25 +130,11 @@ export async function POST(req: NextRequest) {
 
     const symbol = normalizeSymbol(report.symbol);
     report = { ...report, symbol };
-    if (session.activeSymbol && session.activeSymbol !== symbol) {
-      const reset = await mutateSession(ownerId, sessionId, (current) => ({
-        ...current,
-        activeSymbol: symbol,
-        activeReportId: null,
-        summary: "",
-        messages: [],
-        claims: [],
-      }));
-      if (!reset) throw new SessionConflictError(sessionId);
-      session = reset;
-    } else if (!session.activeSymbol) {
-      const updated = await mutateSession(ownerId, sessionId, (current) => ({
-        ...current,
-        activeSymbol: symbol,
-      }));
-      if (!updated) throw new SessionConflictError(sessionId);
-      session = updated;
-    }
+    const bound = await mutateSession(ownerId, sessionId, (current) =>
+      applyActiveSymbol(current, symbol)
+    );
+    if (!bound) throw new SessionConflictError(sessionId);
+    session = bound;
 
     if (
       !storedReport ||
@@ -160,11 +147,7 @@ export async function POST(req: NextRequest) {
         report
       );
       const updated = await mutateSession(ownerId, sessionId, (current) => ({
-        ...current,
-        ...(current.activeSymbol && current.activeSymbol !== symbol
-          ? { summary: "", messages: [], claims: [] }
-          : {}),
-        activeSymbol: symbol,
+        ...applyActiveSymbol(current, symbol),
         activeReportId,
       }));
       if (!updated) throw new SessionConflictError(sessionId);

@@ -10,6 +10,11 @@ vi.mock("@/lib/storage/json-cache", () => ({
   cacheDel: async (key: string) => {
     memoryCache.delete(key);
   },
+  cacheSetIfAbsent: async (key: string, value: unknown) => {
+    if (memoryCache.has(key)) return false;
+    memoryCache.set(key, value);
+    return true;
+  },
   cacheCompareAndSet: async (
     key: string,
     expected: unknown,

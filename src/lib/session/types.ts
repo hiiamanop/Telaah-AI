@@ -46,4 +46,5 @@ export interface SessionSummary {
   updatedAt: string;
   title: string;
   messages: SessionMessage[];
+  displayEpoch?: number;
 }

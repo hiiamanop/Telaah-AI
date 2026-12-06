@@ -1,4 +1,7 @@
-import { sanitizeDisplayMessages } from "./display";
+import {
+  MAX_DISPLAY_BYTES,
+  sanitizeDisplayMessages,
+} from "./display";
 import type {
   DisplayMessage,
   SessionMessage,
@@ -80,7 +83,7 @@ export async function deleteServerSession(
 
 export interface SessionDisplaySnapshot {
   messages: DisplayMessage[];
-  epoch: number;
+  epoch: number | null;
 }
 
 export async function fetchSessionDisplay(
@@ -92,7 +95,7 @@ export async function fetchSessionDisplay(
       `/api/sessions/current/display?sessionId=${encodeURIComponent(sessionId)}`,
       { method: "GET" }
     );
-    if (!response.ok) return { messages: [], epoch: 0 };
+    if (!response.ok) return { messages: [], epoch: null };
     const data = (await response.json()) as {
       displayMessages?: unknown;
       displayEpoch?: unknown;
@@ -104,13 +107,35 @@ export async function fetchSessionDisplay(
         typeof data.displayEpoch === "number" ? data.displayEpoch : 0,
     };
   } catch {
-    return { messages: [], epoch: 0 };
+    return { messages: [], epoch: null };
   }
 }
 
 export interface SaveSessionDisplayOptions {
   expectedEpoch?: number;
   fetcher?: SessionFetch;
+}
+
+function stripDisplayImages(
+  messages: DisplayMessage[]
+): DisplayMessage[] {
+  return messages.map((message) => {
+    const copy = { ...message };
+    delete copy.images;
+    return copy;
+  });
+}
+
+function stripDisplayRich(
+  messages: DisplayMessage[]
+): DisplayMessage[] {
+  return messages.map((message) => {
+    const copy = { ...message };
+    delete copy.stockCard;
+    delete copy.compareCard;
+    delete copy.factCheckCard;
+    return copy;
+  });
 }
 
 export async function saveSessionDisplay(
@@ -133,25 +158,22 @@ export async function saveSessionDisplay(
     });
 
   try {
-    let response = await send(displayMessages);
+    let payload = displayMessages;
+    if (JSON.stringify(payload).length > MAX_DISPLAY_BYTES) {
+      payload = stripDisplayImages(payload);
+    }
+    if (JSON.stringify(payload).length > MAX_DISPLAY_BYTES) {
+      payload = stripDisplayRich(payload);
+    }
+
+    let response = await send(payload);
     if (response.status !== 413) return response.ok;
 
-    const withoutImages = displayMessages.map((message) => {
-      const copy = { ...message };
-      delete copy.images;
-      return copy;
-    });
+    const withoutImages = stripDisplayImages(payload);
     response = await send(withoutImages);
     if (response.status !== 413) return response.ok;
 
-    const textOnly = withoutImages.map((message) => {
-      const copy = { ...message };
-      delete copy.stockCard;
-      delete copy.compareCard;
-      delete copy.factCheckCard;
-      return copy;
-    });
-    response = await send(textOnly);
+    response = await send(stripDisplayRich(withoutImages));
     return response.ok;
   } catch {
     return false;

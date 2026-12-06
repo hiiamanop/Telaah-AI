@@ -91,7 +91,7 @@
 
 | Check | Result |
 |---|---|
-| `npm test` | 483 passing / 91 files |
+| `npm test` | 487 passing / 91 files |
 | `npx tsc --noEmit` | clean |
 | `npm run lint` | 0 errors; existing warnings only |
 | `npm run build` | succeeds |
@@ -128,7 +128,8 @@ Run against `https://telaah.hiiamanop.my.id` on the feature branch:
 - Evidence screenshot: `telaah-rich-restore.png`.
 - Symbol-switch guard: BBCA session with a display card → BBRI QA turn → display count 0, epoch 1, active symbol BBRI, text count 2.
 - A stale display PUT with `expectedEpoch: 0` returned `409 display_conflict`.
-- Oversized display retries without images (helper test).
+- QA symbol switches also return `sessionReset` + `displayEpoch`, so the UI can trim and resync.
+- Oversized snapshots are pre-shrunk client-side; a 413 still retries without images/rich cards.
 
 ## Review fixes
 

@@ -48,6 +48,7 @@ function summaryFor(session: SessionContext): SessionSummary {
     updatedAt: session.updatedAt,
     title,
     messages: session.messages,
+    displayEpoch: session.displayEpoch ?? 0,
   };
 }
 

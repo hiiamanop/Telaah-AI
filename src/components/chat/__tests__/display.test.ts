@@ -4,6 +4,7 @@ import {
   fromDisplayMessages,
   hasRichDisplay,
   mergeDisplayOverlay,
+  selectReportTurn,
   toDisplayMessages,
 } from "../display";
 import type { ChatMessage } from "../types";
@@ -99,5 +100,33 @@ describe("display mapping", () => {
   it("ignores an empty server display", () => {
     const local = [message()];
     expect(mergeDisplayOverlay(local, [])).toBe(local);
+  });
+
+  it("rejects a same-role display tail with different user text", () => {
+    const local = [
+      message({ id: "q", sender: "user", text: "Apa margin BBCA?" }),
+      message({ id: "a", text: "Margin 20%" }),
+    ];
+    const serverDisplay = fromDisplayMessages([
+      display({ id: "jargon_user", sender: "user", text: "kamus" }),
+      display({ id: "jargon_bot", text: "Jargon dibuka" }),
+    ]);
+    expect(mergeDisplayOverlay(local, serverDisplay)).toBe(local);
+  });
+});
+
+describe("selectReportTurn", () => {
+  it("keeps only the current turn on reset", () => {
+    const messages = [message({ id: "old" }), message({ id: "new" })];
+    expect(selectReportTurn(messages, true).map((m) => m.id)).toEqual(["new"]);
+  });
+
+  it("keeps the full transcript without a reset", () => {
+    const messages = [message({ id: "old" }), message({ id: "new" })];
+    expect(selectReportTurn(messages, false)).toBe(messages);
+  });
+
+  it("returns an empty list for an empty transcript", () => {
+    expect(selectReportTurn([], true)).toEqual([]);
   });
 });

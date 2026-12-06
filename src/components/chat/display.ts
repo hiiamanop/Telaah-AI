@@ -77,8 +77,11 @@ export function mergeDisplayOverlay(
   if (displayMessages.length < localMessages.length) return localMessages;
 
   const tail = displayMessages.slice(-localMessages.length);
-  const rolesAlign = tail.every(
-    (message, index) => message.sender === localMessages[index].sender
+  const aligns = tail.every(
+    (message, index) =>
+      message.sender === localMessages[index].sender &&
+      (message.sender === "assistant" ||
+        message.text === localMessages[index].text)
   );
-  return rolesAlign ? tail : localMessages;
+  return aligns ? tail : localMessages;
 }

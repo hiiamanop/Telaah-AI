@@ -301,7 +301,7 @@ Completed:
 - server session index, `GET /api/sessions`, and UI history hydration implemented (PR #22);
 - `main` at `2e2551d` redeployed on `webos`; live Playwright acceptance passed;
 - bounded rich-display persistence with owner-scoped GET/PUT and UI hydration;
-- 483 tests / 91 files, tsc clean, lint clean, build passing.
+- 487 tests / 91 files, tsc clean, lint clean, build passing.
 
 Remaining:
 - fresh review/PR for rich display;

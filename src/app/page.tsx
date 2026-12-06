@@ -392,7 +392,7 @@ export default function Home() {
         ? {
             ...session,
             messages: merged,
-            displayEpoch: snapshot.epoch,
+            displayEpoch: snapshot.epoch ?? session.displayEpoch,
           }
         : session
     );
@@ -619,6 +619,27 @@ export default function Home() {
         setReport(data.report);
         saveReportToHistory(data.report);
         setSidebarHistory(getHistory());
+
+        const epoch =
+          typeof data.displayEpoch === "number"
+            ? data.displayEpoch
+            : undefined;
+        const updatedSessions = sessionsRef.current.map((session) =>
+          session.id === chatSessionId
+            ? {
+                ...session,
+                ...(data.sessionReset ? { messages: [] } : {}),
+                displayEpoch: epoch ?? session.displayEpoch,
+              }
+            : session
+        );
+        persistSessions(updatedSessions);
+        if (
+          data.sessionReset &&
+          activeSessionIdRef.current === chatSessionId
+        ) {
+          setMessages([]);
+        }
         // Reset copilot kanvas dengan sambutan awal khusus emiten ini
         const initialCopilotMsg: ChatMessage = {
           id: "b_cop_init_" + Date.now(),
@@ -644,9 +665,15 @@ export default function Home() {
 
     const commitChatMessages = (
       nextMessages: ChatMessage[],
-      nextReport?: CompanyIntelligenceReport | null
+      nextReport?: CompanyIntelligenceReport | null,
+      displayEpoch?: number
     ) => {
-      updateActiveSession(nextMessages, nextReport, chatSessionId);
+      updateActiveSession(
+        nextMessages,
+        nextReport,
+        chatSessionId,
+        displayEpoch
+      );
       if (activeSessionIdRef.current === chatSessionId) {
         setMessages(nextMessages);
       }
@@ -788,8 +815,16 @@ export default function Home() {
           timestamp: new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }),
         };
 
-        const finalMsgs = [...newMessages, botReply];
-        commitChatMessages(finalMsgs, activeReport);
+        const turnMessages = selectReportTurn(
+          newMessages,
+          qaData.sessionReset === true
+        );
+        const finalMsgs = [...turnMessages, botReply];
+        commitChatMessages(
+          finalMsgs,
+          activeReport,
+          qaData.displayEpoch
+        );
       } catch (err: any) {
         const botReply: ChatMessage = {
           id: "b_" + Date.now(),
@@ -854,7 +889,11 @@ export default function Home() {
         currentId,
         toDisplayMessages(updatedSession.messages),
         { expectedEpoch: updatedSession.displayEpoch }
-      );
+      ).then((saved) => {
+        if (!saved) {
+          void hydrateSessionDisplay(currentId, updatedSession.messages);
+        }
+      });
     }
 
     if (

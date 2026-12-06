@@ -48,8 +48,9 @@ Limits:
 - max 20 messages;
 - max 4 images per message, each data URL max 250,000 chars;
 - max text 4,000 chars;
-- max rich payload 400,000 chars per message;
-- max total serialized display 2,000,000 chars.
+- max rich payload 400,000 chars per rich field (`stockCard`, `compareCard`, `factCheckCard`);
+- max total serialized display 2,000,000 chars;
+- request body above 2,500,000 bytes is rejected before parsing when `Content-Length` is present.
 
 Invalid individual messages or rich fields are dropped; oversized payloads are rejected with `413`.
 
@@ -58,21 +59,22 @@ Invalid individual messages or rich fields are dropped; oversized payloads are r
 - `SessionContext.displayMessages?: DisplayMessage[]`.
 - `createSession` initializes an empty display.
 - `saveSession`/`appendSessionMessages` preserve it.
-- `applyActiveSymbol` and `resetSession` clear it on a real symbol change.
-- `summaryFor` never includes display data.
+- `applyActiveSymbol` and `resetSession` clear it on a real symbol change and increment `displayEpoch`.
+- `summaryFor` includes `displayEpoch` but never `displayMessages`.
 - Display writes use `mutateSession`, so they obey the same CAS/retry rules as text state.
+- A write with a stale `expectedEpoch` is rejected with `409 display_conflict`.
 
 ## 5. API contract
 
 ```text
 GET /api/sessions/current/display?sessionId=... 
-200 { success: true, displayMessages: DisplayMessage[] }
+200 { success: true, displayMessages: DisplayMessage[], displayEpoch: number }
 
 PUT /api/sessions/current/display
-body { sessionId, displayMessages }
-200 { success: true, displayMessages, version }
+body { sessionId, displayMessages, expectedEpoch? }
+200 { success: true, displayMessages, displayEpoch, version }
 400 invalid session/body
-409 session write conflict
+409 { code: "display_conflict" | "session_conflict" }
 413 display too large
 ```
 
@@ -84,12 +86,13 @@ body { sessionId, displayMessages }
 ## 6. UI rules
 
 1. Text history remains the source of truth for which messages/turns exist.
-2. A display snapshot fills rich fields only when it is at least as long as the local text transcript.
-3. If local messages already contain rich fields and lengths are equal, keep local.
-4. After every session message update, send a display snapshot (fire-and-forget; failures do not block chat).
-5. Never send `isLoading` or transient UI state.
-6. Images that exceed caps are omitted rather than failing the whole snapshot.
-7. A new device with the owner cookie restores text and rich cards/images up to the caps.
+2. Display hydrates as a tail overlay: it can only replace the tail whose sender sequence and user-message text match the authoritative transcript.
+3. A symbol switch resets the local transcript to the current turn and adopts the server `displayEpoch`.
+4. After every session message update, send a display snapshot with `expectedEpoch` (fire-and-forget; failures do not block chat).
+5. On `display_conflict`, re-fetch the display snapshot/epoch rather than retrying blindly.
+6. Never send `isLoading` or transient UI state.
+7. Oversized snapshots are shrunk client-side (images first, then rich cards) before the first send; a 413 still retries without them.
+8. A new device with the owner cookie restores text and rich cards/images up to the caps.
 
 ## 7. Acceptance
 

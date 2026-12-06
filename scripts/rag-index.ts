@@ -14,6 +14,7 @@ import { getEmbedding } from "../src/lib/vector/embeddings";
 import { chunkDocument } from "../src/lib/rag/chunk";
 import { QdrantDocumentStore } from "../src/lib/rag/dense";
 import { DocumentIndex } from "../src/lib/rag/document-index";
+import { resolveDocumentIndexPlan } from "../src/lib/rag/index-plan";
 import {
   announcementPriority,
   fetchIdxFilingDocument,
@@ -21,9 +22,9 @@ import {
   listIdxAnnouncements,
 } from "../src/lib/rag/idx-filings";
 import type { ScraperAnnouncement } from "../src/lib/market/scraper-client";
+import type { DocumentChunk, SourceDocument } from "../src/lib/rag/types";
 
 const SPARSE_INDEX_PATH = path.join("data", "rag_index", "bm25.json");
-const DEFAULT_SYMBOLS = ["BBCA", "TLKM", "BUMI", "GOTO", "ADRO"];
 
 interface CliOptions {
   symbol?: string;
@@ -85,8 +86,8 @@ Options:
   --days=<n>           Announcement lookback window (default 365)
   --limit=<n>          Maximum documents per symbol (default 30)
   --dry-run            List announcements without fetching or indexing
-  --rebuild            Delete the dense collection and rebuild sparse+dense
-                       from scratch; requires --all or --symbols
+  --rebuild            Fetch and chunk everything, then delete the dense
+                       collection and rebuild all five symbols (requires --all)
 
 Environment:
   SCRAPER_URL           IDX scraper URL
@@ -97,27 +98,16 @@ The sparse BM25 snapshot is written to data/rag_index/bm25.json.
 Dense vectors are written to the Qdrant collection telaah_document_chunks.`);
 }
 
-function resolvedSymbols(options: CliOptions): string[] {
-  if (options.all) return [...DEFAULT_SYMBOLS];
-  if (options.symbols && options.symbols.length > 0) return options.symbols;
-  if (options.symbol) return [options.symbol];
-  return [];
-}
-
 async function main(): Promise<void> {
   const options = parseArgs(process.argv.slice(2));
-  const symbols = resolvedSymbols(options);
-  if (symbols.length === 0) {
+  const plan = resolveDocumentIndexPlan(options);
+  if (plan.error) {
+    console.error(plan.error);
     printHelp();
-    return;
-  }
-  if (options.rebuild && !options.all && !options.symbols) {
-    console.error(
-      "Use --all or --symbols with --rebuild; a single-symbol rebuild would drop the rest of the corpus."
-    );
     process.exitCode = 1;
     return;
   }
+  const symbols = plan.symbols;
   if (!process.env.SCRAPER_URL) {
     console.error("SCRAPER_URL is not set. Start the scraper or set SCRAPER_URL.");
     process.exitCode = 1;
@@ -177,6 +167,47 @@ async function main(): Promise<void> {
     return;
   }
 
+  // Phase 1: fetch and chunk everything before touching the existing index.
+  const prepared: Array<{
+    symbol: string;
+    document: SourceDocument;
+    chunks: DocumentChunk[];
+  }> = [];
+  const preparedBySymbol = new Map<string, number>();
+  for (const symbol of symbols) {
+    for (const announcement of candidatesBySymbol.get(symbol) ?? []) {
+      const document = await fetchIdxFilingDocument(
+        symbol,
+        String(announcement.id),
+        { days: options.days }
+      );
+      if (!document) {
+        console.log(`- skipped unparsed: ${announcement.title}`);
+        continue;
+      }
+      const documentChunks = chunkDocument(document);
+      if (documentChunks.length === 0) {
+        console.log(`- skipped empty: ${announcement.title}`);
+        continue;
+      }
+      prepared.push({ symbol, document, chunks: documentChunks });
+      preparedBySymbol.set(
+        symbol,
+        (preparedBySymbol.get(symbol) ?? 0) + documentChunks.length
+      );
+      console.log(
+        `- prepared ${symbol} ${document.id}: ${documentChunks.length} chunks`
+      );
+    }
+    if ((preparedBySymbol.get(symbol) ?? 0) === 0) {
+      console.error(
+        `Aborting before any index change: ${symbol} produced no chunks.`
+      );
+      process.exitCode = 1;
+      return;
+    }
+  }
+
   let sparseState: unknown;
   if (!options.rebuild && fs.existsSync(SPARSE_INDEX_PATH)) {
     try {
@@ -216,35 +247,20 @@ async function main(): Promise<void> {
   let skipped = 0;
 
   for (const symbol of symbols) {
-    const candidates = candidatesBySymbol.get(symbol) ?? [];
     let symbolDocuments = 0;
     let symbolChunks = 0;
     let symbolDense = 0;
-    for (const announcement of candidates) {
-      const document = await fetchIdxFilingDocument(
-        symbol,
-        String(announcement.id),
-        { days: options.days }
-      );
-      if (!document) {
-        console.log(`- skipped unparsed: ${announcement.title}`);
-        continue;
-      }
-      const documentChunks = chunkDocument(document);
-      if (documentChunks.length === 0) {
-        console.log(`- skipped empty: ${announcement.title}`);
-        continue;
-      }
-      const result = await index.indexChunks(documentChunks);
+    for (const item of prepared.filter((entry) => entry.symbol === symbol)) {
+      const result = await index.indexChunks(item.chunks);
       symbolDocuments += 1;
-      symbolChunks += documentChunks.length;
+      symbolChunks += item.chunks.length;
       symbolDense += result.denseIndexed;
       documents += 1;
-      chunks += documentChunks.length;
+      chunks += item.chunks.length;
       denseIndexed += result.denseIndexed;
       skipped += result.skipped;
       console.log(
-        `- ${symbol} ${document.id}: ${documentChunks.length} chunks ` +
+        `- ${symbol} ${item.document.id}: ${item.chunks.length} chunks ` +
           `(dense ${result.denseIndexed}, skipped ${result.skipped})`
       );
     }

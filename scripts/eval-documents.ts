@@ -179,7 +179,7 @@ async function main(): Promise<void> {
   if (options.live) {
     console.log(
       "Live mode uses the local document index. Build it first with " +
-        "`npm run rag:index -- --symbol=BBCA`."
+        "`npm run rag:index -- --all`."
     );
   }
 

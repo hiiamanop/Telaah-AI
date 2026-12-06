@@ -386,7 +386,7 @@ export function renderDocumentMarkdownReport(run: DocumentEvalRun): string {
   lines.push(`Generated: ${run.generatedAt}`, "");
   lines.push(`Top-k: ${run.k}`, "");
   if (run.metadata) {
-    lines.push("", "## Provenance", "");
+    lines.push("## Provenance", "");
     lines.push("| Field | Value |", "|---|---|");
     if (run.metadata.mode) lines.push(`| Mode | ${run.metadata.mode} |`);
     if (run.metadata.gitSha) lines.push(`| Git | ${run.metadata.gitSha} |`);

@@ -35,7 +35,7 @@ Raise live document retrieval from 6/12 by fixing chunk boundaries, indexing the
 
 ### 3.3 Rebuild
 
-- `--rebuild` requires `--all` or `--symbols`, deletes the dense collection once, and aborts if deletion fails or a symbol yields no indexable documents/chunks.
+- `--rebuild` requires `--all`, deletes the dense collection once, and aborts if deletion fails or a symbol yields no indexable documents/chunks.
 - Rebuild the sparse snapshot and dense collection from a clean state for the five covered symbols with `--all --limit=20 --rebuild`.
 
 ### 3.4 Ranking

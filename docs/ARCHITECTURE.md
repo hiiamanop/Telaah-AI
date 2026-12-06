@@ -129,7 +129,7 @@ BM25 snapshots · market file cache · optional durable session DB
 | Session store | Partial: owner/session store split into meta, messages, and display keys with atomic multi-key CAS, metadata-only list, bounded display, lazy legacy migration; binary image storage pending |
 | Fine-tuning | Planned; base model is used today |
 | Deployment | Podman pod: app, Redis, Qdrant, scraper, Cloudflare Tunnel |
-| Tests | 539 passing in 96 files |
+| Tests | 543 passing in 96 files |
 | Live eval | 30/37 latest full run; 33/37 and 32/37 in prior runs |
 
 ---
@@ -911,7 +911,7 @@ Evaluation is offline and separate from the request path.
 
 The current implementation has:
 
-- 539 passing in 96 files;
+- 543 passing in 96 files;
 - clean typecheck;
 - zero lint errors;
 - theory corpus/chunking/store/retrieval/CLI foundation;

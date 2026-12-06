@@ -1,8 +1,14 @@
 # Document Evaluation Report
 
-Generated: 2026-12-06T13:31:08.814Z
+Generated: 2026-12-06T14:12:46.052Z
 
 Top-k: 5
+
+## Provenance
+
+| Field | Value |
+|---|---|
+| Mode | fixture |
 
 ## Summary
 
@@ -15,9 +21,9 @@ Top-k: 5
 | MRR | 1.000 |
 | nDCG@5 | 1.000 |
 | Evidence coverage | 100.0% |
-| Citation precision | 0.0% |
-| Citation recall | 0.0% |
-| Numeric grounding | 0.0% |
+| Citation precision | n/a |
+| Citation recall | n/a |
+| Numeric grounding | n/a |
 | Total latency | 1 ms |
 
 ## By category

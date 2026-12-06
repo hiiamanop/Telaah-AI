@@ -1,5 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { createOfflineContextScenarios } from "../context-offline";
+import { createLiveContextScenarios } from "../context-live";
 import { runContextEvaluation } from "../context-runner";
 import type { ContextEvalScenario } from "../context-types";
 
@@ -48,5 +49,53 @@ describe("offline context isolation scenarios", () => {
     const failed = run.scenarios.filter((scenario) => !scenario.passed);
     expect(failed.map((scenario) => scenario.id)).toEqual([]);
     expect(run.summary.passed).toBe(13);
+  });
+});
+
+describe("live context isolation fail-closed behavior", () => {
+  it("fails when the second owner cannot be established", async () => {
+    let creates = 0;
+    const fetchMock = vi.fn(
+      async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = new URL(String(input));
+        if (
+          url.pathname === "/api/sessions/current" &&
+          init?.method === "POST"
+        ) {
+          creates += 1;
+          if (creates === 1) {
+            return new Response(
+              JSON.stringify({ session: { id: "session-a" } }),
+              {
+                status: 200,
+                headers: {
+                  "content-type": "application/json",
+                  "set-cookie": "owner=a; Path=/",
+                },
+              }
+            );
+          }
+          return new Response("{}", { status: 500 });
+        }
+        return new Response(JSON.stringify({ success: true, deleted: 0 }), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        });
+      }
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    try {
+      const scenario = createLiveContextScenarios("http://eval.test").find(
+        (item) => item.id === "live-owner-session"
+      );
+      expect(scenario).toBeDefined();
+      const outcome = await scenario!.run();
+      expect(outcome.passed).toBe(false);
+      expect(outcome.failures.join(" ")).toContain(
+        "owner B session was not created"
+      );
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

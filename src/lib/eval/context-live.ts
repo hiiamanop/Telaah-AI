@@ -40,7 +40,7 @@ async function liveFetch(
     }
     if (response.status !== 429 || attempt === 1) return response;
     const retryAfter = Number(response.headers.get("retry-after") || 0);
-    await sleep(Math.min(10_000, Math.max(500, retryAfter * 1000)));
+    await sleep(Math.min(90_000, Math.max(500, retryAfter * 1000)));
   }
   throw new Error("unreachable");
 }
@@ -78,9 +78,7 @@ async function createLiveSession(client: LiveClient): Promise<string | null> {
 async function getLiveSession(
   client: LiveClient,
   sessionId: string
-): Promise<
-  LiveResponse<{ session?: Record<string, unknown> | null }>
-> {
+): Promise<LiveResponse<{ session?: Record<string, unknown> | null }>> {
   return liveJson(
     client,
     `/api/sessions/current?sessionId=${encodeURIComponent(sessionId)}`
@@ -90,9 +88,7 @@ async function getLiveSession(
 async function getLiveDisplay(
   client: LiveClient,
   sessionId: string
-): Promise<
-  LiveResponse<{ displayMessages?: unknown[]; displayEpoch?: number }>
-> {
+): Promise<LiveResponse<{ displayMessages?: unknown[]; displayEpoch?: number }>> {
   return liveJson(
     client,
     `/api/sessions/current/display?sessionId=${encodeURIComponent(sessionId)}`
@@ -114,6 +110,23 @@ async function cleanupLive(client: LiveClient): Promise<void> {
   }
 }
 
+async function cleanupAll(...clients: LiveClient[]): Promise<string[]> {
+  const outcomes = await Promise.allSettled(
+    clients.map((client) => cleanupLive(client))
+  );
+  return outcomes.flatMap((outcome, index) =>
+    outcome.status === "rejected"
+      ? [
+          `owner ${index + 1} cleanup failed: ${
+            outcome.reason instanceof Error
+              ? outcome.reason.message
+              : String(outcome.reason)
+          }`,
+        ]
+      : []
+  );
+}
+
 function cookieReady(client: LiveClient): boolean {
   return client.cookie.length > 0;
 }
@@ -131,10 +144,10 @@ export function createLiveContextScenarios(
       run: async () => {
         const a = client();
         const b = client();
+        const failures: string[] = [];
         try {
           const sessionA = await createLiveSession(a);
           const sessionB = await createLiveSession(b);
-          const failures: string[] = [];
           if (!sessionA) failures.push("owner A session was not created");
           if (!sessionB) failures.push("owner B session was not created");
           if (!cookieReady(a) || !cookieReady(b))
@@ -150,11 +163,10 @@ export function createLiveContextScenarios(
             else if (foreign.body?.session !== null)
               failures.push("owner B read owner A's session");
           }
-          return result(["owner session read stayed scoped"], failures);
         } finally {
-          await cleanupLive(a);
-          await cleanupLive(b);
+          failures.push(...(await cleanupAll(a, b)));
         }
+        return result(["owner session read stayed scoped"], failures);
       },
     },
     {
@@ -164,12 +176,14 @@ export function createLiveContextScenarios(
       run: async () => {
         const a = client();
         const b = client();
+        const failures: string[] = [];
         try {
           const sessionA = await createLiveSession(a);
           const sessionB = await createLiveSession(b);
-          const failures: string[] = [];
           if (!sessionA) failures.push("owner A session was not created");
           if (!sessionB) failures.push("owner B session was not created");
+          if (!cookieReady(a) || !cookieReady(b))
+            failures.push("owner cookies were not established");
 
           const listA = await liveList(a);
           const listB = await liveList(b);
@@ -189,11 +203,10 @@ export function createLiveContextScenarios(
             if (sessionA && entriesB.some((item) => item.id === sessionA))
               failures.push("owner B list contains owner A's session");
           }
-          return result(["session lists stayed owner-scoped"], failures);
         } finally {
-          await cleanupLive(a);
-          await cleanupLive(b);
+          failures.push(...(await cleanupAll(a, b)));
         }
+        return result(["session lists stayed owner-scoped"], failures);
       },
     },
     {
@@ -203,12 +216,14 @@ export function createLiveContextScenarios(
       run: async () => {
         const a = client();
         const b = client();
+        const failures: string[] = [];
         try {
           const sessionA = await createLiveSession(a);
           const sessionB = await createLiveSession(b);
-          const failures: string[] = [];
           if (!sessionA) failures.push("owner A session was not created");
           if (!sessionB) failures.push("owner B session was not created");
+          if (!cookieReady(a) || !cookieReady(b))
+            failures.push("owner cookies were not established");
 
           if (sessionA && sessionB) {
             const put = await liveJson(a, "/api/sessions/current/display", {
@@ -266,12 +281,21 @@ export function createLiveContextScenarios(
                 `foreign display PUT returned ${foreignPut.status}`
               );
             }
+
+            const afterForeignPut = await getLiveDisplay(a, sessionA);
+            const messages = afterForeignPut.body?.displayMessages ?? [];
+            const stillOwnerA =
+              afterForeignPut.status === 200 &&
+              messages.length === 1 &&
+              (messages[0] as { text?: unknown } | undefined)?.text ===
+                "owner A only";
+            if (!stillOwnerA)
+              failures.push("foreign display PUT changed owner A's display");
           }
-          return result(["display snapshot stayed owner-scoped"], failures);
         } finally {
-          await cleanupLive(a);
-          await cleanupLive(b);
+          failures.push(...(await cleanupAll(a, b)));
         }
+        return result(["display snapshot stayed owner-scoped"], failures);
       },
     },
     {
@@ -280,9 +304,9 @@ export function createLiveContextScenarios(
       description: "A stale display epoch is rejected and does not persist",
       run: async () => {
         const a = client();
+        const failures: string[] = [];
         try {
           const sessionId = await createLiveSession(a);
-          const failures: string[] = [];
           if (!sessionId) failures.push("session was not created");
           if (sessionId) {
             const current = await getLiveDisplay(a, sessionId);
@@ -291,7 +315,7 @@ export function createLiveContextScenarios(
             }
             const epoch = current.body?.displayEpoch ?? 0;
             const staleEpoch = epoch - 1;
-            const response = await liveJson(
+            const response = await liveJson<{ code?: string }>(
               a,
               "/api/sessions/current/display",
               {
@@ -313,6 +337,10 @@ export function createLiveContextScenarios(
             );
             if (response.status !== 409)
               failures.push(`expected 409, got ${response.status}`);
+            else if (response.body?.code !== "display_conflict")
+              failures.push(
+                `409 reported ${response.body?.code ?? "no code"} instead of display_conflict`
+              );
             const after = await getLiveDisplay(a, sessionId);
             if (
               after.status !== 200 ||
@@ -321,10 +349,10 @@ export function createLiveContextScenarios(
               failures.push("stale display write persisted");
             }
           }
-          return result(["stale display epoch rejected"], failures);
         } finally {
-          await cleanupLive(a);
+          failures.push(...(await cleanupAll(a)));
         }
+        return result(["stale display epoch rejected"], failures);
       },
     },
     {
@@ -334,12 +362,14 @@ export function createLiveContextScenarios(
       run: async () => {
         const a = client();
         const b = client();
+        const failures: string[] = [];
         try {
           const sessionA = await createLiveSession(a);
           const sessionB = await createLiveSession(b);
-          const failures: string[] = [];
           if (!sessionA) failures.push("owner A session was not created");
           if (!sessionB) failures.push("owner B session was not created");
+          if (!cookieReady(a) || !cookieReady(b))
+            failures.push("owner cookies were not established");
 
           const deleted = await liveJson<{ deleted?: number }>(
             b,
@@ -366,11 +396,10 @@ export function createLiveContextScenarios(
               failures.push("owner B list was not empty after delete");
             }
           }
-          return result(["bulk delete stayed owner-scoped"], failures);
         } finally {
-          await cleanupLive(a);
-          await cleanupLive(b);
+          failures.push(...(await cleanupAll(a, b)));
         }
+        return result(["bulk delete stayed owner-scoped"], failures);
       },
     },
   ];

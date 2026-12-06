@@ -1,10 +1,10 @@
 # Evaluation Reports
 
-Generated reports live here. Each live run writes:
+Generated reports live here. Each live run writes timestamped files plus the `latest-*` pair:
 
-- `baseline-<timestamp>.json` — raw scores and summary.
-- `baseline-<timestamp>.md` — human-readable report.
-- `latest.json` and `latest.md` — most recent run.
+- `baseline-*` — analysis evaluation.
+- `documents-*` — document retrieval; `theory-*` and `context-*` follow the same pattern.
+- `latest-*` is the only committed copy; timestamped files are gitignored.
 
 Run:
 
@@ -17,7 +17,7 @@ npm run eval:context -- --offline
 npm run eval:context -- --live --base-url=http://127.0.0.1:3000
 ```
 
-Do not run live analysis/document evaluation in CI. It uses live market data; theory uses the local model. Live context evaluation mutates temporary sessions and consumes the `sessions` rate limit, so run it against a disposable or non-production owner.
+Do not run live analysis/document evaluation in CI. It uses live market data; theory uses the local model. Live context evaluation mutates temporary sessions and consumes the `sessions` rate limit: a full run makes about 22 guarded writes (`sessions` limit is 30/min). The client retries a 429 after `Retry-After` (up to 90s), so a rerun within the same minute can take up to a minute.
 
 ## Baseline status
 

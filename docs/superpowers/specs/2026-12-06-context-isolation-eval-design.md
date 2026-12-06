@@ -46,17 +46,17 @@ interface ContextScenarioResult {
 
 1. **owner-session** — same session ID under two owners stays separate.
 2. **conversation-isolation** — two conversations under one owner stay separate.
-2. **owner-report** — report stored for one owner is unreadable by another.
-3. **owner-overwrite** — creating the same session ID for another owner does not mutate the first.
-4. **session-reset** — a real symbol change clears messages/display and increments `displayEpoch`.
-5. **same-symbol** — applying the same symbol preserves messages/display.
-6. **concurrent-append** — two concurrent message appends keep both messages.
-7. **stale-write** — a stale snapshot is rejected instead of overwriting.
-8. **idempotent-create** — repeated create cannot regress version/active state.
-9. **undiscoverable** — tool sessions stay out of the history index.
-10. **bulk-delete** — deleting one owner's sessions does not delete another's.
-11. **cache-scope** — session A/B/global produce distinct cache tokens.
-12. **display-epoch** — reset increments epoch; stale epoch differs.
+3. **owner-report** — report stored for one owner is unreadable by another.
+4. **owner-overwrite** — creating the same session ID for another owner does not mutate the first.
+5. **session-reset** — a real symbol change clears messages/display and increments `displayEpoch`.
+6. **same-symbol** — applying the same symbol preserves messages/display.
+7. **concurrent-append** — two concurrent message appends keep both messages.
+8. **stale-write** — a stale snapshot is rejected instead of overwriting.
+9. **idempotent-create** — repeated create cannot regress version/active state.
+10. **undiscoverable** — tool sessions stay out of the history index.
+11. **bulk-delete** — deleting one owner's sessions does not delete another's.
+12. **cache-scope** — session A/B/global produce distinct cache tokens.
+13. **display-epoch** — reset increments epoch; stale epoch differs.
 
 ## 5. Live HTTP scenarios
 

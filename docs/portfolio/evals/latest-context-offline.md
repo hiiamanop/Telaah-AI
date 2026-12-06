@@ -1,10 +1,10 @@
 # Context Isolation Evaluation
 
-Generated: 2026-12-06T11:46:18.494Z
+Generated: 2026-12-06T11:48:50.463Z
 
 Mode: offline
 
-Git: 146670b-dirty
+Git: 06f9892
 
 ## Summary
 
@@ -13,7 +13,7 @@ Git: 146670b-dirty
 | Scenarios | 13 |
 | Passed | 13 |
 | Pass rate | 100.0% |
-| Total latency | 6 ms |
+| Total latency | 7 ms |
 
 ## By category
 

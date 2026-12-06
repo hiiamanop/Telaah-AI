@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-12-06T11:46:18.494Z",
+  "generatedAt": "2026-12-06T11:48:50.463Z",
   "mode": "offline",
-  "gitSha": "146670b-dirty",
+  "gitSha": "06f9892",
   "scenarios": [
     {
       "id": "owner-session",
@@ -12,7 +12,7 @@
         "both owners have their own session record"
       ],
       "failures": [],
-      "latencyMs": 4
+      "latencyMs": 5
     },
     {
       "id": "owner-report",
@@ -23,7 +23,7 @@
         "only owner A sees the report blob"
       ],
       "failures": [],
-      "latencyMs": 0
+      "latencyMs": 1
     },
     {
       "id": "owner-overwrite",
@@ -45,7 +45,7 @@
         "same-owner conversations stayed isolated"
       ],
       "failures": [],
-      "latencyMs": 1
+      "latencyMs": 0
     },
     {
       "id": "session-reset",
@@ -100,7 +100,7 @@
         "create is idempotent"
       ],
       "failures": [],
-      "latencyMs": 0
+      "latencyMs": 1
     },
     {
       "id": "undiscoverable",
@@ -144,14 +144,14 @@
         "display epoch advanced; old display cleared"
       ],
       "failures": [],
-      "latencyMs": 1
+      "latencyMs": 0
     }
   ],
   "summary": {
     "total": 13,
     "passed": 13,
     "passRate": 1,
-    "totalLatencyMs": 6
+    "totalLatencyMs": 7
   },
   "byCategory": [
     {

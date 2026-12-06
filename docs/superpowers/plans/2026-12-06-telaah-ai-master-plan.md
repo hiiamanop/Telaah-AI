@@ -69,7 +69,7 @@ Active and completed slice plans:
 |---|---|---|
 | Local Ollama inference | Done | `qwen3.5:9b-q4_K_M`, 100% GPU, 16k context, text + vision |
 | OpenCode Go embeddings 4096 | Done | Qdrant document/theory dimensions 4096 |
-| Document RAG collection | Done | 2,529 document chunks; live retrieval 6/12 |
+| Document RAG collection | Done | 5,871 document chunks; 20 docs/symbol; clean rebuild |
 | Context Engine session store | Done | owner/session store, signed cookie, session API |
 | QA history isolation | Done | `/api/qa` server session history |
 | Active-report ownership | Partial | text and image `/api/analyze` store the report; `/api/qa` prefers it; full UI migration pending |
@@ -86,7 +86,7 @@ Active and completed slice plans:
 | Context isolation evaluation | Done | 13 offline scenarios + 5 live HTTP scenarios; 18/18 (PR #27) |
 | Session storage split | Done | meta/messages/display keys, atomic multi-key CAS, metadata-only list, lazy legacy migration (PR #28) |
 | Harmonic knowledge collection | Blocked | empty after migration; re-ingest pending |
-| Document retrieval quality | Partial | 6/12; coverage/chunking/rerank gaps |
+| Document retrieval quality | Partial | 11/12, Recall@5 91.7%, MRR 0.819, nDCG@5 0.844; BBCA margin corpus gap remains |
 | Historical valuation snapshots | Planned | provider field missing for some issuers |
 | Stockbit flow | Partial | access token valid; refresh token unavailable, so a re-login is needed when access expires |
 | Unit/period verifier | Partial | prompt rules + tests; deterministic verifier not complete |
@@ -212,11 +212,13 @@ Active and completed slice plans:
 **Status:** Partial.
 
 ### 3.1 Document retrieval
-- [ ] BBCA margin/governance/segment coverage.
-- [ ] TLKM strategy/prospect documents.
-- [ ] BUMI news documents.
-- [ ] Chunking/metadata evaluation.
-- [ ] Rerank evaluation (heuristic vs LTR vs small cross-encoder).
+- [x] BBCA governance/segment coverage.
+- [ ] BBCA margin coverage (corpus gap: full annual-report MD&A not exposed).
+- [x] TLKM strategy/prospect documents.
+- [x] BUMI news documents.
+- [x] Chunking/heading evaluation (701 → 13 headings on the BBCA filing).
+- [x] Heuristic rerank evaluation; 6/12 → 11/12, Recall@5 91.7%.
+- [ ] Cross-encoder rerank (deferred).
 
 ### 3.2 Data freshness and normalization
 - [ ] Historical valuation snapshot store.
@@ -311,7 +313,7 @@ Active and completed slice plans:
 
 ## Current Execution
 
-Active branch: `main`
+Active branch: `feat/document-retrieval-quality`
 
 Completed:
 - theory QA merged (PR #14) and theory index live (PR #15);
@@ -327,10 +329,11 @@ Completed:
 - theory golden set + fixture/live evaluation; 27/27 live, 1/21 fallback (PR #26);
 - context isolation eval: 13/13 offline + 5/5 live (PR #27);
 - session storage split: meta/messages/display keys, atomic multi-key CAS, metadata-only list, on-demand UI hydration; live 5/5 (PR #28, merged);
-- 530 tests / 96 files, tsc clean, lint clean, build passing.
+- document retrieval quality: 6/12 → 11/12; heading/index/rerank fixes; 5,871 chunks; index rebuilt on `webos` with `--all --rebuild`;
+- 545 tests / 96 files, tsc clean, lint clean, build passing.
 
 Remaining:
-- document retrieval quality;
+- fresh review/PR for document retrieval quality;
 - mixed theory + issuer facts;
 - binary image storage for large attachments;
 - client report payload removal;

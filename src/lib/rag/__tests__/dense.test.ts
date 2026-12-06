@@ -35,6 +35,12 @@ function makeFetch(searchPayload: unknown[] = []) {
     ) {
       return response(true);
     }
+    if (
+      url.endsWith("/collections/telaah_document_chunks") &&
+      init?.method === "DELETE"
+    ) {
+      return response(true);
+    }
     if (url.endsWith("/index")) return response(true);
     if (url.endsWith("/points/search")) {
       return response(true, { result: searchPayload });
@@ -158,6 +164,39 @@ describe("Qdrant document store", () => {
       key: "symbol",
       match: { value: "BBCA" },
     });
+  });
+
+  it("deletes the whole collection for a clean rebuild", async () => {
+    const { fetchImpl, calls } = makeFetch();
+    const store = new QdrantDocumentStore({
+      baseUrl: "http://qdrant.test",
+      fetchImpl,
+    });
+    expect(await store.deleteCollection()).toBe("deleted");
+    expect(
+      calls.some(
+        (call) =>
+          call.url.endsWith("/collections/telaah_document_chunks") &&
+          call.init?.method === "DELETE"
+      )
+    ).toBe(true);
+  });
+
+  it("reports an absent collection and a failed delete", async () => {
+    const absent = new QdrantDocumentStore({
+      baseUrl: "http://qdrant.test",
+      fetchImpl: (async () =>
+        ({ ok: false, status: 404 } as Response)) as typeof fetch,
+    });
+    expect(await absent.deleteCollection()).toBe("absent");
+
+    const failed = new QdrantDocumentStore({
+      baseUrl: "http://qdrant.test",
+      fetchImpl: (async () => {
+        throw new Error("offline");
+      }) as typeof fetch,
+    });
+    expect(await failed.deleteCollection()).toBe("failed");
   });
 
   it("deletes points by document hash", async () => {

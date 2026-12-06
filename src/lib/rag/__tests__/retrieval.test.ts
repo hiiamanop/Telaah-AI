@@ -74,6 +74,24 @@ describe("document reranking", () => {
     expect(ranked[0].chunk.id).toBe("relevant");
     expect(ranked[0].rerankScore).toBeGreaterThan(ranked[1].rerankScore);
   });
+
+  it("weights specific section terms over generic performance words", () => {
+    const generic = makeChunk({
+      id: "generic",
+      text: "Kinerja perusahaan BBCA tumbuh pada periode berjalan.",
+      section: "Ringkasan",
+    });
+    const segment = makeChunk({
+      id: "segment",
+      text: "Pelaporan segmen usaha BBCA mencakup segmen konsumer dan korporasi.",
+      section: "Ringkasan",
+    });
+    const ranked = rerankDocumentHits(
+      [hit(generic, 0.5), hit(segment, 0.45)],
+      { query: "Bagaimana kinerja segmen usaha BBCA?" }
+    );
+    expect(ranked[0].chunk.id).toBe("segment");
+  });
 });
 
 describe("document context assembly", () => {
@@ -147,7 +165,7 @@ describe("retrieveDocuments", () => {
     });
     expect(search).toHaveBeenCalledWith("risiko likuiditas", {
       filter: { symbol: "BBCA" },
-      limit: 20,
+      limit: 50,
     });
     expect(documents[0].chunkId).toBe("relevant");
   });

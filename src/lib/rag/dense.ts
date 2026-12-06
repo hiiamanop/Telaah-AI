@@ -337,6 +337,21 @@ export class QdrantDocumentStore {
     return hits;
   }
 
+  async deleteCollection(): Promise<"deleted" | "absent" | "failed"> {
+    this.ready = false;
+    try {
+      const response = await this.fetchImpl(
+        `${this.baseUrl}/collections/${this.collectionName}`,
+        { method: "DELETE" }
+      );
+      if (response.ok) return "deleted";
+      if (response.status === 404) return "absent";
+      return "failed";
+    } catch {
+      return "failed";
+    }
+  }
+
   async deleteByDocumentHash(documentHash: string): Promise<boolean> {
     const ready = await this.ensureCollection();
     if (!ready) return false;

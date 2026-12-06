@@ -122,14 +122,14 @@ BM25 snapshots · market file cache · optional durable session DB
 |---|---|
 | Chat + vision model | Local Ollama `qwen3.5:9b-q4_K_M`, 100% GPU, context 16,384 |
 | Embeddings | OpenCode Go `qwen3-embedding-8b`, 4096 dimensions |
-| Document collection | Qdrant `telaah_document_chunks`, 2,529 points |
-| BM25 | `data/rag_index/bm25.json`, 2,529 chunks |
+| Document collection | Qdrant `telaah_document_chunks`, 5,871 points |
+| BM25 | `data/rag_index/bm25.json`, 5,871 chunks |
 | Theory collection | Partial: `telaah_theory_chunks`, corpus/chunking/store/retrieval/answer/CLI, and pure-theory QA implemented; 41 chunks populated; mixed/UI/eval pending |
 | Harmonic knowledge | Specialized technical RAG collection; empty after migration and requires re-ingest |
 | Session store | Partial: owner/session store split into meta, messages, and display keys with atomic multi-key CAS, metadata-only list, bounded display, lazy legacy migration; binary image storage pending |
 | Fine-tuning | Planned; base model is used today |
 | Deployment | Podman pod: app, Redis, Qdrant, scraper, Cloudflare Tunnel |
-| Tests | 530 passing in 96 files |
+| Tests | 545 passing in 96 files |
 | Live eval | 30/37 latest full run; 33/37 and 32/37 in prior runs |
 
 ---
@@ -246,15 +246,14 @@ It does not supply prices, flow, the latest financial statements, indicator valu
 
 ### 5.6 Document retrieval
 
-Document retrieval is used for narrative questions about an issuer. It uses the existing hybrid pipeline:
+Document retrieval is used for narrative questions about an issuer. The index skips routine registry announcements, prioritises annual reports/statements/press releases/public expose, and uses high-signal term-weighted reranking:
 
 ```text
 query
   → symbol/kind/date filter
-  → dense candidates
-  → BM25 candidates
+  → dense + BM25 candidates (pool 50)
   → reciprocal rank fusion
-  → heuristic rerank
+  → high-signal term-weighted heuristic rerank
   → context assembly
 ```
 
@@ -912,7 +911,7 @@ Evaluation is offline and separate from the request path.
 
 The current implementation has:
 
-- 530 passing tests in 96 files;
+- 545 passing in 96 files;
 - clean typecheck;
 - zero lint errors;
 - theory corpus/chunking/store/retrieval/CLI foundation;
@@ -928,7 +927,7 @@ Known limitations:
 - `valuation.historical_valuation` is missing for some issuers.
 - BUMI document cash flow is in USD and 9M, while the structured period is Q2; the model must not convert or relabel it.
 - Some technical answers derive percentages not present in context.
-- Document retrieval is 6/12. Theory retrieval, no-symbol theory answers, pure-theory QA, and a 41-chunk theory index are implemented; mixed theory+fact QA/UI integration is pending.
+- Document retrieval is 11/12 (Recall@5 91.7%, MRR 0.819, nDCG@5 0.844). The remaining BBCA margin question is a corpus gap: no indexed attachment contains `margin` or the full annual-report MD&A. Theory retrieval, no-symbol theory answers, pure-theory QA, and a 41-chunk theory index are implemented; mixed theory+fact QA/UI integration is pending.
 - QA history isolation, text/image active-report ownership, session-aware exact/semantic cache scoping, atomic session-write CAS, server-issued IDs, metadata-only list, on-demand transcripts, and bounded rich display are implemented; durable history and binary image storage remain pending.
 - Rich cards are stored in a separate display key with a 512 KB cap; large base64 images are omitted, and `localStorage` remains a fallback cache.
 - Theory evaluation is live (27 questions; 100% route/retrieval/citation/safety); 1/21 theory answers still uses the deterministic fallback (`cash-flow`).

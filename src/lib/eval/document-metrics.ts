@@ -277,6 +277,13 @@ export function scoreDocumentQuestion(
     mrr,
     ndcgAtK: ndcg,
     evidenceCoverage,
+    retrieved: sample.documents.slice(0, k).map((document) => ({
+      title: document.title,
+      section: document.section,
+      kind: document.kind,
+      score: document.score,
+      matched: matchesDocumentExpectation(document, expectation),
+    })),
     citationPrecision: citations.precision,
     citationRecall: citations.recall,
     numericGrounding: grounding?.ratio,
@@ -296,15 +303,32 @@ function mean(values: Array<number | undefined>): number {
   return finite.reduce((total, value) => total + value, 0) / finite.length;
 }
 
+function meanOptional(
+  values: Array<number | undefined>
+): number | undefined {
+  const finite = values.filter(
+    (value): value is number =>
+      typeof value === "number" && Number.isFinite(value)
+  );
+  if (finite.length === 0) return undefined;
+  return finite.reduce((total, value) => total + value, 0) / finite.length;
+}
+
 function averages(scores: DocumentQuestionScore[]) {
   return {
     recallAtK: mean(scores.map((score) => score.recallAtK)),
     mrr: mean(scores.map((score) => score.mrr)),
     ndcgAtK: mean(scores.map((score) => score.ndcgAtK)),
     evidenceCoverage: mean(scores.map((score) => score.evidenceCoverage)),
-    citationPrecision: mean(scores.map((score) => score.citationPrecision)),
-    citationRecall: mean(scores.map((score) => score.citationRecall)),
-    numericGrounding: mean(scores.map((score) => score.numericGrounding)),
+    citationPrecision: meanOptional(
+      scores.map((score) => score.citationPrecision)
+    ),
+    citationRecall: meanOptional(
+      scores.map((score) => score.citationRecall)
+    ),
+    numericGrounding: meanOptional(
+      scores.map((score) => score.numericGrounding)
+    ),
   };
 }
 
@@ -352,12 +376,28 @@ function formatRatio(value: number): string {
   return `${(value * 100).toFixed(1)}%`;
 }
 
+function formatOptionalRatio(value: number | undefined): string {
+  return value === undefined ? "n/a" : formatRatio(value);
+}
+
 export function renderDocumentMarkdownReport(run: DocumentEvalRun): string {
   const lines: string[] = [];
   lines.push("# Document Evaluation Report", "");
   lines.push(`Generated: ${run.generatedAt}`, "");
   lines.push(`Top-k: ${run.k}`, "");
-  lines.push("## Summary", "");
+  if (run.metadata) {
+    lines.push("## Provenance", "");
+    lines.push("| Field | Value |", "|---|---|");
+    if (run.metadata.mode) lines.push(`| Mode | ${run.metadata.mode} |`);
+    if (run.metadata.gitSha) lines.push(`| Git | ${run.metadata.gitSha} |`);
+    if (run.metadata.indexVersion)
+      lines.push(`| Index | ${run.metadata.indexVersion} |`);
+    if (run.metadata.collection)
+      lines.push(`| Collection | ${run.metadata.collection} |`);
+    if (run.metadata.chunks !== undefined)
+      lines.push(`| Chunks | ${run.metadata.chunks} |`);
+  }
+  lines.push("", "## Summary", "");
   lines.push("| Metric | Value |", "|---|---|");
   lines.push(`| Questions | ${run.summary.total} |`);
   lines.push(`| Passed | ${run.summary.passed} |`);
@@ -371,17 +411,17 @@ export function renderDocumentMarkdownReport(run: DocumentEvalRun): string {
     )} |`
   );
   lines.push(
-    `| Citation precision | ${formatRatio(
+    `| Citation precision | ${formatOptionalRatio(
       run.summary.averages.citationPrecision
     )} |`
   );
   lines.push(
-    `| Citation recall | ${formatRatio(
+    `| Citation recall | ${formatOptionalRatio(
       run.summary.averages.citationRecall
     )} |`
   );
   lines.push(
-    `| Numeric grounding | ${formatRatio(
+    `| Numeric grounding | ${formatOptionalRatio(
       run.summary.averages.numericGrounding
     )} |`
   );
@@ -408,6 +448,18 @@ export function renderDocumentMarkdownReport(run: DocumentEvalRun): string {
       lines.push(`### ${failure.id} (${failure.category})`, "");
       for (const reason of failure.failures) {
         lines.push(`- ${reason}`);
+      }
+      if (failure.retrieved && failure.retrieved.length > 0) {
+        lines.push("", "Retrieved:");
+        for (const document of failure.retrieved) {
+          lines.push(
+            `- [${document.kind ?? "?"}] ${document.title} · ${
+              document.section
+            } (score ${document.score.toFixed(3)}, ${
+              document.matched ? "match" : "no match"
+            })`
+          );
+        }
       }
       lines.push("");
     }

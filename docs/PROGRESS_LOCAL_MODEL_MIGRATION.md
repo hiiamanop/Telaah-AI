@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-06 18:21 WIB
 
-Status: local chat and local vision run on Ollama; embeddings remain hosted on OpenCode Go. The app image is deployed from `main`.
+Status: historical migration record. Local chat and local vision run on Ollama; embeddings remain hosted on OpenCode Go. Current runtime and index state: `docs/ARCHITECTURE.md`.
 
 ---
 
@@ -17,7 +17,7 @@ while keeping the RAG pipeline, grounding, refusal guardrails, and evaluation us
 
 ---
 
-## 2. Current infrastructure state
+## 2. Infrastructure state at migration time
 
 | Component | State |
 |---|---|
@@ -33,9 +33,9 @@ while keeping the RAG pipeline, grounding, refusal guardrails, and evaluation us
 | Vision model | `qwen3.5:9b-q4_K_M` via Ollama |
 | Embedding provider | OpenCode Go `qwen3-embedding-8b` |
 | Embedding dimensions | 4096 |
-| Qdrant document collection | `telaah_document_chunks`, 2,529 points, 4096 dims |
+| Qdrant document collection | `telaah_document_chunks`, 2,529 points at migration time, 4096 dims |
 | Qdrant report cache | collection exists again; created during live analysis |
-| BM25 sparse snapshot | `data/rag_index/bm25.json`, 2,529 chunks |
+| BM25 sparse snapshot | `data/rag_index/bm25.json`, 2,529 chunks at migration time |
 | Local vision smoke test | Chart screenshot → BBCA, 6100, RSI 56.7, Bullish |
 | App image analysis | `/api/analyze` image request returned a BBCA report at 6100 |
 | App image | rebuilt from `2ef6743` and deployed |
@@ -44,7 +44,7 @@ while keeping the RAG pipeline, grounding, refusal guardrails, and evaluation us
 `/api/health` currently reports:
 
 - app, Redis, Qdrant, scraper, and documents: `ok`
-- documents: 2,529 chunks
+- documents: 2,529 chunks at migration time (current: 5,871, see `docs/ARCHITECTURE.md`)
 - Stockbit: `down` because the refresh token is expired
 
 The app was rebuilt after the refusal/guardrail and metric changes, so the web app now uses the current code.
@@ -218,20 +218,9 @@ Report generation is now covered by tests; repeated full runs should be treated 
 
 ### Document retrieval
 
-The latest document evaluation remains:
+Document retrieval is now **11/12** (Recall@5 91.7%, MRR 0.819, nDCG@5 0.844) after the document-retrieval-quality slice. Details: `docs/PROGRESS_DOCUMENT_RETRIEVAL.md`.
 
-- **6/12 (50%)**
-- Recall@5: 50%
-- MRR: 0.500
-- nDCG@5: 0.500
-
-Known gaps:
-
-- BBCA margin, governance, and segment chunks are not in the top 5.
-- TLKM strategy/prospect content is not indexed.
-- BUMI news questions have no `kind: news` document indexed.
-
-The 4096-dimension embedding migration did not improve document retrieval over the previous 1536-dimension baseline.
+Remaining gap: BBCA `margin` is absent from every indexed attachment; the full annual-report MD&A is not exposed by the scraper. This is a corpus gap, not a ranking failure.
 
 ---
 

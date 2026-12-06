@@ -33,6 +33,10 @@ vi.mock("@/lib/market/fx", () => ({
   getUsdIdrRate: async () => 16000,
 }));
 
+vi.mock("@/lib/market/coal", () => ({
+  getCoalBenchmark: async () => null,
+}));
+
 import { getOrFetchDailyMarketData } from "../market-cache";
 
 describe("getOrFetchDailyMarketData", () => {

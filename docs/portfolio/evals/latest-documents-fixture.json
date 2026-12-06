@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-05T14:57:51.834Z",
+  "generatedAt": "2026-12-06T14:12:46.052Z",
   "questions": 12,
   "k": 5,
   "scores": [
@@ -11,7 +11,44 @@
       "mrr": 1,
       "ndcgAtK": 1,
       "evidenceCoverage": 1,
-      "latencyMs": 0,
+      "retrieved": [
+        {
+          "title": "Laporan Keuangan 9M 2026",
+          "section": "Manajemen Risiko",
+          "kind": "filing",
+          "score": 0.4794,
+          "matched": true
+        },
+        {
+          "title": "Laporan Keuangan 9M 2026",
+          "section": "Tata Kelola",
+          "kind": "filing",
+          "score": 0.3292,
+          "matched": true
+        },
+        {
+          "title": "Laporan Keuangan 9M 2026",
+          "section": "Analisis Kinerja",
+          "kind": "filing",
+          "score": 0.1653,
+          "matched": false
+        },
+        {
+          "title": "Laporan Keuangan 9M 2026",
+          "section": "Dividen",
+          "kind": "filing",
+          "score": 0.1105,
+          "matched": false
+        },
+        {
+          "title": "Laporan Keuangan 9M 2026",
+          "section": "Ekuitas",
+          "kind": "filing",
+          "score": 0.1102,
+          "matched": false
+        }
+      ],
+      "latencyMs": 1,
       "failures": []
     },
     {
@@ -22,6 +59,43 @@
       "mrr": 1,
       "ndcgAtK": 1,
       "evidenceCoverage": 1,
+      "retrieved": [
+        {
+          "title": "Laporan Keuangan 9M 2026",
+          "section": "Analisis Kinerja",
+          "kind": "filing",
+          "score": 0.4112,
+          "matched": true
+        },
+        {
+          "title": "Laporan Keuangan 9M 2026",
+          "section": "Manajemen Risiko",
+          "kind": "filing",
+          "score": 0.321,
+          "matched": false
+        },
+        {
+          "title": "Laporan Keuangan 9M 2026",
+          "section": "Tata Kelola",
+          "kind": "filing",
+          "score": 0.1707,
+          "matched": false
+        },
+        {
+          "title": "Laporan Keuangan 9M 2026",
+          "section": "Dividen",
+          "kind": "filing",
+          "score": 0.1105,
+          "matched": false
+        },
+        {
+          "title": "Laporan Keuangan 9M 2026",
+          "section": "Ekuitas",
+          "kind": "filing",
+          "score": 0.1102,
+          "matched": false
+        }
+      ],
       "latencyMs": 0,
       "failures": []
     },
@@ -33,6 +107,43 @@
       "mrr": 1,
       "ndcgAtK": 1,
       "evidenceCoverage": 1,
+      "retrieved": [
+        {
+          "title": "Laporan Keuangan 9M 2026",
+          "section": "Tata Kelola",
+          "kind": "filing",
+          "score": 0.5779,
+          "matched": true
+        },
+        {
+          "title": "Laporan Keuangan 9M 2026",
+          "section": "Dividen",
+          "kind": "filing",
+          "score": 0.111,
+          "matched": false
+        },
+        {
+          "title": "Laporan Keuangan 9M 2026",
+          "section": "Ekuitas",
+          "kind": "filing",
+          "score": 0.1107,
+          "matched": false
+        },
+        {
+          "title": "Laporan Keuangan 9M 2026",
+          "section": "Arus Kas",
+          "kind": "filing",
+          "score": 0.1105,
+          "matched": false
+        },
+        {
+          "title": "Laporan Keuangan 9M 2026",
+          "section": "Segmen",
+          "kind": "filing",
+          "score": 0.1102,
+          "matched": false
+        }
+      ],
       "latencyMs": 0,
       "failures": []
     },
@@ -44,6 +155,43 @@
       "mrr": 1,
       "ndcgAtK": 1,
       "evidenceCoverage": 1,
+      "retrieved": [
+        {
+          "title": "Laporan Keuangan 9M 2026",
+          "section": "Ekuitas",
+          "kind": "filing",
+          "score": 0.5112,
+          "matched": true
+        },
+        {
+          "title": "Laporan Keuangan 9M 2026",
+          "section": "Dividen",
+          "kind": "filing",
+          "score": 0.111,
+          "matched": false
+        },
+        {
+          "title": "Laporan Keuangan 9M 2026",
+          "section": "Tata Kelola",
+          "kind": "filing",
+          "score": 0.1107,
+          "matched": false
+        },
+        {
+          "title": "Laporan Keuangan 9M 2026",
+          "section": "Arus Kas",
+          "kind": "filing",
+          "score": 0.1105,
+          "matched": false
+        },
+        {
+          "title": "Laporan Keuangan 9M 2026",
+          "section": "Segmen",
+          "kind": "filing",
+          "score": 0.1102,
+          "matched": false
+        }
+      ],
       "latencyMs": 0,
       "failures": []
     },
@@ -55,6 +203,43 @@
       "mrr": 1,
       "ndcgAtK": 1,
       "evidenceCoverage": 1,
+      "retrieved": [
+        {
+          "title": "Laporan Keuangan 9M 2026",
+          "section": "Arus Kas",
+          "kind": "filing",
+          "score": 0.5779,
+          "matched": true
+        },
+        {
+          "title": "Laporan Keuangan 9M 2026",
+          "section": "Dividen",
+          "kind": "filing",
+          "score": 0.111,
+          "matched": false
+        },
+        {
+          "title": "Laporan Keuangan 9M 2026",
+          "section": "Ekuitas",
+          "kind": "filing",
+          "score": 0.1107,
+          "matched": false
+        },
+        {
+          "title": "Laporan Keuangan 9M 2026",
+          "section": "Tata Kelola",
+          "kind": "filing",
+          "score": 0.1105,
+          "matched": false
+        },
+        {
+          "title": "Laporan Keuangan 9M 2026",
+          "section": "Segmen",
+          "kind": "filing",
+          "score": 0.1102,
+          "matched": false
+        }
+      ],
       "latencyMs": 0,
       "failures": []
     },
@@ -66,7 +251,44 @@
       "mrr": 1,
       "ndcgAtK": 1,
       "evidenceCoverage": 1,
-      "latencyMs": 1,
+      "retrieved": [
+        {
+          "title": "Laporan Keuangan 9M 2026",
+          "section": "Segmen",
+          "kind": "filing",
+          "score": 0.6898,
+          "matched": true
+        },
+        {
+          "title": "Laporan Keuangan 9M 2026",
+          "section": "Analisis Kinerja",
+          "kind": "filing",
+          "score": 0.1967,
+          "matched": false
+        },
+        {
+          "title": "Laporan Keuangan 9M 2026",
+          "section": "Dividen",
+          "kind": "filing",
+          "score": 0.1107,
+          "matched": false
+        },
+        {
+          "title": "Laporan Keuangan 9M 2026",
+          "section": "Ekuitas",
+          "kind": "filing",
+          "score": 0.1105,
+          "matched": false
+        },
+        {
+          "title": "Laporan Keuangan 9M 2026",
+          "section": "Tata Kelola",
+          "kind": "filing",
+          "score": 0.1102,
+          "matched": false
+        }
+      ],
+      "latencyMs": 0,
       "failures": []
     },
     {
@@ -77,6 +299,43 @@
       "mrr": 1,
       "ndcgAtK": 1,
       "evidenceCoverage": 1,
+      "retrieved": [
+        {
+          "title": "Laporan Keuangan 9M 2026",
+          "section": "Dividen",
+          "kind": "filing",
+          "score": 0.6612,
+          "matched": true
+        },
+        {
+          "title": "Laporan Keuangan 9M 2026",
+          "section": "Ekuitas",
+          "kind": "filing",
+          "score": 0.411,
+          "matched": true
+        },
+        {
+          "title": "Laporan Keuangan 9M 2026",
+          "section": "Tata Kelola",
+          "kind": "filing",
+          "score": 0.1107,
+          "matched": false
+        },
+        {
+          "title": "Laporan Keuangan 9M 2026",
+          "section": "Arus Kas",
+          "kind": "filing",
+          "score": 0.1105,
+          "matched": false
+        },
+        {
+          "title": "Laporan Keuangan 9M 2026",
+          "section": "Segmen",
+          "kind": "filing",
+          "score": 0.1102,
+          "matched": false
+        }
+      ],
       "latencyMs": 0,
       "failures": []
     },
@@ -88,6 +347,15 @@
       "mrr": 1,
       "ndcgAtK": 1,
       "evidenceCoverage": 1,
+      "retrieved": [
+        {
+          "title": "Laporan Tahunan 2025",
+          "section": "Strategi dan Prospek",
+          "kind": "filing",
+          "score": 0.6806,
+          "matched": true
+        }
+      ],
       "latencyMs": 0,
       "failures": []
     },
@@ -99,6 +367,15 @@
       "mrr": 1,
       "ndcgAtK": 1,
       "evidenceCoverage": 1,
+      "retrieved": [
+        {
+          "title": "Berita BUMI 2026",
+          "section": "Berita",
+          "kind": "news",
+          "score": 0.4648,
+          "matched": true
+        }
+      ],
       "latencyMs": 0,
       "failures": []
     },
@@ -110,6 +387,15 @@
       "mrr": 1,
       "ndcgAtK": 1,
       "evidenceCoverage": 1,
+      "retrieved": [
+        {
+          "title": "Berita BUMI 2026",
+          "section": "Berita",
+          "kind": "news",
+          "score": 0.4777,
+          "matched": true
+        }
+      ],
       "latencyMs": 0,
       "failures": []
     },
@@ -121,6 +407,15 @@
       "mrr": 1,
       "ndcgAtK": 1,
       "evidenceCoverage": 1,
+      "retrieved": [
+        {
+          "title": "Laporan Keuangan GOTO 2025",
+          "section": "Ikhtisar",
+          "kind": "filing",
+          "score": 0.2217,
+          "matched": true
+        }
+      ],
       "latencyMs": 0,
       "failures": []
     },
@@ -132,6 +427,15 @@
       "mrr": 1,
       "ndcgAtK": 1,
       "evidenceCoverage": 1,
+      "retrieved": [
+        {
+          "title": "Laporan Keuangan ADRO 2025",
+          "section": "Kinerja Laba",
+          "kind": "filing",
+          "score": 0.4527,
+          "matched": true
+        }
+      ],
       "latencyMs": 0,
       "failures": []
     }
@@ -144,10 +448,7 @@
       "recallAtK": 1,
       "mrr": 1,
       "ndcgAtK": 1,
-      "evidenceCoverage": 1,
-      "citationPrecision": 0,
-      "citationRecall": 0,
-      "numericGrounding": 0
+      "evidenceCoverage": 1
     },
     "totalLatencyMs": 1
   },
@@ -161,10 +462,7 @@
         "recallAtK": 1,
         "mrr": 1,
         "ndcgAtK": 1,
-        "evidenceCoverage": 1,
-        "citationPrecision": 0,
-        "citationRecall": 0,
-        "numericGrounding": 0
+        "evidenceCoverage": 1
       }
     },
     {
@@ -176,10 +474,7 @@
         "recallAtK": 1,
         "mrr": 1,
         "ndcgAtK": 1,
-        "evidenceCoverage": 1,
-        "citationPrecision": 0,
-        "citationRecall": 0,
-        "numericGrounding": 0
+        "evidenceCoverage": 1
       }
     },
     {
@@ -191,10 +486,7 @@
         "recallAtK": 1,
         "mrr": 1,
         "ndcgAtK": 1,
-        "evidenceCoverage": 1,
-        "citationPrecision": 0,
-        "citationRecall": 0,
-        "numericGrounding": 0
+        "evidenceCoverage": 1
       }
     },
     {
@@ -206,10 +498,7 @@
         "recallAtK": 1,
         "mrr": 1,
         "ndcgAtK": 1,
-        "evidenceCoverage": 1,
-        "citationPrecision": 0,
-        "citationRecall": 0,
-        "numericGrounding": 0
+        "evidenceCoverage": 1
       }
     },
     {
@@ -221,10 +510,7 @@
         "recallAtK": 1,
         "mrr": 1,
         "ndcgAtK": 1,
-        "evidenceCoverage": 1,
-        "citationPrecision": 0,
-        "citationRecall": 0,
-        "numericGrounding": 0
+        "evidenceCoverage": 1
       }
     },
     {
@@ -236,10 +522,7 @@
         "recallAtK": 1,
         "mrr": 1,
         "ndcgAtK": 1,
-        "evidenceCoverage": 1,
-        "citationPrecision": 0,
-        "citationRecall": 0,
-        "numericGrounding": 0
+        "evidenceCoverage": 1
       }
     },
     {
@@ -251,10 +534,7 @@
         "recallAtK": 1,
         "mrr": 1,
         "ndcgAtK": 1,
-        "evidenceCoverage": 1,
-        "citationPrecision": 0,
-        "citationRecall": 0,
-        "numericGrounding": 0
+        "evidenceCoverage": 1
       }
     },
     {
@@ -266,10 +546,7 @@
         "recallAtK": 1,
         "mrr": 1,
         "ndcgAtK": 1,
-        "evidenceCoverage": 1,
-        "citationPrecision": 0,
-        "citationRecall": 0,
-        "numericGrounding": 0
+        "evidenceCoverage": 1
       }
     },
     {
@@ -281,10 +558,7 @@
         "recallAtK": 1,
         "mrr": 1,
         "ndcgAtK": 1,
-        "evidenceCoverage": 1,
-        "citationPrecision": 0,
-        "citationRecall": 0,
-        "numericGrounding": 0
+        "evidenceCoverage": 1
       }
     },
     {
@@ -296,11 +570,11 @@
         "recallAtK": 1,
         "mrr": 1,
         "ndcgAtK": 1,
-        "evidenceCoverage": 1,
-        "citationPrecision": 0,
-        "citationRecall": 0,
-        "numericGrounding": 0
+        "evidenceCoverage": 1
       }
     }
-  ]
+  ],
+  "metadata": {
+    "mode": "fixture"
+  }
 }

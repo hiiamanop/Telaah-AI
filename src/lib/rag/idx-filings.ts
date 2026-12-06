@@ -28,6 +28,65 @@ export interface AnnouncementDocumentClient {
   ): Promise<ScraperFilingDocument | null>;
 }
 
+const SKIP_ANNOUNCEMENT_PATTERNS = [
+  /laporan bulanan registrasi pemegang efek/i,
+  /laporan kepemilikan atau setiap perubahan kepemilikan/i,
+  /laporan pengalihan kembali saham hasil buy ?back/i,
+  /saham hilang/i,
+  /penerbitan sks pengganti/i,
+  /bukti iklan/i,
+  /pemberitahuan rencana (penyampaian laporan keuangan|rapat umum)/i,
+  /^rencana penyampaian laporan keuangan/i,
+  /keterlambatan penyampaian laporan/i,
+  /pemanggilan rapat umum/i,
+  /rencana penyelenggaraan public expose/i,
+  /laporan kesiapan dana pelunasan obligasi/i,
+  /pengumuman bursa pencatatan awal obligasi/i,
+  /laporan hasil pemeringkatan/i,
+  /perubahan (corporate secretary|internal audit|pengurus|komite audit|anggota direksi)/i,
+  /pergantian (direksi|komisaris|pengurus)/i,
+  /perubahan susunan (direksi|komisaris)/i,
+  /pengunduran diri/i,
+  /(penunjukan|pengangkatan) (direktur|komisaris|pengurus)/i,
+  /pengalihan saham hasil pembelian kembali/i,
+  /perubahan kepemilikan saham/i,
+  /laporan penggunaan dana hasil penawaran umum/i,
+  /laporan bulanan aktivitas eksplorasi/i,
+  /laporan hasil pelaksanaan pembelian kembali saham/i,
+];
+
+const PRIORITY_PATTERNS: Array<[RegExp, number]> = [
+  [/laporan tahunan|annual report|keberlanjutan|sustainability/i, 100],
+  [/laporan keuangan|financial statement/i, 90],
+  [/press release|siaran pers|pemberitaan|penjelasan atas/i, 80],
+  [/public expose/i, 75],
+  [
+    /informasi atau fakta material|keterbukaan informasi|transaksi material|pengambilalihan|akuisisi|divestasi/i,
+    70,
+  ],
+  [/dividen|rights issue|rups/i, 60],
+];
+
+/** Skip repetitive registry and administrative announcements that add noise. */
+export function isIndexableAnnouncement(
+  title: string,
+  _category?: string | null
+): boolean {
+  return !SKIP_ANNOUNCEMENT_PATTERNS.some((pattern) => pattern.test(title));
+}
+
+/** Higher is more useful for narrative retrieval; date breaks ties. */
+export function announcementPriority(
+  title: string,
+  _category?: string | null
+): number {
+  let priority = 10;
+  for (const [pattern, value] of PRIORITY_PATTERNS) {
+    if (pattern.test(title) && value > priority) priority = value;
+  }
+  return priority;
+}
+
 export function filingKindFromAnnouncement(
   category?: string | null,
   title?: string | null

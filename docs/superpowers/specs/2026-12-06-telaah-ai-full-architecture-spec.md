@@ -531,10 +531,10 @@ retrieval coverage, context coverage, numeric grounding, unit/currency/period co
 
 ### 19.3 Current baseline
 
-- 530 tests / 96 files at the session storage split slice;
+- 545 tests / 96 files at the document retrieval quality slice;
 - clean typecheck and lint;
 - 37-question analysis eval: 30–33/37 across live runs;
-- document retrieval: 6/12;
+- document retrieval: 11/12 (BBCA margin remains a corpus gap);
 - theory index populated with 41 chunks (4096 dimensions);
 - pure-theory evaluation implemented; mixed evaluation planned.
 

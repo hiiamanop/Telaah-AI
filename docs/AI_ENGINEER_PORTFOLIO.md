@@ -108,11 +108,11 @@ Most portfolios stop at level 1 or 2. Strong portfolios reach level 4 or 5.
 
 | Gap | Why it matters | Current state |
 |---|---|---|
-| No evaluation harness | Without metrics, AI quality claims are opinions | Unit tests only; no golden set, no faithfulness or retrieval metrics |
-| No published metrics | Evaluators cannot compare before/after | No latency, cost, cache-hit, or accuracy report |
-| No document RAG plane | The project does structured retrieval, not document retrieval | Filings and news are fetched but not parsed, chunked, hybrid-indexed, or cited |
-| No grounding verification | The LLM can state numbers not present in context | No numeric check, citation coverage, or groundedness judge |
-| No reranking or hybrid search | Dense-only semantic cache is not a full retrieval system | Cosine similarity over prompts only |
+| Evaluation harness exists, but scope is uneven | Without metrics, AI quality claims are opinions | Golden sets and runners for analysis, documents, theory, and context isolation; 537 tests |
+| Published metrics exist, but not a single dashboard | Evaluators cannot compare before/after | Committed reports: document 11/12, theory 27/27, context 13/13 + 5/5, analysis 30–33/37 |
+| Document RAG plane exists, with a corpus gap | The project does structured retrieval, not document retrieval | 5,871 chunks, hybrid dense+BM25, 11/12 retrieval; full BBCA MD&A still missing |
+| Grounding verification is partial | The LLM can state numbers not present in context | Numeric/citation/abstention checks in evals; deterministic unit/period verifier pending |
+| Hybrid retrieval exists, cross-encoder rerank pending | Dense-only semantic cache is not a full retrieval system | RRF dense+BM25, candidate pool 50, high-signal term-weighted heuristic rerank |
 | Prompt/model version not in cache key | Behavior can go stale silently | Cache keys include symbol, mode, data source, and data version only |
 | Thin context contract | Retrieved data may never reach the LLM | Valuation, peers, corporate actions, ownership, and full quarterly series are omitted from the synthesis summary |
 | Claim-evidence mapping is heuristic | Claim intelligence looks stronger than it is | Evidence IDs are assigned by module type after synthesis |

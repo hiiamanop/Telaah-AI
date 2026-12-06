@@ -86,6 +86,30 @@ export interface RerankedDocumentHit extends DocumentSearchHit {
   rerankScore: number;
 }
 
+const HIGH_SIGNAL_TERMS = new Set([
+  "segmen",
+  "strategi",
+  "prospek",
+  "margin",
+  "tata",
+  "kelola",
+  "gcg",
+  "governance",
+  "dividen",
+  "risiko",
+  "arus",
+  "kas",
+  "ekuitas",
+  "akuisisi",
+  "merger",
+  "rights",
+  "buyback",
+]);
+
+function queryTermWeight(term: string): number {
+  return HIGH_SIGNAL_TERMS.has(term) ? 3 : 1;
+}
+
 export function rerankDocumentHits(
   hits: DocumentSearchHit[],
   options: { query: string; now?: Date }
@@ -101,11 +125,13 @@ export function rerankDocumentHits(
       );
       const chunkTerms = new Set(tokenize(haystack));
       let overlap = 0;
+      let totalWeight = 0;
       for (const term of queryTerms) {
-        if (chunkTerms.has(term)) overlap += 1;
+        const weight = queryTermWeight(term);
+        totalWeight += weight;
+        if (chunkTerms.has(term)) overlap += weight;
       }
-      const lexical =
-        queryTerms.size === 0 ? 0 : overlap / queryTerms.size;
+      const lexical = totalWeight === 0 ? 0 : overlap / totalWeight;
       const phrase =
         normalizedQuery.length >= 8 && haystack.includes(normalizedQuery)
           ? 0.25
@@ -238,7 +264,7 @@ export async function retrieveDocuments(
   const limit = Math.max(1, options.limit ?? 5);
   const candidateLimit = Math.max(
     limit,
-    options.candidateLimit ?? 20
+    options.candidateLimit ?? 50
   );
   const hits = await options.searcher.search(query, {
     filter: options.filter,

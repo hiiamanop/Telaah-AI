@@ -1,0 +1,698 @@
+{
+  "generatedAt": "2026-12-06T14:57:40.119Z",
+  "questions": 12,
+  "k": 5,
+  "scores": [
+    {
+      "id": "doc-risk-bbca",
+      "category": "risk",
+      "passed": true,
+      "recallAtK": 1,
+      "mrr": 1,
+      "ndcgAtK": 1,
+      "evidenceCoverage": 1,
+      "retrieved": [
+        {
+          "title": "Penyampaian Laporan Keuangan Tahunan",
+          "section": "Ringkasan",
+          "kind": "filing",
+          "score": 0.4007,
+          "matched": true
+        },
+        {
+          "title": "Penyampaian Laporan Keuangan Interim Yang Tidak Diaudit",
+          "section": "Ringkasan",
+          "kind": "filing",
+          "score": 0.3706,
+          "matched": true
+        },
+        {
+          "title": "Penyampaian Laporan Keuangan Interim Yang Tidak Diaudit",
+          "section": "Ringkasan",
+          "kind": "filing",
+          "score": 0.3577,
+          "matched": true
+        },
+        {
+          "title": "Penyampaian Laporan Keuangan Interim Yang Tidak Diaudit",
+          "section": "Ringkasan",
+          "kind": "filing",
+          "score": 0.3303,
+          "matched": true
+        }
+      ],
+      "latencyMs": 1431,
+      "failures": []
+    },
+    {
+      "id": "doc-margin-bbca",
+      "category": "performance",
+      "passed": false,
+      "recallAtK": 0,
+      "mrr": 0,
+      "ndcgAtK": 0,
+      "evidenceCoverage": 1,
+      "retrieved": [
+        {
+          "title": "Laporan Hasil Public Expose - Tahunan",
+          "section": "BBCA",
+          "kind": "announcement",
+          "score": 0.235,
+          "matched": false
+        },
+        {
+          "title": "Penjelasan atas Pemberitaan Media Massa",
+          "section": "BBCA",
+          "kind": "news",
+          "score": 0.1775,
+          "matched": false
+        },
+        {
+          "title": "Penyampaian Press Release terkait Informasi Ringkasan Kinerja Keuangan Kuartal III Tahun 2026 (unaudited) PT Bank Central Asia Tbk (\"Perseroan\")",
+          "section": "BBCA",
+          "kind": "news",
+          "score": 0.1774,
+          "matched": false
+        },
+        {
+          "title": "Jadwal Dividen Tunai Interim",
+          "section": "BBCA",
+          "kind": "announcement",
+          "score": 0.1751,
+          "matched": false
+        },
+        {
+          "title": "Jadwal Dividen Tunai Interim",
+          "section": "Perseroan melaporkan hal-hal berikut ",
+          "kind": "announcement",
+          "score": 0.1737,
+          "matched": false
+        }
+      ],
+      "latencyMs": 717,
+      "failures": [
+        "recall@5 0.0% < 100.0%"
+      ]
+    },
+    {
+      "id": "doc-governance-bbca",
+      "category": "governance",
+      "passed": true,
+      "recallAtK": 1,
+      "mrr": 1,
+      "ndcgAtK": 1,
+      "evidenceCoverage": 1,
+      "retrieved": [
+        {
+          "title": "Penyampaian Laporan Tahunan & Keberlanjutan dan ESG",
+          "section": "Ringkasan",
+          "kind": "filing",
+          "score": 0.5584,
+          "matched": true
+        },
+        {
+          "title": "Penyampaian Laporan Tahunan & Keberlanjutan dan ESG (KOREKSI)",
+          "section": "Ringkasan",
+          "kind": "filing",
+          "score": 0.5572,
+          "matched": true
+        },
+        {
+          "title": "Penyampaian Press Release terkait Informasi Ringkasan Kinerja Keuangan Kuartal III Tahun 2026 (unaudited) PT Bank Central Asia Tbk (\"Perseroan\")",
+          "section": "BBCA",
+          "kind": "news",
+          "score": 0.2459,
+          "matched": false
+        },
+        {
+          "title": "Penyampaian Laporan Keuangan Interim Yang Tidak Diaudit",
+          "section": "Informasi mengenai anak perusahaan Perseroan sebagai berikut ",
+          "kind": "filing",
+          "score": 0.2456,
+          "matched": false
+        },
+        {
+          "title": "Penyampaian Laporan Keuangan Interim Yang Tidak Diaudit",
+          "section": "Informasi mengenai anak perusahaan Perseroan sebagai berikut ",
+          "kind": "filing",
+          "score": 0.2335,
+          "matched": false
+        }
+      ],
+      "latencyMs": 1035,
+      "failures": []
+    },
+    {
+      "id": "doc-equity-bbca",
+      "category": "equity",
+      "passed": true,
+      "recallAtK": 1,
+      "mrr": 1,
+      "ndcgAtK": 1,
+      "evidenceCoverage": 1,
+      "retrieved": [
+        {
+          "title": "Penyampaian Laporan Keuangan Interim Yang Tidak Diaudit",
+          "section": "Laporan perubahan ekuitas [baris komponen] Statement of changes in equity [line items]",
+          "kind": "filing",
+          "score": 0.5195,
+          "matched": true
+        },
+        {
+          "title": "Penyampaian Laporan Keuangan Interim Yang Tidak Diaudit",
+          "section": "Laporan perubahan ekuitas Statement of changes in equity",
+          "kind": "filing",
+          "score": 0.5164,
+          "matched": true
+        },
+        {
+          "title": "Penyampaian Laporan Keuangan Interim Yang Tidak Diaudit",
+          "section": "Laporan perubahan ekuitas [baris komponen] Statement of changes in equity [line items]",
+          "kind": "filing",
+          "score": 0.5073,
+          "matched": true
+        },
+        {
+          "title": "Penyampaian Laporan Keuangan Interim Yang Tidak Diaudit",
+          "section": "Laporan perubahan ekuitas Statement of changes in equity",
+          "kind": "filing",
+          "score": 0.5042,
+          "matched": true
+        }
+      ],
+      "latencyMs": 3100,
+      "failures": []
+    },
+    {
+      "id": "doc-cashflow-bbca",
+      "category": "cash_flow",
+      "passed": true,
+      "recallAtK": 1,
+      "mrr": 1,
+      "ndcgAtK": 1,
+      "evidenceCoverage": 1,
+      "retrieved": [
+        {
+          "title": "Penyampaian Laporan Keuangan Interim Yang Tidak Diaudit",
+          "section": "Laporan arus kas Statement of cash flows",
+          "kind": "filing",
+          "score": 0.5915,
+          "matched": true
+        },
+        {
+          "title": "Penyampaian Laporan Keuangan Interim Yang Tidak Diaudit",
+          "section": "Ringkasan",
+          "kind": "filing",
+          "score": 0.5828,
+          "matched": true
+        },
+        {
+          "title": "Penyampaian Laporan Keuangan Interim Yang Tidak Diaudit",
+          "section": "Laporan arus kas Statement of cash flows",
+          "kind": "filing",
+          "score": 0.5786,
+          "matched": true
+        },
+        {
+          "title": "Penyampaian Laporan Keuangan Interim Yang Tidak Diaudit",
+          "section": "Ringkasan",
+          "kind": "filing",
+          "score": 0.5712,
+          "matched": false
+        }
+      ],
+      "latencyMs": 1055,
+      "failures": []
+    },
+    {
+      "id": "doc-segment-bbca",
+      "category": "segment",
+      "passed": true,
+      "recallAtK": 1,
+      "mrr": 1,
+      "ndcgAtK": 1,
+      "evidenceCoverage": 1,
+      "retrieved": [
+        {
+          "title": "Penyampaian Laporan Keuangan Interim Yang Tidak Diaudit",
+          "section": "Ringkasan",
+          "kind": "filing",
+          "score": 0.371,
+          "matched": true
+        },
+        {
+          "title": "Penyampaian Laporan Keuangan Interim Yang Tidak Diaudit",
+          "section": "Ringkasan",
+          "kind": "filing",
+          "score": 0.3584,
+          "matched": true
+        },
+        {
+          "title": "Penyampaian Laporan Keuangan Interim Yang Tidak Diaudit",
+          "section": "Ringkasan",
+          "kind": "filing",
+          "score": 0.346,
+          "matched": true
+        },
+        {
+          "title": "Penyampaian Laporan Keuangan Tahunan",
+          "section": "Ringkasan",
+          "kind": "filing",
+          "score": 0.3341,
+          "matched": false
+        }
+      ],
+      "latencyMs": 721,
+      "failures": []
+    },
+    {
+      "id": "doc-dividend-bbca",
+      "category": "corporate_action",
+      "passed": true,
+      "recallAtK": 1,
+      "mrr": 1,
+      "ndcgAtK": 1,
+      "evidenceCoverage": 1,
+      "retrieved": [
+        {
+          "title": "Jadwal Dividen Tunai Interim",
+          "section": "2. ENG_Pengumuman Dividen Interim Q4 2026.pdf",
+          "kind": "announcement",
+          "score": 0.5977,
+          "matched": true
+        },
+        {
+          "title": "Jadwal Dividen Tunai Interim",
+          "section": "Jadwal pembagian dividen",
+          "kind": "announcement",
+          "score": 0.597,
+          "matched": true
+        },
+        {
+          "title": "Jadwal Dividen Tunai Interim",
+          "section": "Dividend distribution schedule ",
+          "kind": "announcement",
+          "score": 0.5912,
+          "matched": true
+        },
+        {
+          "title": "Jadwal Dividen Tunai Interim",
+          "section": "2. INA_Pengumuman Dividen Interim Q3 2026.pdf",
+          "kind": "announcement",
+          "score": 0.5858,
+          "matched": true
+        },
+        {
+          "title": "Jadwal Dividen Tunai Interim",
+          "section": "Data Keuangan per 30 Juni 2026 yang mendasari pembagian Dividen adalah sebagai berikut",
+          "kind": "announcement",
+          "score": 0.5838,
+          "matched": true
+        }
+      ],
+      "latencyMs": 720,
+      "failures": []
+    },
+    {
+      "id": "doc-strategy-tlkm",
+      "category": "strategy",
+      "passed": true,
+      "recallAtK": 1,
+      "mrr": 1,
+      "ndcgAtK": 1,
+      "evidenceCoverage": 1,
+      "retrieved": [
+        {
+          "title": "Penyampaian Laporan Tahunan & Keberlanjutan dan ESG",
+          "section": "Ringkasan",
+          "kind": "filing",
+          "score": 0.3225,
+          "matched": true
+        },
+        {
+          "title": "Penyampaian Laporan Keuangan Interim yang Ditelaah secara Terbatas",
+          "section": "(PINS)",
+          "kind": "filing",
+          "score": 0.2033,
+          "matched": false
+        },
+        {
+          "title": "Penyampaian Laporan Keuangan Interim yang Ditelaah secara Terbatas",
+          "section": "Ringkasan",
+          "kind": "filing",
+          "score": 0.2017,
+          "matched": false
+        },
+        {
+          "title": "Penjelasan atas Permintaan Penjelasan Bursa (Publish)",
+          "section": "Ringkasan",
+          "kind": "announcement",
+          "score": 0.1968,
+          "matched": false
+        },
+        {
+          "title": "Informasi atau Fakta Material lainnya",
+          "section": "Ringkasan",
+          "kind": "announcement",
+          "score": 0.1961,
+          "matched": false
+        }
+      ],
+      "latencyMs": 545,
+      "failures": []
+    },
+    {
+      "id": "doc-news-bumi",
+      "category": "news",
+      "passed": true,
+      "recallAtK": 1,
+      "mrr": 1,
+      "ndcgAtK": 1,
+      "evidenceCoverage": 1,
+      "retrieved": [
+        {
+          "title": "Penjelasan atas Pemberitaan Media Massa",
+          "section": "BUMI",
+          "kind": "news",
+          "score": 0.4223,
+          "matched": true
+        },
+        {
+          "title": "Penjelasan atas Pemberitaan Media Massa",
+          "section": "BUMI",
+          "kind": "news",
+          "score": 0.4123,
+          "matched": true
+        },
+        {
+          "title": "Penjelasan atas Pemberitaan Media Massa",
+          "section": "1. Klarifikasi atas kebenaran berita tersebut.",
+          "kind": "news",
+          "score": 0.2665,
+          "matched": true
+        },
+        {
+          "title": "Penjelasan atas Pemberitaan Media Massa",
+          "section": "Ringkasan",
+          "kind": "news",
+          "score": 0.2651,
+          "matched": true
+        },
+        {
+          "title": "Penjelasan atas Pemberitaan Media Massa",
+          "section": "We submit the explanation as follows ",
+          "kind": "news",
+          "score": 0.2644,
+          "matched": true
+        }
+      ],
+      "latencyMs": 735,
+      "failures": []
+    },
+    {
+      "id": "doc-risk-news-bumi",
+      "category": "news",
+      "passed": true,
+      "recallAtK": 1,
+      "mrr": 1,
+      "ndcgAtK": 1,
+      "evidenceCoverage": 1,
+      "retrieved": [
+        {
+          "title": "Penjelasan atas Pemberitaan Media Massa",
+          "section": "We submit the explanation as follows ",
+          "kind": "news",
+          "score": 0.2038,
+          "matched": true
+        },
+        {
+          "title": "Penjelasan atas Pemberitaan Media Massa",
+          "section": "Ringkasan",
+          "kind": "news",
+          "score": 0.2024,
+          "matched": true
+        },
+        {
+          "title": "Penjelasan atas Pemberitaan Media Massa",
+          "section": "BUMI",
+          "kind": "news",
+          "score": 0.2013,
+          "matched": true
+        },
+        {
+          "title": "Penjelasan atas Pemberitaan Media Massa",
+          "section": "Kami sampaikan penjelasan sebagai berikut",
+          "kind": "news",
+          "score": 0.1999,
+          "matched": true
+        },
+        {
+          "title": "Penjelasan atas Pemberitaan Media Massa",
+          "section": "BUMI",
+          "kind": "news",
+          "score": 0.1995,
+          "matched": true
+        }
+      ],
+      "latencyMs": 1224,
+      "failures": []
+    },
+    {
+      "id": "doc-filing-goto",
+      "category": "filing",
+      "passed": true,
+      "recallAtK": 1,
+      "mrr": 0.3333333333333333,
+      "ndcgAtK": 0.5,
+      "evidenceCoverage": 1,
+      "retrieved": [
+        {
+          "title": "Penyampaian Laporan Tahunan & Keberlanjutan dan ESG",
+          "section": "Penjelasan",
+          "kind": "filing",
+          "score": 0.3361,
+          "matched": false
+        },
+        {
+          "title": "Penyampaian Laporan Tahunan & Keberlanjutan dan ESG",
+          "section": "Ringkasan",
+          "kind": "filing",
+          "score": 0.3339,
+          "matched": false
+        },
+        {
+          "title": "Penyampaian Laporan Keuangan Interim Yang Tidak Diaudit",
+          "section": "Ringkasan",
+          "kind": "filing",
+          "score": 0.2386,
+          "matched": true
+        },
+        {
+          "title": "Penyampaian Laporan Keuangan Interim Yang Tidak Diaudit",
+          "section": "Informasi mengenai anak perusahaan Perseroan sebagai berikut ",
+          "kind": "filing",
+          "score": 0.2367,
+          "matched": true
+        },
+        {
+          "title": "Penyampaian Laporan Keuangan",
+          "section": "Ringkasan",
+          "kind": "filing",
+          "score": 0.2334,
+          "matched": true
+        }
+      ],
+      "latencyMs": 1068,
+      "failures": []
+    },
+    {
+      "id": "doc-performance-adro",
+      "category": "performance",
+      "passed": true,
+      "recallAtK": 1,
+      "mrr": 0.5,
+      "ndcgAtK": 0.6309297535714575,
+      "evidenceCoverage": 1,
+      "retrieved": [
+        {
+          "title": "Penyampaian Laporan Keberlanjutan dan ESG",
+          "section": "ADRO",
+          "kind": "announcement",
+          "score": 0.452,
+          "matched": false
+        },
+        {
+          "title": "Penyampaian Laporan Keuangan Interim Yang Tidak Diaudit",
+          "section": "Ringkasan",
+          "kind": "filing",
+          "score": 0.4428,
+          "matched": true
+        },
+        {
+          "title": "Penyampaian Laporan Keuangan Interim Yang Tidak Diaudit",
+          "section": "Ringkasan",
+          "kind": "filing",
+          "score": 0.3866,
+          "matched": true
+        },
+        {
+          "title": "Penyampaian Laporan Keuangan Interim Yang Ditelaah Secara Terbatas",
+          "section": "Ringkasan",
+          "kind": "filing",
+          "score": 0.3767,
+          "matched": true
+        },
+        {
+          "title": "Penyampaian Laporan Keuangan Interim (KOREKSI)",
+          "section": "Ringkasan",
+          "kind": "filing",
+          "score": 0.3729,
+          "matched": true
+        }
+      ],
+      "latencyMs": 659,
+      "failures": []
+    }
+  ],
+  "summary": {
+    "total": 12,
+    "passed": 11,
+    "passRate": 0.9166666666666666,
+    "averages": {
+      "recallAtK": 0.9166666666666666,
+      "mrr": 0.8194444444444445,
+      "ndcgAtK": 0.8442441461309548,
+      "evidenceCoverage": 1
+    },
+    "totalLatencyMs": 13010
+  },
+  "byCategory": [
+    {
+      "category": "cash_flow",
+      "total": 1,
+      "passed": 1,
+      "passRate": 1,
+      "averages": {
+        "recallAtK": 1,
+        "mrr": 1,
+        "ndcgAtK": 1,
+        "evidenceCoverage": 1
+      }
+    },
+    {
+      "category": "corporate_action",
+      "total": 1,
+      "passed": 1,
+      "passRate": 1,
+      "averages": {
+        "recallAtK": 1,
+        "mrr": 1,
+        "ndcgAtK": 1,
+        "evidenceCoverage": 1
+      }
+    },
+    {
+      "category": "equity",
+      "total": 1,
+      "passed": 1,
+      "passRate": 1,
+      "averages": {
+        "recallAtK": 1,
+        "mrr": 1,
+        "ndcgAtK": 1,
+        "evidenceCoverage": 1
+      }
+    },
+    {
+      "category": "filing",
+      "total": 1,
+      "passed": 1,
+      "passRate": 1,
+      "averages": {
+        "recallAtK": 1,
+        "mrr": 0.3333333333333333,
+        "ndcgAtK": 0.5,
+        "evidenceCoverage": 1
+      }
+    },
+    {
+      "category": "governance",
+      "total": 1,
+      "passed": 1,
+      "passRate": 1,
+      "averages": {
+        "recallAtK": 1,
+        "mrr": 1,
+        "ndcgAtK": 1,
+        "evidenceCoverage": 1
+      }
+    },
+    {
+      "category": "news",
+      "total": 2,
+      "passed": 2,
+      "passRate": 1,
+      "averages": {
+        "recallAtK": 1,
+        "mrr": 1,
+        "ndcgAtK": 1,
+        "evidenceCoverage": 1
+      }
+    },
+    {
+      "category": "performance",
+      "total": 2,
+      "passed": 1,
+      "passRate": 0.5,
+      "averages": {
+        "recallAtK": 0.5,
+        "mrr": 0.25,
+        "ndcgAtK": 0.31546487678572877,
+        "evidenceCoverage": 1
+      }
+    },
+    {
+      "category": "risk",
+      "total": 1,
+      "passed": 1,
+      "passRate": 1,
+      "averages": {
+        "recallAtK": 1,
+        "mrr": 1,
+        "ndcgAtK": 1,
+        "evidenceCoverage": 1
+      }
+    },
+    {
+      "category": "segment",
+      "total": 1,
+      "passed": 1,
+      "passRate": 1,
+      "averages": {
+        "recallAtK": 1,
+        "mrr": 1,
+        "ndcgAtK": 1,
+        "evidenceCoverage": 1
+      }
+    },
+    {
+      "category": "strategy",
+      "total": 1,
+      "passed": 1,
+      "passRate": 1,
+      "averages": {
+        "recallAtK": 1,
+        "mrr": 1,
+        "ndcgAtK": 1,
+        "evidenceCoverage": 1
+      }
+    }
+  ],
+  "metadata": {
+    "mode": "live",
+    "gitSha": "f4fad4e",
+    "indexVersion": "rag-mxbytecf-cctkk",
+    "collection": "telaah_document_chunks",
+    "chunks": 5871
+  }
+}

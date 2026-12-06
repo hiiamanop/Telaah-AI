@@ -33,29 +33,52 @@ function normalizeText(text: string): string {
  */
 export function isHeadingLine(line: string): boolean {
   const trimmed = line.trim();
-  if (!trimmed || trimmed.length > 80) return false;
+  if (!trimmed || trimmed.length > 90) return false;
   if (/^#{1,6}\s+\S/.test(trimmed)) return true;
-  if (/^(BAB|BAGIAN|SECTION|PASAL|LAMPIRAN|CATATAN)\b/i.test(trimmed)) {
-    return true;
-  }
+
+  const words = trimmed.split(/\s+/);
+  if (words.length > 14) return false;
+
   if (
-    /^\d+(\.\d+)*\.?\s+[A-Z0-9]/.test(trimmed) &&
-    trimmed.split(/\s+/).length <= 12
+    /^(BAB|BAGIAN|SECTION|PASAL|LAMPIRAN)\s+(?:[IVXLC]+|\d+)\b/i.test(
+      trimmed
+    )
   ) {
     return true;
   }
-  if (trimmed.endsWith(":") && trimmed.split(/\s+/).length <= 10) {
+  if (
+    /^CATATAN\s+(?:ATAS|KEUANGAN|[IVXLC]|\d)/i.test(trimmed) &&
+    words.length <= 10
+  ) {
     return true;
   }
-  const letters = trimmed.replace(/[^A-Za-z]/g, "");
-  const words = trimmed.split(/\s+/);
   if (
-    letters.length >= 3 &&
-    letters === letters.toUpperCase() &&
+    /^laporan\s+(?:posisi keuangan|laba rugi|arus kas|perubahan ekuitas)\b/i.test(
+      trimmed
+    ) &&
     words.length <= 12
   ) {
     return true;
   }
+
+  // Financial statements use bare dates and numeric cells ("30 September
+  // 2026", "0 0 Increase..."). Only short punctuated section numbers are
+  // headings; longer dotted groups are amounts such as 2.754.719.
+  if (/^\d{1,2}(?:\.\d{1,2}){1,3}\.?\s+[A-Za-z]/.test(trimmed)) {
+    return true;
+  }
+  if (/^\d{1,2}\.\s+[A-Za-z]/.test(trimmed)) return true;
+  if (/^\d/.test(trimmed)) return false;
+
+  const letters = trimmed.replace(/[^A-Za-z]/g, "");
+  const uppercase = letters.length >= 3 && letters === letters.toUpperCase();
+  const hasLongWord = words.some(
+    (word) => word.replace(/[^A-Za-z]/g, "").length >= 4
+  );
+  if (uppercase && hasLongWord) return true;
+
+  if (trimmed.endsWith(":") && /[A-Za-z]/.test(trimmed)) return true;
+
   return false;
 }
 

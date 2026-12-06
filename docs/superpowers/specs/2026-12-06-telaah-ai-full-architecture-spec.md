@@ -339,7 +339,7 @@ Historical valuation should be stored as daily snapshots (price + fundamentals),
 - routing, lexical fallback, CLI;
 - cited theory answer service;
 - pure-theory `/api/qa` and no-symbol `/api/analyze`;
-- live theory index not yet populated;
+- live theory index populated: 41 chunks, 4096 dimensions, four domains;
 - theory eval and mixed answers deferred.
 
 ---
@@ -527,7 +527,7 @@ retrieval coverage, context coverage, numeric grounding, unit/currency/period co
 - clean typecheck and lint;
 - 37-question analysis eval: 30–33/37 across live runs;
 - document retrieval: 6/12;
-- theory index not yet populated;
+- theory index populated with 41 chunks (4096 dimensions);
 - theory eval planned.
 
 Live scores are reported as ranges and failure reasons, not a single cherry-picked score.
@@ -571,8 +571,8 @@ Operational gaps:
 - pod does not auto-start after reboot;
 - eval lock can remain after failure;
 - Stockbit refresh manual;
-- health does not cover session store isolation/theory collection;
-- theory index not populated.
+- health does not cover session store isolation or theory collection;
+- theory index is populated but there is no scheduled refresh yet.
 
 ---
 
@@ -641,7 +641,7 @@ See `docs/superpowers/specs/2026-12-06-theory-qa-slice-design.md` for:
 - session append;
 - tests and acceptance criteria.
 
-It deliberately does not implement mixed theory+facts, theory UI, theory index population, or theory eval.
+It deliberately does not implement mixed theory+facts, theory UI, or theory eval. The live theory index is populated by the follow-up ops slice.
 
 ---
 

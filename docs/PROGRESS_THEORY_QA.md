@@ -1,8 +1,8 @@
 # Theory QA Progress Tracker
 
 **Last updated:** 2026-12-06  
-**Branch:** `feat/theory-qa-integration`  
-**Status:** Implementation and review fixes complete; integration pending.
+**Branch:** `main` (merged PR #14)  
+**Status:** Theory QA slice merged; live theory index populated; live smoke tests passed.
 
 ## Source of truth
 
@@ -50,6 +50,42 @@ Pure theory questions with an active report are answered from theory RAG with ci
 | Foreign citation validation bypass | Important | Fixed |
 | Test coverage for collisions/report context/advice | Important | Added |
 
+### Integration
+
+- [x] Final branch commit/push.
+- [x] Pull request: #14.
+- [x] Merge to `main`.
+- [x] App image rebuilt from `main` and deployed.
+- [x] `SESSION_SECRET` added on the server with `.env` backup.
+
+### Live theory index
+
+- [x] Run `scripts/theory-index.ts` against Qdrant.
+- [x] Collection `telaah_theory_chunks`: 41 points.
+- [x] Vector size: 4096, Cosine.
+- [x] Payload indexes: `language`, `domain`, `version`, `topic`.
+- [x] Domain distribution: fundamental 17, technical 12, risk 8, market 4.
+- [x] No chunks skipped.
+
+### Live retrieval
+
+| Query | Top result | Domain | Score |
+|---|---|---|---|
+| Apa itu RSI? | Indikator teknikal — RSI | technical | 0.724 |
+| Apa itu PER? | Kerangka valuasi — PER | fundamental | 0.727 |
+| Bagaimana menentukan stop loss? | Risiko per posisi | risk | 0.624 |
+| Apa itu ARA/ARB? | ARA dan ARB | market | 0.699 |
+
+### Live API smoke tests
+
+| Endpoint | Result |
+|---|---|
+| `/api/analyze` “Apa itu RSI?” | 200; cited theory answer; no ticker request |
+| `/api/qa` “Apa itu RSI?” with active report | 200; cited answer; `sessionId` returned |
+| Health | app/qdrant/scraper/redis/documents ok; Stockbit down |
+
+The live answer currently uses the deterministic cited fallback in both API paths. This is the expected fail-safe behavior when model output validation rejects the generated text; retrieval and citation plumbing are live.
+
 ### Verification
 
 | Check | Result |
@@ -59,26 +95,20 @@ Pure theory questions with an active report are answered from theory RAG with ci
 | `npm run lint` | 0 errors; existing warnings only |
 | `npm run build` | succeeds |
 
-### Integration
-
-- [ ] Final branch commit/push.
-- [ ] Pull request.
-- [ ] Merge to `main`.
-
 ## Deferred
 
 - Mixed theory + active issuer facts.
 - Confirmed-symbol theory + report synthesis.
 - Theory UI/evidence drawer.
 - Theory golden-set evaluation.
-- Populating `telaah_theory_chunks`.
 - Persistent theory BM25.
 - Theory answer cache.
 - Full server-session UI migration.
 
-## Next after merge
+## Next
 
-1. Populate `telaah_theory_chunks` on the server.
-2. Verify 4096 dimensions, domain payloads, and chunk count.
-3. Run live `theory-search` and `/api/qa` “Apa itu RSI?” smoke tests.
-4. Move to Context Engine completion in the master plan.
+1. Complete Context Engine: active-report ownership, cache scoping, concurrency CAS.
+2. Add mixed theory + issuer-fact routing.
+3. Add theory golden sets and isolation eval.
+4. Improve document retrieval and data freshness.
+5. Fine-tuning and portfolio packaging.

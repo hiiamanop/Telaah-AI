@@ -124,7 +124,7 @@ BM25 snapshots · market file cache · optional durable session DB
 | Embeddings | OpenCode Go `qwen3-embedding-8b`, 4096 dimensions |
 | Document collection | Qdrant `telaah_document_chunks`, 2,529 points |
 | BM25 | `data/rag_index/bm25.json`, 2,529 chunks |
-| Theory collection | Partial: `telaah_theory_chunks`, corpus/chunking/store/retrieval/answer/CLI, and pure-theory QA implemented; index not yet populated and mixed/UI/eval pending |
+| Theory collection | Partial: `telaah_theory_chunks`, corpus/chunking/store/retrieval/answer/CLI, and pure-theory QA implemented; 41 chunks populated; mixed/UI/eval pending |
 | Harmonic knowledge | Specialized technical RAG collection; empty after migration and requires re-ingest |
 | Session store | Partial: server store, signed owner cookie, and QA history isolation implemented; active-report ownership and analysis-cache scoping pending |
 | Fine-tuning | Planned; base model is used today |
@@ -916,7 +916,7 @@ Known limitations:
 - `valuation.historical_valuation` is missing for some issuers.
 - BUMI document cash flow is in USD and 9M, while the structured period is Q2; the model must not convert or relabel it.
 - Some technical answers derive percentages not present in context.
-- Document retrieval is 6/12. Theory retrieval, no-symbol theory answers, and pure-theory QA are implemented, but the theory Qdrant index is not populated yet and mixed theory+fact QA/UI integration is pending.
+- Document retrieval is 6/12. Theory retrieval, no-symbol theory answers, pure-theory QA, and a 41-chunk theory index are implemented; mixed theory+fact QA/UI integration is pending.
 - QA history isolation is server-side; active-report ownership, exact/semantic cache scoping, and multi-user isolation are still pending.
 - Client conversation IDs still come from `localStorage`; the server treats them as selectors within a signed owner cookie.
 - Technical fact evaluation exists in the analysis golden set; technical theory evaluation is still planned.
@@ -1113,10 +1113,10 @@ These remain intentionally separate:
 
 1. Write ADRs for context isolation, theory knowledge, and fine-tuning.
 2. Complete active-report ownership, session cache scoping, and concurrency CAS.
-3. Populate `telaah_theory_chunks` and run live theory smoke tests.
-4. Add mixed theory + issuer-fact routing.
-5. Add fundamental/technical theory evaluation and context-isolation evaluation.
-6. Add deterministic unit/currency/period and technical-level verification.
+3. Add mixed theory + issuer-fact routing.
+4. Add fundamental/technical theory evaluation and context-isolation evaluation.
+5. Add deterministic unit/currency/period and technical-level verification.
+6. Add scheduled theory index refresh.
 7. Improve document retrieval for BBCA/TLKM/BUMI.
 8. Refresh Stockbit and rerun flow/full baselines.
 9. Decide the historical valuation snapshot strategy.

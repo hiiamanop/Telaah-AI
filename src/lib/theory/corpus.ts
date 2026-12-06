@@ -1,6 +1,6 @@
 import type { TheoryDocument } from "./types";
 
-const VERSION = "theory-v1";
+export const THEORY_VERSION = "theory-v1";
 const IDX_URL = "https://www.idx.co.id/";
 const OJK_URL = "https://www.ojk.go.id/";
 const CFA_URL = "https://www.cfainstitute.org/";
@@ -19,7 +19,7 @@ export const THEORY_DOCUMENTS: TheoryDocument[] = [
     title: "Membaca tiga laporan keuangan utama",
     source: "Telaah research note; OJK; IDX",
     sourceUrl: IDX_URL,
-    version: VERSION,
+    version: THEORY_VERSION,
     language: "id",
     text: `## Laporan laba rugi
 Laporan laba rugi menunjukkan pendapatan, beban pokok, laba kotor, biaya operasional, dan laba bersih pada suatu periode. Yang penting bukan hanya besar laba, tetapi sumber pertumbuhannya: volume, harga jual, bauran produk, atau laba sekali jalan. Bandingkan pertumbuhan pendapatan dengan pertumbuhan piutang dan persediaan; pendapatan yang tumbuh jauh lebih cepat dari arus kas operasi perlu penjelasan.
@@ -40,7 +40,7 @@ Laba berkualitas tinggi didukung kas, berulang, dan tidak bergantung pada penyes
     title: "Rasio keuangan dan batas interpretasinya",
     source: "Telaah research note; CFA Institute",
     sourceUrl: CFA_URL,
-    version: VERSION,
+    version: THEORY_VERSION,
     language: "id",
     text: `## Margin
 Margin kotor mengukur laba setelah beban pokok terhadap pendapatan. Margin operasional menunjukkan efisiensi biaya usaha sebelum bunga dan pajak. Margin bersih dipengaruhi struktur modal dan item non-operasional. Margin harus dibandingkan antar-periode dan dengan model bisnis yang sebanding; margin bank tidak dapat disamakan dengan margin manufaktur.
@@ -61,7 +61,7 @@ Rasio adalah alat pembanding, bukan vonis. Perbedaan kebijakan akuntansi, musima
     title: "Kerangka valuasi: PER, PBV, EV/EBITDA, dan DCF",
     source: "Telaah research note; Aswath Damodaran",
     sourceUrl: DAMODARAN_URL,
-    version: VERSION,
+    version: THEORY_VERSION,
     language: "id",
     text: `## PER
 Price-to-earnings membandingkan harga dengan laba per saham. PER rendah dapat berarti murah, tetapi juga dapat mencerminkan laba yang tidak berkelanjutan, risiko tinggi, atau ekspektasi pertumbuhan rendah. PER tidak cocok untuk perusahaan yang merugi atau labanya sangat musiman. Bandingkan PER dengan pertumbuhan laba dan peer yang benar-benar sebanding.
@@ -85,7 +85,7 @@ Jangan memakai multiple tanpa konteks: perusahaan siklikal, perusahaan tahap awa
     title: "Kerangka analisis bank",
     source: "Telaah research note; OJK",
     sourceUrl: OJK_URL,
-    version: VERSION,
+    version: THEORY_VERSION,
     language: "id",
     text: `## Pendapatan bunga dan NIM
 Bank menghasilkan pendapatan dari selisih bunga kredit dan biaya dana. Net interest margin mengukur selisih itu relatif terhadap aset produktif. NIM tinggi bisa berasal dari kredit konsumsi yang lebih mahal, tetapi juga bisa menandakan risiko kredit yang lebih tinggi. Perhatikan bauran kredit dan biaya dana, bukan hanya NIM.
@@ -106,7 +106,7 @@ PBV lebih relevan untuk bank karena aset dan ekuitasnya relatif terukur, tetapi 
     title: "Tren, struktur harga, support, dan resistance",
     source: "Telaah research note; CMT Association; John J. Murphy",
     sourceUrl: CMT_URL,
-    version: VERSION,
+    version: THEORY_VERSION,
     language: "id",
     text: `## Definisi tren
 Tren naik ditandai oleh rangkaian higher high dan higher low; tren turun oleh lower high dan lower low. Tren datar membentuk rentang. Definisi ini lebih berguna daripada garis tren yang dipaksakan. Struktur harga harus dibaca pada timeframe yang konsisten; tren pada timeframe harian dapat berbeda dari tren mingguan.
@@ -127,7 +127,7 @@ Analisis teknikal menggambarkan perilaku harga dan probabilitas, bukan kepastian
     title: "Indikator teknikal dan sifat lagging",
     source: "Telaah research note; CMT Association; John J. Murphy",
     sourceUrl: CMT_URL,
-    version: VERSION,
+    version: THEORY_VERSION,
     language: "id",
     text: `## Moving average
 Simple moving average merata-ratakan harga penutupan selama periode tertentu; exponential moving average memberi bobot lebih besar pada data terbaru. MA digunakan untuk mengukur arah dan dinamika tren, bukan untuk memprediksi harga secara pasti. Persilangan MA adalah sinyal lagging dan dapat menghasilkan whipsaw di pasar sideways.
@@ -148,7 +148,7 @@ Semua indikator yang dibangun dari harga historis bersifat lagging. Indikator ti
     title: "Volume, likuiditas, dan risiko false breakout",
     source: "Telaah research note; CMT Association",
     sourceUrl: CMT_URL,
-    version: VERSION,
+    version: THEORY_VERSION,
     language: "id",
     text: `## Volume sebagai konfirmasi
 Volume menunjukkan besarnya transaksi, bukan arah. Kenaikan harga dengan volume yang meningkat lebih meyakinkan daripada kenaikan tipis dengan volume rendah. Volume tinggi pada penurunan dapat menandakan distribusi atau panic selling. Bandingkan volume dengan rata-rata volume periode sebelumnya, bukan dengan angka absolut tanpa konteks.
@@ -169,7 +169,7 @@ False breakout terjadi ketika harga menembus level penting lalu kembali ke dalam
     title: "Ukuran posisi, invalidasi, dan drawdown",
     source: "Telaah research note; CMT Association",
     sourceUrl: CMT_URL,
-    version: VERSION,
+    version: THEORY_VERSION,
     language: "id",
     text: `## Risiko per posisi
 Position sizing adalah proses menentukan ukuran posisi dari risiko yang diterima, bukan dari keyakinan pada arah harga. Risiko per posisi adalah selisih harga masuk dan level stop loss atau invalidasi dikalikan jumlah unit. Batas risiko biasanya ditetapkan sebagai persentase kecil dari modal. Jika jarak stop loss melebar karena volatilitas, ukuran posisi harus mengecil.
@@ -190,7 +190,7 @@ Drawdown adalah penurunan modal dari puncak sebelumnya. Rangkaian kerugian dapat
     title: "Backtesting yang tidak menipu diri sendiri",
     source: "Telaah research note; CFA Institute",
     sourceUrl: CFA_URL,
-    version: VERSION,
+    version: THEORY_VERSION,
     language: "id",
     text: `## Look-ahead bias
 Look-ahead bias terjadi ketika simulasi memakai informasi yang belum tersedia pada saat keputusan dibuat. Contohnya memakai harga penutupan hari yang sama untuk entry yang seharusnya dilakukan sebelum close, atau memakai laporan keuangan sebelum tanggal publikasinya. Pastikan timestamp data, tanggal publikasi, dan urutan keputusan konsisten.
@@ -211,7 +211,7 @@ Overfitting terjadi ketika aturan terlalu disesuaikan dengan data historis. Uji 
     title: "Mikrostruktur pasar IDX: ARA/ARB, tick, lot, dan likuiditas",
     source: "Telaah research note; IDX",
     sourceUrl: IDX_URL,
-    version: VERSION,
+    version: THEORY_VERSION,
     language: "id",
     text: `## ARA dan ARB
 Auto Rejection Atas dan Auto Rejection Bawah membatasi pergerakan harga dalam satu sesi berdasarkan aturan bursa. Batas ini dapat berubah menurut kebijakan dan kondisi pasar. Harga yang menyentuh ARA atau ARB tidak selalu berarti permintaan atau penawaran berlanjut pada sesi berikutnya. Pahami aturan yang berlaku sebelum menafsirkan pergerakan ekstrem.

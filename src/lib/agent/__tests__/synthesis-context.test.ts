@@ -18,6 +18,7 @@ import type { FlowLensAnalysis } from "@/lib/quant/flow";
 import type { TechnicalAnalysisResult } from "@/lib/quant/indicators";
 import type { TradingPlanResult, TimeHorizonKey } from "@/lib/quant/tradingPlan";
 import type { RetrievedDocument } from "@/lib/rag/types";
+import type { TheorySearchHit } from "@/lib/theory/types";
 
 function makePeriod(index: number): FinancialHealthAnalysis["periods"][number] {
   return {
@@ -529,6 +530,38 @@ describe("synthesis context", () => {
     expect(context.ownership.major_shareholders).toEqual([]);
     expect(context.fundamentalUpdate).toBeNull();
     expect(hasPath(context, "financials.latest.revenue")).toBe(false);
+  });
+
+  it("keeps theory sources in their own context plane", () => {
+    const theoryHit: TheorySearchHit = {
+      score: 1,
+      chunk: {
+        id: "theory-rsi",
+        evidenceId: "theory_rsi",
+        documentId: "technical-rsi",
+        domain: "technical",
+        topic: "rsi",
+        title: "RSI",
+        section: "Interpretasi",
+        text: "RSI mengukur momentum dan harus dibaca bersama tren.",
+        source: "Telaah research note",
+        version: "theory-v1",
+        language: "id",
+        contentHash: "hash",
+        ordinal: 0,
+      },
+    };
+    const context = buildSynthesisContext(
+      makeEvidence(),
+      [],
+      null,
+      [],
+      [theoryHit]
+    );
+    expect(context.theory).toHaveLength(1);
+    expect(context.theory[0].evidenceId).toBe("theory_rsi");
+    expect(context.theory[0].domain).toBe("technical");
+    expect(context.documents).toEqual([]);
   });
 
   it("builds a grounded user prompt with provider warnings", () => {

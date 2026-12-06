@@ -21,6 +21,11 @@ import {
   storeSessionReport,
 } from "@/lib/session/report";
 import { answerTheoryQuestion } from "@/lib/theory/answer";
+import { answerMixedQuestion } from "@/lib/theory/mixed";
+import {
+  retrieveTheoryKnowledge,
+  routeMixedTheoryQuery,
+} from "@/lib/theory/retrieval";
 import {
   SessionConflictError,
   appendSessionMessages,
@@ -186,6 +191,37 @@ export async function POST(req: NextRequest) {
     }
 
     if (images.length === 0) {
+      const mixedRoute = routeMixedTheoryQuery(question, { reportActive: true });
+      if (mixedRoute.useTheory) {
+        const theoryHits = await retrieveTheoryKnowledge(question, {
+          limit: 3,
+          domains: mixedRoute.domains,
+        });
+        const mixed = await answerMixedQuestion({
+          question,
+          report,
+          theoryHits,
+        });
+        const now = new Date().toISOString();
+        await appendSessionMessages(ownerId, sessionId, [
+          { role: "user", text: question, at: now },
+          { role: "assistant", text: mixed.answer, at: now },
+        ]);
+        const response = NextResponse.json({
+          success: true,
+          answer: mixed.answer,
+          citations: mixed.citations,
+          theoryCitations: mixed.theoryCitations,
+          factCitations: mixed.factCitations,
+          usedFallback: mixed.usedFallback,
+          sessionId,
+          sessionReset,
+          displayEpoch: session.displayEpoch ?? 0,
+        });
+        setOwnerCookie(response, ownerId);
+        return response;
+      }
+
       const theoryAnswer = await answerTheoryQuestion(question);
       if (theoryAnswer) {
         const now = new Date().toISOString();

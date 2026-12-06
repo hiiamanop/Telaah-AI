@@ -194,6 +194,51 @@ export function routeTheoryQuery(question: string): {
   return { useTheory: true, domains, reason: "theory_conceptual" };
 }
 
+const MIXED_CUE_PATTERN =
+  /\b(apa itu|apa arti|apa artinya|apakah|maksud|implikasi|secara teori|menurut teori|definisi|pengertian|membaca|menafsirkan|murah|mahal|overbought|oversold|valid|sehat|berisiko)\b/i;
+const REPORT_SUBJECT_PATTERN =
+  /\b(valuasi|margin|kinerja|laba|pendapatan|harga|saham|emiten|perusahaan|hutang|arus kas|dividen|risiko)\b/i;
+
+export interface MixedTheoryRoute {
+  useTheory: boolean;
+  domains: TheoryDomain[];
+  reason: string;
+}
+
+/**
+ * Mixed questions keep issuer facts and theory in separate planes. The cue
+ * must be explicit (interpretation/valuation/validity), so ordinary issuer
+ * fact or narrative questions stay on the structured/report path.
+ */
+export function routeMixedTheoryQuery(
+  question: string,
+  options: { reportActive?: boolean } = {}
+): MixedTheoryRoute {
+  const text = normalize(question);
+  const domains = inferTheoryDomains(question);
+  const domainSignal = DOMAIN_PATTERNS.some(({ pattern }) => pattern.test(text));
+  const reportSubject =
+    options.reportActive === true && REPORT_SUBJECT_PATTERN.test(text);
+  const issuerContext =
+    hasIssuerReference(question) ||
+    REPORT_CONTEXT_PATTERN.test(text) ||
+    REPORT_RELATIVE_PATTERN.test(text) ||
+    REPORT_DIRECTION_PATTERN.test(text) ||
+    reportSubject;
+  const cue = MIXED_CUE_PATTERN.test(text);
+
+  if (!issuerContext) {
+    return { useTheory: false, domains, reason: "no_issuer_context" };
+  }
+  if (!domainSignal) {
+    return { useTheory: false, domains, reason: "no_theory_domain" };
+  }
+  if (!cue) {
+    return { useTheory: false, domains, reason: "no_mixed_cue" };
+  }
+  return { useTheory: true, domains, reason: "mixed" };
+}
+
 const KEY_CONCEPTS = [
   "per",
   "pbv",
@@ -306,6 +351,7 @@ export function searchTheoryLexically(
 export interface RetrieveTheoryOptions {
   limit?: number;
   domain?: TheoryDomain;
+  domains?: TheoryDomain[];
   store?: TheoryStore;
   embed?: EmbeddingFn;
 }
@@ -315,9 +361,12 @@ export async function retrieveTheoryKnowledge(
   options: RetrieveTheoryOptions = {}
 ): Promise<TheorySearchHit[]> {
   const limit = Math.max(1, Math.min(options.limit ?? 3, 10));
-  const domains = options.domain
-    ? [options.domain]
-    : inferTheoryDomains(question);
+  const domains =
+    options.domains && options.domains.length > 0
+      ? options.domains
+      : options.domain
+        ? [options.domain]
+        : inferTheoryDomains(question);
   const chunks = chunkTheoryCorpus(THEORY_DOCUMENTS);
   const lexicalFallback = () =>
     searchTheoryLexically(question, chunks, limit, domains);

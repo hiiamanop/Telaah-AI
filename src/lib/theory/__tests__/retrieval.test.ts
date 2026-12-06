@@ -4,6 +4,7 @@ import { THEORY_DOCUMENTS } from "../corpus";
 import {
   inferTheoryDomains,
   retrieveTheoryKnowledge,
+  routeMixedTheoryQuery,
   routeTheoryQuery,
   searchTheoryLexically,
 } from "../retrieval";
@@ -103,6 +104,49 @@ describe("theory routing", () => {
       "fundamental",
       "technical",
     ]);
+  });
+});
+
+describe("mixed theory routing", () => {
+  it("routes interpretation questions with issuer facts", () => {
+    expect(routeMixedTheoryQuery("RSI BBCA 72, apa artinya?")).toMatchObject({
+      useTheory: true,
+      domains: ["technical"],
+      reason: "mixed",
+    });
+    expect(
+      routeMixedTheoryQuery("Apakah PER BBCA 10x murah?")
+    ).toMatchObject({
+      useTheory: true,
+      domains: ["fundamental"],
+    });
+    expect(
+      routeMixedTheoryQuery("Apakah breakout TLKM valid?")
+    ).toMatchObject({
+      useTheory: true,
+      domains: ["technical"],
+    });
+  });
+
+  it("keeps pure facts, pure theory, and issuer narrative separate", () => {
+    expect(routeMixedTheoryQuery("Berapa RSI BBCA?").useTheory).toBe(false);
+    expect(routeMixedTheoryQuery("Harga BBCA sekarang?").useTheory).toBe(false);
+    expect(routeMixedTheoryQuery("Apa itu RSI?").useTheory).toBe(false);
+    expect(
+      routeMixedTheoryQuery("Apa itu RSI?", { reportActive: true }).useTheory
+    ).toBe(false);
+    expect(routeMixedTheoryQuery("Kenapa margin BBCA turun?").useTheory).toBe(
+      false
+    );
+  });
+
+  it("requires an explicit interpretation cue", () => {
+    expect(
+      routeMixedTheoryQuery("Jelaskan bisnis Bank Mandiri").useTheory
+    ).toBe(false);
+    expect(
+      routeMixedTheoryQuery("Apa arti NPL BBCA 2%?").useTheory
+    ).toBe(true);
   });
 });
 

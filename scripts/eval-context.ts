@@ -80,7 +80,11 @@ function gitSha(): string {
     }).trim();
     const dirty = execSync("git status --porcelain --untracked-files=no", {
       encoding: "utf8",
-    }).trim();
+    })
+      .split("\n")
+      .filter((line) => line.trim() && !line.includes(" data/"))
+      .join("\n")
+      .trim();
     return dirty ? `${sha}-dirty` : sha;
   } catch {
     return "unknown";

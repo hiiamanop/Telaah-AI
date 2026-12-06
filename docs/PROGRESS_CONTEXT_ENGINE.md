@@ -93,6 +93,19 @@
 - [x] QA smoke: report + `/api/qa` stores `activeReportId` and appends user/assistant messages.
 - Note: the deploy script recreates Redis without persistence, so session/cache entries were reset; Qdrant data was preserved.
 
+## Live UI acceptance (Playwright)
+
+Run against `https://telaah.hiiamanop.my.id` on the feature branch:
+
+- [x] "Obrolan Baru" calls `POST /api/sessions/current`; URL receives a server-issued `chat_<uuid>`.
+- [x] Sending "Apa itu PER?" renders a cited theory answer.
+- [x] Clearing `localStorage` and reloading restores the chat list and transcript from `GET /api/sessions`.
+- [x] A second chat is listed newest-first; switching chats restores the correct transcript and URL.
+- [x] Single delete removes the chat locally and from `GET /api/sessions`.
+- [x] Clear-all removes every server session and removes the stale `?session=` URL.
+- [x] Browser console shows only the pre-existing `favicon.ico` 404.
+- Evidence screenshots: `telaah-ui-history.png`, `telaah-ui-cleared.png`.
+
 ## Review fixes
 
 - [x] Normalize symbols (`.JK`, case) before session/client comparison.

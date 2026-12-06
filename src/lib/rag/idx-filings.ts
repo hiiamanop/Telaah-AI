@@ -36,6 +36,8 @@ const SKIP_ANNOUNCEMENT_PATTERNS = [
   /penerbitan sks pengganti/i,
   /bukti iklan/i,
   /pemberitahuan rencana (penyampaian laporan keuangan|rapat umum)/i,
+  /^rencana penyampaian laporan keuangan/i,
+  /keterlambatan penyampaian laporan/i,
   /pemanggilan rapat umum/i,
   /rencana penyelenggaraan public expose/i,
   /laporan kesiapan dana pelunasan obligasi/i,

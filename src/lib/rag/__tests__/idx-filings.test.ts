@@ -98,6 +98,11 @@ describe("IDX filing adapter", () => {
       false
     );
     expect(isIndexableAnnouncement("Saham Hilang")).toBe(false);
+    expect(
+      isIndexableAnnouncement(
+        "Rencana Penyampaian Laporan Keuangan Kuartal III 2026"
+      )
+    ).toBe(false);
   });
 
   it("keeps narrative and financial documents", () => {

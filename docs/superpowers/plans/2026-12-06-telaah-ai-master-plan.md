@@ -315,7 +315,7 @@ Completed:
 - bounded rich-display persistence with owner-scoped GET/PUT and UI hydration (PR #24);
 - theory golden set + fixture/live evaluation; 27/27 live, 1/21 fallback (PR #26);
 - context isolation eval: 13/13 offline + 5/5 live;
-- 514 tests / 96 files, tsc clean, lint clean, build passing.
+- 515 tests / 96 files, tsc clean, lint clean, build passing.
 
 Remaining:
 - fresh review/PR for context isolation eval;

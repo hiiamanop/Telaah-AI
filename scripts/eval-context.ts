@@ -79,6 +79,7 @@ function gitSha(): string {
       encoding: "utf8",
     }).trim();
     const ignored = ["data/", "docs/portfolio/evals/", ".env.bak"];
+    const sourceDirs = ["src/", "scripts/", "docs/", "deploy/"];
     const dirty = execSync("git status --porcelain --untracked-files=normal", {
       encoding: "utf8",
     })
@@ -87,7 +88,14 @@ function gitSha(): string {
       .filter((line) => line.length > 0)
       .filter((line) => {
         const file = line.slice(2).trim();
-        return !ignored.some((prefix) => file.startsWith(prefix));
+        if (ignored.some((prefix) => file.startsWith(prefix))) return false;
+        if (
+          line.startsWith("??") &&
+          !sourceDirs.some((prefix) => file.startsWith(prefix))
+        ) {
+          return false;
+        }
+        return true;
       })
       .join("\n")
       .trim();

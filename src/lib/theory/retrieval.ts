@@ -12,7 +12,13 @@ import type {
 
 const CONCEPTUAL_PATTERN =
   /\b(apa itu|apa artinya|arti|apakah|pengertian|definisi|jelaskan|cara|bagaimana|kenapa|mengapa|aturan|framework)\b/i;
-const ISSUER_FACT_PATTERN = /\b(berapa|harga|sekarang|hari ini)\b/i;
+const ISSUER_FACT_PATTERN = /\b(berapa|sekarang|hari ini)\b/i;
+const REPORT_CONTEXT_PATTERN =
+  /\b(perseroan|emiten|laporan ini|saham ini|kuartal|terakhir|peer|yoy|q[1-4])\b/i;
+const REPORT_RELATIVE_PATTERN =
+  /\b(kenapa|mengapa)\b.{0,50}\b(margin|valuasi|pendapatan|laba|kinerja|prospek|risiko)\b/i;
+const REPORT_DIRECTION_PATTERN =
+  /\b(margin|valuasi|pendapatan|laba|kinerja|prospek|risiko)\b.{0,30}\b(turun|naik|meningkat|menurun|melemah|membaik|terakhir|kuartal|peer|yoy)\b/i;
 const THEORY_ACRONYMS = new Set([
   "ATR",
   "ARA",
@@ -37,6 +43,41 @@ const THEORY_ACRONYMS = new Set([
   "VWAP",
 ]);
 
+// Four-letter Indonesian words that collide with IDX tickers. Lowercase
+// occurrences should not be treated as issuer references.
+const COMMON_WORDS = new Set([
+  "alam",
+  "artha",
+  "auto",
+  "bank",
+  "bayu",
+  "buka",
+  "bumi",
+  "data",
+  "duta",
+  "emas",
+  "energi",
+  "food",
+  "global",
+  "graha",
+  "indo",
+  "inti",
+  "jaya",
+  "karya",
+  "kota",
+  "laba",
+  "mega",
+  "media",
+  "mitra",
+  "multi",
+  "sari",
+  "satu",
+  "sumber",
+  "surya",
+  "tech",
+  "wira",
+]);
+
 const IDX_COMPANIES = companiesData as Array<{ symbol: string; name: string }>;
 const IDX_SYMBOLS = new Set(
   IDX_COMPANIES.map((company) => company.symbol.toUpperCase())
@@ -53,11 +94,12 @@ const IDX_NAMES = IDX_COMPANIES.map((company) =>
 export function hasIssuerReference(text: string): boolean {
   const tokens = text.match(/\b[A-Za-z]{4}\b/g) ?? [];
   if (
-    tokens.some(
-      (token) =>
-        IDX_SYMBOLS.has(token.toUpperCase()) &&
-        !THEORY_ACRONYMS.has(token.toUpperCase())
-    )
+    tokens.some((token) => {
+      const upper = token.toUpperCase();
+      if (!IDX_SYMBOLS.has(upper) || THEORY_ACRONYMS.has(upper)) return false;
+      if (token === upper) return true;
+      return !COMMON_WORDS.has(token.toLowerCase());
+    })
   ) {
     return true;
   }
@@ -72,7 +114,7 @@ const DOMAIN_PATTERNS: Array<{
   {
     domain: "fundamental",
     pattern:
-      /\b(per|pbv|valuasi|dcf|ev|ebitda|laporan keuangan|nilai buku|book value|laba|margin|roe|roa|der|rasio|arus kas|dividen|bank|nim|npl|car|casa)\b/i,
+      /\b(per|pbv|valuasi|dcf|ev|ebitda|laporan keuangan|nilai buku|book value|harga wajar|nilai intrinsik|laba|margin|roe|roa|der|rasio|arus kas|dividen|bank|nim|npl|car|casa)\b/i,
   },
   {
     domain: "technical",
@@ -87,7 +129,7 @@ const DOMAIN_PATTERNS: Array<{
   {
     domain: "market",
     pattern:
-      /\b(ara|arb|tick|lot|jam perdagangan|likuiditas|bursa|idx|ihsg|rups|ksei|mikrostruktur|microstructure)\b/i,
+      /\b(ara|arb|tick|lot|jam perdagangan|likuiditas|bursa|idx|ihsg|rups|ksei|data pasar|pasar modal|mikrostruktur|microstructure)\b/i,
   },
 ];
 
@@ -113,11 +155,15 @@ export function routeTheoryQuery(question: string): {
   const conceptual = CONCEPTUAL_PATTERN.test(text);
   const domainSignal = DOMAIN_PATTERNS.some(({ pattern }) => pattern.test(text));
   const factRequest = ISSUER_FACT_PATTERN.test(text);
+  const reportContext =
+    REPORT_CONTEXT_PATTERN.test(text) ||
+    REPORT_RELATIVE_PATTERN.test(text) ||
+    REPORT_DIRECTION_PATTERN.test(text);
 
   if (!conceptual) {
     return { useTheory: false, domains, reason: "not_conceptual" };
   }
-  if (hasIssuerReference(question)) {
+  if (hasIssuerReference(question) || reportContext) {
     return { useTheory: false, domains, reason: "issuer_fact" };
   }
   if (factRequest) {

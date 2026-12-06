@@ -1,0 +1,176 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { NextRequest } from "next/server";
+import {
+  SESSION_COOKIE_NAME,
+  signOwnerCookie,
+  verifyOwnerCookie,
+} from "@/lib/session/cookie";
+import { deleteSession, getSession } from "@/lib/session/store";
+
+const mocks = vi.hoisted(() => ({
+  theory: vi.fn(async (question: string) => {
+    if (question.includes("RSI")) {
+      return {
+        answer: "RSI mengukur momentum. [theory_test]",
+        citations: ["theory_test"],
+        hits: [],
+        usedFallback: false,
+      };
+    }
+    if (question.includes("rasio perbankan")) {
+      return {
+        answer: "Rasio perbankan mengukur profitabilitas dan risiko. [theory_bank]",
+        citations: ["theory_bank"],
+        hits: [],
+        usedFallback: false,
+      };
+    }
+    return null;
+  }),
+  model: vi.fn(async () => "Jawaban berbasis report"),
+}));
+const memoryCache = vi.hoisted(() => new Map<string, unknown>());
+
+vi.mock("@/lib/storage/json-cache", () => ({
+  cacheGet: async (key: string) => memoryCache.get(key) ?? null,
+  cacheSet: async (key: string, value: unknown) => {
+    memoryCache.set(key, value);
+  },
+  cacheDel: async (key: string) => {
+    memoryCache.delete(key);
+  },
+}));
+
+vi.mock("@/lib/theory/answer", () => ({
+  answerTheoryQuestion: mocks.theory,
+}));
+
+vi.mock("@/lib/agent/openrouter", () => ({
+  callOpenRouter: mocks.model,
+}));
+
+import { POST } from "../qa/route";
+
+const OWNER = "33333333-3333-4333-8333-333333333333";
+const SESSION = "chat_theory";
+const SECRET = "test-secret";
+
+process.env.SESSION_SECRET = SECRET;
+process.env.OPENROUTER_API_KEY = "test-key";
+
+function report(symbol = "BBCA") {
+  return {
+    symbol,
+    companyName: `${symbol} Tbk`,
+    overview: {
+      sector: "Keuangan",
+      sub_sector: "Bank",
+      market_cap: 1_000_000_000_000,
+      affiliates: [],
+    },
+    technical: { lastPrice: 1000, trendAssessment: "Bullish" },
+    financials: {
+      yoyGrowth: { netIncomePct: 10 },
+      latest: { netMarginPct: 20 },
+    },
+    flowLens: { foreignFlow: { recentTrend: "Netral" } },
+    valuation: {
+      current_pe: 10,
+      current_pb: 2,
+      last_close_price: 1000,
+    },
+    peerLens: { peers: [] },
+  } as any;
+}
+
+function request(
+  question: string,
+  owner?: string,
+  sessionId = SESSION
+): NextRequest {
+  return new NextRequest("http://localhost/api/qa", {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      ...(owner
+        ? {
+            cookie: `${SESSION_COOKIE_NAME}=${signOwnerCookie(owner, SECRET)}`,
+          }
+        : {}),
+    },
+    body: JSON.stringify({
+      question,
+      report: report(),
+      sessionId,
+    }),
+  });
+}
+
+function ownerFromResponse(response: Response): string {
+  const header = response.headers.get("set-cookie") || "";
+  const match = header.match(new RegExp(`${SESSION_COOKIE_NAME}=([^;]+)`));
+  expect(match?.[1]).toBeTruthy();
+  const owner = verifyOwnerCookie(match?.[1], SECRET);
+  expect(owner).toBeTruthy();
+  return owner as string;
+}
+
+beforeEach(async () => {
+  mocks.theory.mockClear();
+  mocks.model.mockClear();
+  await deleteSession(OWNER, SESSION);
+});
+
+describe("/api/qa theory integration", () => {
+  it("returns a cited theory answer without calling the report model", async () => {
+    const response = await POST(request("Apa itu RSI?"));
+    const body = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(body.answer).toContain("RSI");
+    expect(body.citations).toContain("theory_test");
+    expect(mocks.theory).toHaveBeenCalledWith("Apa itu RSI?");
+    expect(mocks.model).not.toHaveBeenCalled();
+  });
+
+  it("routes bank concepts through theory before the bank shortlist", async () => {
+    const response = await POST(request("Apa itu rasio perbankan?"));
+    const body = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(body.answer).toContain("Rasio perbankan");
+    expect(body.answer).not.toContain("shortlist");
+    expect(mocks.model).not.toHaveBeenCalled();
+  });
+
+  it("refuses trading advice before theory or the report model", async () => {
+    const response = await POST(
+      request("Apa itu RSI dan sebaiknya saya beli?")
+    );
+    const body = await response.json();
+    expect(response.status).toBe(200);
+    expect(body.answer).toContain("tidak dapat memberikan rekomendasi");
+    expect(mocks.theory).not.toHaveBeenCalled();
+    expect(mocks.model).not.toHaveBeenCalled();
+  });
+
+  it("keeps issuer-specific questions on the report path", async () => {
+    const response = await POST(request("Harga BBCA sekarang?"));
+    const body = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(body.answer).toBe("Jawaban berbasis report");
+    expect(mocks.theory).toHaveBeenCalledWith("Harga BBCA sekarang?");
+    expect(mocks.model).toHaveBeenCalled();
+  });
+
+  it("appends the theory exchange to the server session", async () => {
+    const response = await POST(request("Apa itu RSI?"));
+    const owner = ownerFromResponse(response);
+    const session = await getSession(owner, SESSION);
+    expect(session?.messages.map((message) => message.text)).toEqual([
+      "Apa itu RSI?",
+      "RSI mengukur momentum. [theory_test]",
+    ]);
+  });
+});

@@ -1,0 +1,280 @@
+# Telaah-AI Master Delivery Plan
+
+> **For agentic workers:** Read the full spec and the active slice plan before touching code. Slice plans carry the TDD steps; this master plan carries scope, order, status, and gates.
+
+**Goal:** Deliver the full Telaah-AI architecture described in the binding full spec, one testable slice at a time.
+
+**Architecture:** Local-first IDX research terminal with three knowledge planes, a server-owned Context Engine, a cited theory/document RAG layer, deterministic verifier, separate evaluations, and a later fine-tuning loop.
+
+**Tech Stack:** Next.js 14, TypeScript, Ollama `qwen3:8b`, OpenCode Go embeddings, Qdrant, Redis, BM25/lexical fallback, Vitest, Podman.
+
+**Spec:** `docs/superpowers/specs/2026-12-06-telaah-ai-full-architecture-spec.md`
+
+**Runtime reference:** `docs/ARCHITECTURE.md`
+
+## Scope Check
+
+This spec covers multiple independent subsystems. It must be delivered through slice plans, one per subsystem, each producing working, testable software. This master plan decides order and gates; slice plans decide exact interfaces, tests, and commits.
+
+Active and completed slice plans:
+
+- Context Engine foundation: `docs/superpowers/plans/2026-12-06-context-engine-foundation.md`
+- Theory knowledge foundation: `docs/superpowers/plans/2026-12-06-theory-knowledge-mvp.md`
+- Theory answer integration: `docs/superpowers/plans/2026-12-06-theory-answer-integration.md`
+- Theory QA integration: `docs/superpowers/plans/2026-12-06-theory-qa-integration.md`
+- Theory QA slice spec: `docs/superpowers/specs/2026-12-06-theory-qa-slice-design.md`
+
+## Global Constraints
+
+- No new dependency without explicit approval.
+- TypeScript strict; use `@/*` alias.
+- API routes thin; domain logic in `src/lib`.
+- Numbers stay structured; theory/document text is retrieved.
+- Theory answers cite `theory_...`; document answers cite `doc_...`.
+- No current prices, issuer facts, flow, or trading levels inside theory collections.
+- Session memory never enters global collections or cross-session caches.
+- No secrets in code, logs, prompts, or tests.
+- Every behavior change has a runnable test.
+- Do not claim completion without fresh verification output.
+- Every merged slice receives a fresh whole-branch review, except when the human partner explicitly waives it.
+
+## Status Legend
+
+- **Done** — merged to `main`, tests green.
+- **Partial** — implemented on a branch or in runtime but not fully integrated/evaluated.
+- **Planned** — designed, not implemented.
+- **Blocked** — depends on a provider/session/ops item.
+
+## Current Status Matrix
+
+| Area | Status | Evidence / gap |
+|---|---|---|
+| Local Ollama inference | Done | `qwen3:8b`, 16k context, deployed |
+| OpenCode Go embeddings 4096 | Done | Qdrant document/theory dimensions 4096 |
+| Document RAG collection | Done | 2,529 document chunks; live retrieval 6/12 |
+| Context Engine session store | Done | owner/session store, signed cookie, session API |
+| QA history isolation | Done | `/api/qa` server session history |
+| Active-report ownership | Planned | QA still accepts report from client |
+| Analysis cache scoping | Planned | exact/semantic report cache not session-scoped |
+| Session CAS/concurrency | Planned | last-write-wins risk on overlapping writes |
+| Theory corpus/chunking/store | Done | 10 docs, 41 chunks, Qdrant store |
+| Theory routing/lexical fallback | Done | domain filters, 3-chunk budget, 2/domain cap |
+| Theory answer service | Done | citations, validation, deterministic fallback |
+| Theory `/api/analyze` no-symbol path | Done | pure conceptual questions |
+| Theory `/api/qa` pure path | Partial | implemented on branch; review/merge pending |
+| Mixed theory + issuer facts | Planned | deferred |
+| Theory Qdrant population | Planned | ops task |
+| Theory golden-set evaluation | Planned | no theory eval yet |
+| Harmonic knowledge collection | Blocked | empty after migration; re-ingest pending |
+| Document retrieval quality | Partial | 6/12; coverage/chunking/rerank gaps |
+| Historical valuation snapshots | Planned | provider field missing for some issuers |
+| Stockbit flow | Blocked | refresh token expired |
+| Unit/period verifier | Partial | prompt rules + tests; deterministic verifier not complete |
+| Fine-tuning | Planned | no dataset/training |
+| Multi-user auth/tenant isolation | Planned | single-owner |
+| Ollama/pod durability | Planned | not systemd/auto-start |
+
+---
+
+## Phase 0 — Architecture and process reset
+
+**Status:** Done for the current architecture, maintained going forward.
+
+- [x] Full architecture spec.
+- [x] Runtime architecture reference.
+- [x] Master plan.
+- [x] Slice specs/plans for completed work.
+- [ ] ADRs for Context Engine, theory, local model (as needed).
+- [ ] Keep status matrix current after each merged slice.
+
+**Gate:** No slice starts without a spec section and a plan path.
+
+---
+
+## Phase 1 — Context Engine completion
+
+**Status:** Partial.
+
+### 1.1 Active-report ownership
+- [ ] Store the active report/report ID server-side after `/api/analyze`.
+- [ ] `/api/qa` loads the active report from the session, not the client body.
+- [ ] Add owner/session isolation tests for report access.
+- [ ] Keep backward compatibility during UI migration.
+
+### 1.2 Analysis cache scoping
+- [ ] Add `sessionId`/`contextHash` where report output depends on session claims.
+- [ ] Exclude session-specific reports from global semantic cache.
+- [ ] Add cache-isolation tests.
+
+### 1.3 Concurrency
+- [ ] Add CAS/version checks for session writes.
+- [ ] Retry or fail closed on conflicting symbol resets.
+- [ ] Add overlapping main/copilot request tests.
+
+### 1.4 UI migration
+- [ ] Adopt server-issued session IDs.
+- [ ] Remove localStorage as source of truth for chat history.
+- [ ] Reset copilot context on symbol switches.
+
+**Gate:** No cross-session or cross-owner leakage in tests; no lost-update regression.
+
+---
+
+## Phase 2 — Theory knowledge completion
+
+**Status:** Partial.
+
+### 2.1 Pure theory QA
+- [x] Theory answer service with citations/fallback.
+- [x] No-symbol `/api/analyze` theory path.
+- [x] Pure-theory `/api/qa` branch (branch pending merge).
+- [x] Issuer registry gating and acronym handling.
+- [ ] Fresh review and merge.
+
+### 2.2 Live theory index
+- [ ] Run theory ingestion against Qdrant.
+- [ ] Verify collection count, dimensions, domain payloads.
+- [ ] Run live theory search/QA smoke tests.
+- [ ] Document index version and re-ingest runbook.
+
+### 2.3 Mixed theory + issuer facts
+- [ ] Route `mixed` questions.
+- [ ] Combine structured facts with domain-filtered theory.
+- [ ] Preserve separate citations and unit/period checks.
+- [ ] Add mixed evaluation.
+
+### 2.4 Theory evaluation
+- [ ] Fundamental golden set.
+- [ ] Technical golden set.
+- [ ] Citation/grounding/abstention metrics.
+- [ ] Live baseline and failure analysis.
+
+### 2.5 Harmonic knowledge
+- [ ] Re-ingest `telaah_harmonic_knowledge`.
+- [ ] Verify pattern/rule retrieval.
+- [ ] Keep detection/levels in quant modules.
+
+**Gate:** Theory index live; pure/mixed tests; no issuer/price leakage.
+
+---
+
+## Phase 3 — Data and retrieval quality
+
+**Status:** Partial.
+
+### 3.1 Document retrieval
+- [ ] BBCA margin/governance/segment coverage.
+- [ ] TLKM strategy/prospect documents.
+- [ ] BUMI news documents.
+- [ ] Chunking/metadata evaluation.
+- [ ] Rerank evaluation (heuristic vs LTR vs small cross-encoder).
+
+### 3.2 Data freshness and normalization
+- [ ] Historical valuation snapshot store.
+- [ ] Unit/currency/period normalization tests.
+- [ ] BUMI-style document conversion guard.
+- [ ] Stockbit refresh/fallback.
+- [ ] Provider-lag handling.
+
+### 3.3 Verifier
+- [ ] Deterministic unit/period/currency verifier.
+- [ ] Technical-level verifier.
+- [ ] Repair/fallback policy tests.
+
+**Gate:** Document retrieval baseline improves or gaps are explicitly accepted; no unit/period conversions in outputs.
+
+---
+
+## Phase 4 — Fine-tuning
+
+**Status:** Planned.
+
+- [ ] Build dataset from verified eval failures/corrections.
+- [ ] Anonymize and remove raw session data.
+- [ ] Train QLoRA adapter (rented GPU or smaller model).
+- [ ] Evaluate base vs tuned on grounding, citations, refusal, latency.
+- [ ] Deploy adapter locally with rollback.
+- [ ] Model card and dataset card.
+
+**Gate:** Tuned model does not regress grounding/citation; deployment is reversible.
+
+---
+
+## Phase 5 — Portfolio packaging
+
+**Status:** Planned.
+
+- [ ] Architecture diagram and ADR set.
+- [ ] Reproducible local stack/runbook.
+- [ ] Eval table and ablations.
+- [ ] Failure analysis.
+- [ ] Demo script.
+- [ ] Model/data cards.
+- [ ] Honest tradeoff write-up.
+
+**Gate:** A reviewer can reproduce the stack, run tests, and understand both wins and limits.
+
+---
+
+## Phase 6 — Operations hardening
+
+**Status:** Planned.
+
+- [ ] Ollama `systemd --user` unit.
+- [ ] Pod auto-start/restart policy.
+- [ ] Eval lock cleanup/robustness.
+- [ ] Health for session store, theory/document indexes, model availability.
+- [ ] Backup/restore verification.
+- [ ] Scheduled ingestion/index refresh.
+
+**Gate:** Reboot recovery and health checks pass.
+
+---
+
+## Agent Operating Rules
+
+1. **Read the full spec and active slice plan before coding.**
+2. **TDD:** write the failing test, run it, implement, run it, commit.
+3. **One slice at a time:** do not expand into a deferred subsystem.
+4. **Update the status matrix** when a slice merges.
+5. **Fresh whole-branch review** before merge, unless explicitly waived.
+6. **No completion claim** without fresh test/tsc/lint/build output.
+7. **No local-storage/session shortcuts** that contradict the Context Engine contract.
+8. **No theory answer** may include issuer facts, prices, or trading levels.
+9. **No cross-session cache** reuse.
+10. **If the spec and plan conflict**, stop, rule explicitly, update the spec/plan, then continue.
+
+---
+
+## Definition of Done for a Slice
+
+- Spec section exists and is linked from the slice plan.
+- Task plan has exact files/interfaces/tests.
+- Tests written red→green.
+- Focused tests pass.
+- Full suite, typecheck, lint, and build pass.
+- Fresh review completed; Critical/Important fixed or explicitly ruled.
+- Docs/status updated.
+- Branch merged with a PR or local merge.
+- No new secrets or data leakage.
+
+---
+
+## Current Execution
+
+Active branch: `feat/theory-qa-integration`
+
+Completed on branch:
+- pure theory `/api/qa` branch;
+- issuer gating;
+- session append;
+- tests and docs;
+- full architecture spec and slice spec.
+
+Remaining before merge:
+- fresh whole-branch review;
+- fix Critical/Important findings;
+- run final verification;
+- merge/PR.
+
+Next after merge: populate theory Qdrant index and run live theory QA smoke tests.

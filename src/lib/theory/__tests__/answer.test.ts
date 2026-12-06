@@ -52,7 +52,7 @@ describe("theory answer service", () => {
     expect(result?.answer).toContain("RSI");
     expect(result?.citations).toContain(technical.evidenceId);
     expect(result?.answer).toContain(technical.evidenceId);
-    expect(result?.usedFallback).toBe(true);
+    expect(result?.usedFallback).toBe(false);
   });
 
   it("does not send issuer prices or tickers to the model", async () => {
@@ -84,18 +84,23 @@ describe("theory answer service", () => {
   });
 
   it("rejects foreign citations, issuer names, and prices from the model", async () => {
-    const generate = vi.fn(
-      async () => "BBCA Rp 9.000 [theory_foreign]"
-    );
-    const result = await answerTheoryQuestion("Apa itu RSI?", {
-      store: storeFor(technical),
-      embed,
-      generate,
-    });
-    expect(result?.usedFallback).toBe(true);
-    expect(result?.answer).not.toContain("theory_foreign");
-    expect(result?.answer).not.toContain("BBCA");
-    expect(result?.answer).not.toContain("Rp");
+    for (const unsafe of [
+      "BBCA Rp 9.000 [theory_foreign]",
+      "OK [theory_foreign-x]",
+      "OK [doc_secret]",
+    ]) {
+      const generate = vi.fn(async () => unsafe);
+      const result = await answerTheoryQuestion("Apa itu RSI?", {
+        store: storeFor(technical),
+        embed,
+        generate,
+      });
+      expect(result?.usedFallback).toBe(true);
+      expect(result?.answer).not.toContain("theory_foreign");
+      expect(result?.answer).not.toContain("doc_secret");
+      expect(result?.answer).not.toContain("BBCA");
+      expect(result?.answer).not.toContain("Rp");
+    }
   });
 
   it("returns a safe message for an empty theory result", async () => {

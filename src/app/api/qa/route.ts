@@ -2,8 +2,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { callOpenRouter } from "@/lib/agent/openrouter";
 import { extractVisionDataWithClaude } from "@/lib/agent/vision";
 import {
+  ADVICE_REFUSAL,
   INJECTION_REFUSAL,
   detectSectorRequest,
+  looksLikeAdviceRequest,
   looksLikePromptInjection,
   sanitizeUserPrompt,
 } from "@/lib/agent/conversation";
@@ -12,6 +14,7 @@ import { RATE_LIMIT_RULES, guardRateLimit } from "@/lib/security/rate-limit";
 import { CompanyIntelligenceReport } from "@/lib/agent/types";
 import { extractValuationMultiples } from "@/lib/sectors/types";
 import { getOwnerId, setOwnerCookie } from "@/lib/session/cookie";
+import { answerTheoryQuestion } from "@/lib/theory/answer";
 import {
   appendSessionMessages,
   createSession,
@@ -65,12 +68,8 @@ export async function POST(req: NextRequest) {
     if (looksLikePromptInjection(question)) {
       return NextResponse.json({ success: true, answer: INJECTION_REFUSAL });
     }
-
-    if (detectSectorRequest(question)) {
-      return NextResponse.json({
-        success: true,
-        answer: await buildBankShortlistMessage(),
-      });
+    if (looksLikeAdviceRequest(question)) {
+      return NextResponse.json({ success: true, answer: ADVICE_REFUSAL });
     }
 
     const ownerId = getOwnerId(req) ?? newOwnerId();
@@ -109,6 +108,36 @@ export async function POST(req: NextRequest) {
         safeHistory
       );
       if (seeded) session = seeded;
+    }
+
+    if (images.length === 0) {
+      const theoryAnswer = await answerTheoryQuestion(question);
+      if (theoryAnswer) {
+        const now = new Date().toISOString();
+        await appendSessionMessages(ownerId, sessionId, [
+          {
+            role: "user",
+            text: question || "Pertanyaan teori",
+            at: now,
+          },
+          { role: "assistant", text: theoryAnswer.answer, at: now },
+        ]);
+        const response = NextResponse.json({
+          success: true,
+          answer: theoryAnswer.answer,
+          citations: theoryAnswer.citations,
+          sessionId,
+        });
+        setOwnerCookie(response, ownerId);
+        return response;
+      }
+    }
+
+    if (detectSectorRequest(question)) {
+      return NextResponse.json({
+        success: true,
+        answer: await buildBankShortlistMessage(),
+      });
     }
 
     let visionContext = "";

@@ -1,6 +1,6 @@
 # Telaah-AI Architecture
 
-Status: revised 2026-12-06. This document describes the target runtime architecture and marks which parts are already implemented. The local-first migration is deployed. The Context Engine foundation and the theory knowledge data/retrieval/answer path are partially implemented; confirmed-symbol QA mixing, theory evaluation, and the fine-tuning loop remain planned extensions.
+Status: revised 2026-12-06. This document describes the target runtime architecture and marks which parts are already implemented. The local-first migration is deployed. The Context Engine foundation and the theory knowledge data/retrieval/answer path are partially implemented; mixed theory+fact QA, theory evaluation, and the fine-tuning loop remain planned extensions.
 
 Implementation legend:
 
@@ -13,6 +13,9 @@ Related documents:
 - `docs/portfolio/RAG_PIPELINE.md` — document RAG implementation and slice status.
 - `docs/portfolio/EVAL_RUBRIC.md` — golden sets, metrics, and interpretation.
 - `docs/portfolio/CASE_STUDY_TELAAH_AI.md` — engineering case study.
+- `docs/superpowers/specs/2026-12-06-telaah-ai-full-architecture-spec.md` — binding full architecture design spec.
+- `docs/superpowers/plans/2026-12-06-telaah-ai-master-plan.md` — master delivery plan.
+- `docs/superpowers/specs/2026-12-06-theory-qa-slice-design.md` — Theory QA slice spec.
 - `docs/portfolio/ADR/` — architecture decision records.
 - `docs/CD_SELF_HOSTED.md` — delivery and rollback.
 - `docs/PHASE2_IDX_SCRAPER.md` — IDX scraper and data-source limits.
@@ -121,12 +124,12 @@ BM25 snapshots · market file cache · optional durable session DB
 | Embeddings | OpenCode Go `qwen3-embedding-8b`, 4096 dimensions |
 | Document collection | Qdrant `telaah_document_chunks`, 2,529 points |
 | BM25 | `data/rag_index/bm25.json`, 2,529 chunks |
-| Theory collection | Partial: `telaah_theory_chunks`, corpus/chunking/store/retrieval/answer/CLI implemented; index not yet populated and confirmed-symbol QA/UI/eval pending |
+| Theory collection | Partial: `telaah_theory_chunks`, corpus/chunking/store/retrieval/answer/CLI, and pure-theory QA implemented; index not yet populated and mixed/UI/eval pending |
 | Harmonic knowledge | Specialized technical RAG collection; empty after migration and requires re-ingest |
 | Session store | Partial: server store, signed owner cookie, and QA history isolation implemented; active-report ownership and analysis-cache scoping pending |
 | Fine-tuning | Planned; base model is used today |
 | Deployment | Podman pod: app, Redis, Qdrant, scraper, Cloudflare Tunnel |
-| Tests | 381 passing in 77 files |
+| Tests | 388 passing in 78 files |
 | Live eval | 30/37 latest full run; 33/37 and 32/37 in prior runs |
 
 ---
@@ -444,7 +447,7 @@ Global cache is allowed only for outputs that do not depend on session claims or
 
 ## 7. Theory knowledge: fundamental and technical
 
-This is the extension of the existing static-knowledge plane. The corpus, chunker, Qdrant store, lexical fallback, domain router, CLI, and cited theory answer service are implemented. `/api/analyze` uses it for no-symbol conceptual questions; confirmed-symbol QA mixing, a theory UI, and theory evaluation are follow-ups.
+This is the extension of the existing static-knowledge plane. The corpus, chunker, Qdrant store, lexical fallback, domain router, CLI, and cited theory answer service are implemented. `/api/analyze` uses it for no-symbol conceptual questions and `/api/qa` uses it for pure theory questions with an active report; mixed theory+fact QA, a theory UI, and theory evaluation are follow-ups.
 
 ### 7.1 Purpose
 
@@ -897,7 +900,7 @@ Evaluation is offline and separate from the request path.
 
 The current implementation has:
 
-- 381 passing tests in 77 files;
+- 388 passing tests in 78 files;
 - clean typecheck;
 - zero lint errors;
 - theory corpus/chunking/store/retrieval/CLI foundation;
@@ -913,7 +916,7 @@ Known limitations:
 - `valuation.historical_valuation` is missing for some issuers.
 - BUMI document cash flow is in USD and 9M, while the structured period is Q2; the model must not convert or relabel it.
 - Some technical answers derive percentages not present in context.
-- Document retrieval is 6/12. Theory retrieval and no-symbol theory answers are implemented, but the theory Qdrant index is not populated yet and confirmed-symbol QA/UI integration is pending.
+- Document retrieval is 6/12. Theory retrieval, no-symbol theory answers, and pure-theory QA are implemented, but the theory Qdrant index is not populated yet and mixed theory+fact QA/UI integration is pending.
 - QA history isolation is server-side; active-report ownership, exact/semantic cache scoping, and multi-user isolation are still pending.
 - Client conversation IDs still come from `localStorage`; the server treats them as selectors within a signed owner cookie.
 - Technical fact evaluation exists in the analysis golden set; technical theory evaluation is still planned.
@@ -964,7 +967,7 @@ Planned hardening:
 These remain intentionally separate:
 
 1. **Image analysis path** — legacy inline pipeline; not yet unified with text.
-2. **`/api/qa`** — currently client-report copilot; should become server-session chat.
+2. **`/api/qa`** — client-report copilot with server session history; pure theory questions use theory RAG, while report-specific and mixed questions still use the report prompt. It should become fully server-session chat.
 3. **`/api/compare`** — provider-level comparison; has no document RAG or theory RAG.
 4. **Ingestion coverage** — filings adapter exists; news ingestion is not scheduled.
 5. **Reranker** — heuristic only; no cross-encoder yet.
@@ -1055,7 +1058,7 @@ These remain intentionally separate:
 | Context Engine | `src/lib/context/*` | Partial |
 | Session store | `src/lib/session/*` | Implemented |
 | Session API | `src/app/api/sessions/current/route.ts` | Implemented |
-| QA session history | `src/app/api/qa/route.ts` | Partial |
+| QA session history + theory pass-through | `src/app/api/qa/route.ts` | Partial |
 | Analysis eval | `src/lib/eval/*` | Implemented |
 | Theory eval | `src/lib/eval/theory*` | Planned |
 | Context isolation eval | `src/lib/eval/context*` | Planned |
@@ -1109,11 +1112,11 @@ These remain intentionally separate:
 ## 19. Known next steps
 
 1. Write ADRs for context isolation, theory knowledge, and fine-tuning.
-2. Build the server-side session store and refactor chat APIs.
-3. Curate the first fundamental and technical theory corpora and create the theory collection.
-4. Add domain-aware routing and theory evidence to the context builder.
-5. Add unit/currency/period and technical-level verification.
-6. Add session isolation, fundamental theory, and technical theory evaluation sets.
+2. Complete active-report ownership, session cache scoping, and concurrency CAS.
+3. Populate `telaah_theory_chunks` and run live theory smoke tests.
+4. Add mixed theory + issuer-fact routing.
+5. Add fundamental/technical theory evaluation and context-isolation evaluation.
+6. Add deterministic unit/currency/period and technical-level verification.
 7. Improve document retrieval for BBCA/TLKM/BUMI.
 8. Refresh Stockbit and rerun flow/full baselines.
 9. Decide the historical valuation snapshot strategy.

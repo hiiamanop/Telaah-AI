@@ -131,8 +131,11 @@ Run before any theory retrieval or model call:
 - issuer tickers, case-insensitive, from the IDX symbol registry;
 - normalized company names from the IDX company registry;
 - fact requests such as price/current value questions;
+- report-relative questions (`peer`, `kuartal`, `terakhir`, `yoy`, `q1–q4`, “kenapa margin turun”, “bagaimana margin kuartal terakhir”);
 - generic non-theory questions with no theory domain signal;
-- prompt-injection and advice requests (handled earlier).
+- prompt-injection and advice requests (handled earlier in `/api/qa`).
+
+Ticker collision rule: lowercase four-letter common words that also exist as IDX symbols (`laba`, `data`, `buka`, `mega`, `bank`, and similar) are not issuer references. Uppercase tokens and unambiguous lowercase tickers remain issuer references. Definitional questions such as “Apa itu laba bersih?” and “Apa itu harga wajar?” stay theory.
 
 It may accept:
 
@@ -248,11 +251,12 @@ If no theory chunks are retrieved:
 
 ### 7.4 Citation validation
 
-- Extract all `[theory_...]` tokens from the generated answer.
-- Reject any token not present in the retrieved citation set.
+- Extract all bracket citations from the generated answer.
+- Require every citation token to be present in the retrieved citation set, including hyphenated/foreign `theory_...` tokens and `doc_...` tokens.
 - Append missing retrieved citations with title and source.
 - Reject issuer mentions and price patterns.
 - Fallback on validation failure.
+- `usedFallback` means model failure or unsafe output, not merely “citations were appended.”
 
 ### 7.5 Response contract
 

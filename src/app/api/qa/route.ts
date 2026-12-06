@@ -2,8 +2,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { callOpenRouter } from "@/lib/agent/openrouter";
 import { extractVisionDataWithClaude } from "@/lib/agent/vision";
 import {
+  ADVICE_REFUSAL,
   INJECTION_REFUSAL,
   detectSectorRequest,
+  looksLikeAdviceRequest,
   looksLikePromptInjection,
   sanitizeUserPrompt,
 } from "@/lib/agent/conversation";
@@ -65,6 +67,9 @@ export async function POST(req: NextRequest) {
 
     if (looksLikePromptInjection(question)) {
       return NextResponse.json({ success: true, answer: INJECTION_REFUSAL });
+    }
+    if (looksLikeAdviceRequest(question)) {
+      return NextResponse.json({ success: true, answer: ADVICE_REFUSAL });
     }
 
     const ownerId = getOwnerId(req) ?? newOwnerId();

@@ -44,6 +44,23 @@ describe("theory routing", () => {
     expect(routeTheoryQuery("Apa itu VWAP?").useTheory).toBe(true);
   });
 
+  it("does not treat common Indonesian words as tickers", () => {
+    expect(routeTheoryQuery("Apa itu laba bersih?").useTheory).toBe(true);
+    expect(routeTheoryQuery("Apa itu data pasar?").useTheory).toBe(true);
+    expect(routeTheoryQuery("Apa itu margin laba?").useTheory).toBe(true);
+    expect(routeTheoryQuery("Apa itu harga wajar?").useTheory).toBe(true);
+  });
+
+  it("rejects report-relative questions", () => {
+    expect(
+      routeTheoryQuery("Apakah valuasi P/E lebih murah dari peer?").useTheory
+    ).toBe(false);
+    expect(routeTheoryQuery("Kenapa margin turun?").useTheory).toBe(false);
+    expect(
+      routeTheoryQuery("Bagaimana margin kuartal terakhir?").useTheory
+    ).toBe(false);
+  });
+
   it("treats issuer references as issuer facts, even with interpretation words", () => {
     expect(routeTheoryQuery("RSI BBCA 72, apa artinya?").useTheory).toBe(false);
     expect(routeTheoryQuery("Apa itu valuasi bbca?").useTheory).toBe(false);

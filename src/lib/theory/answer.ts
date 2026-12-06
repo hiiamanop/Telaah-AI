@@ -94,9 +94,9 @@ function validateGeneratedAnswer(
   answer: string,
   citations: string[]
 ): boolean {
-  const used = [
-    ...answer.matchAll(/\[(theory_[a-z0-9]+)\]/gi),
-  ].map((match) => match[1].toLowerCase());
+  const used = [...answer.matchAll(/\[([^\]]+)\]/g)].map((match) =>
+    match[1].trim().toLowerCase()
+  );
   if (used.some((citation) => !citations.includes(citation))) {
     return false;
   }
@@ -163,7 +163,7 @@ export async function answerTheoryQuestion(
       answer: cited.answer,
       citations,
       hits,
-      usedFallback: cited.added,
+      usedFallback: false,
     };
   } catch {
     return fallbackResult(hits);

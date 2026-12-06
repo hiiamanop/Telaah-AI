@@ -143,6 +143,17 @@ describe("/api/qa theory integration", () => {
     expect(mocks.model).not.toHaveBeenCalled();
   });
 
+  it("refuses trading advice before theory or the report model", async () => {
+    const response = await POST(
+      request("Apa itu RSI dan sebaiknya saya beli?")
+    );
+    const body = await response.json();
+    expect(response.status).toBe(200);
+    expect(body.answer).toContain("tidak dapat memberikan rekomendasi");
+    expect(mocks.theory).not.toHaveBeenCalled();
+    expect(mocks.model).not.toHaveBeenCalled();
+  });
+
   it("keeps issuer-specific questions on the report path", async () => {
     const response = await POST(request("Harga BBCA sekarang?"));
     const body = await response.json();

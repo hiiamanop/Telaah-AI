@@ -129,7 +129,7 @@ BM25 snapshots · market file cache · optional durable session DB
 | Session store | Partial: server store, signed owner cookie, and QA history isolation implemented; active-report ownership and analysis-cache scoping pending |
 | Fine-tuning | Planned; base model is used today |
 | Deployment | Podman pod: app, Redis, Qdrant, scraper, Cloudflare Tunnel |
-| Tests | 385 passing in 78 files |
+| Tests | 388 passing in 78 files |
 | Live eval | 30/37 latest full run; 33/37 and 32/37 in prior runs |
 
 ---
@@ -900,7 +900,7 @@ Evaluation is offline and separate from the request path.
 
 The current implementation has:
 
-- 385 passing tests in 78 files;
+- 388 passing tests in 78 files;
 - clean typecheck;
 - zero lint errors;
 - theory corpus/chunking/store/retrieval/CLI foundation;
@@ -1112,11 +1112,11 @@ These remain intentionally separate:
 ## 19. Known next steps
 
 1. Write ADRs for context isolation, theory knowledge, and fine-tuning.
-2. Build the server-side session store and refactor chat APIs.
-3. Curate the first fundamental and technical theory corpora and create the theory collection.
-4. Add domain-aware routing and theory evidence to the context builder.
-5. Add unit/currency/period and technical-level verification.
-6. Add session isolation, fundamental theory, and technical theory evaluation sets.
+2. Complete active-report ownership, session cache scoping, and concurrency CAS.
+3. Populate `telaah_theory_chunks` and run live theory smoke tests.
+4. Add mixed theory + issuer-fact routing.
+5. Add fundamental/technical theory evaluation and context-isolation evaluation.
+6. Add deterministic unit/currency/period and technical-level verification.
 7. Improve document retrieval for BBCA/TLKM/BUMI.
 8. Refresh Stockbit and rerun flow/full baselines.
 9. Decide the historical valuation snapshot strategy.

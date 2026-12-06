@@ -126,10 +126,10 @@ BM25 snapshots · market file cache · optional durable session DB
 | BM25 | `data/rag_index/bm25.json`, 2,529 chunks |
 | Theory collection | Partial: `telaah_theory_chunks`, corpus/chunking/store/retrieval/answer/CLI, and pure-theory QA implemented; 41 chunks populated; mixed/UI/eval pending |
 | Harmonic knowledge | Specialized technical RAG collection; empty after migration and requires re-ingest |
-| Session store | Partial: server store, signed cookie, QA history isolation, text-path active-report ownership, cache scoping, and CAS implemented; UI migration pending |
+| Session store | Partial: server store, signed cookie, QA history isolation, text/image active-report ownership, cache scoping, and CAS implemented; UI migration pending |
 | Fine-tuning | Planned; base model is used today |
 | Deployment | Podman pod: app, Redis, Qdrant, scraper, Cloudflare Tunnel |
-| Tests | 420 passing in 83 files |
+| Tests | 424 passing in 84 files |
 | Live eval | 30/37 latest full run; 33/37 and 32/37 in prior runs |
 
 ---
@@ -317,7 +317,7 @@ Implemented in the first Context Engine slice:
 Still open:
 
 - The UI conversation IDs are still created in `localStorage`; the server treats the client conversation ID as a selector, not as an identity.
-- `/api/qa` prefers the server-session active report but still accepts a client report as compatibility fallback; the image/legacy path is not yet unified.
+- `/api/qa` prefers the server-session active report but still accepts a client report as compatibility fallback; text and image analysis paths both persist the active report.
 - Exact and semantic report caches are session-scoped when a session is present; session-agnostic callers keep global cache.
 - There is no multi-user authentication or tenant isolation.
 - Cache isolation and session CAS tests cover same-scope reuse, stale writes, and concurrent appends; distributed locks remain out of scope.
@@ -902,7 +902,7 @@ Evaluation is offline and separate from the request path.
 
 The current implementation has:
 
-- 420 passing tests in 83 files;
+- 424 passing tests in 84 files;
 - clean typecheck;
 - zero lint errors;
 - theory corpus/chunking/store/retrieval/CLI foundation;
@@ -919,7 +919,7 @@ Known limitations:
 - BUMI document cash flow is in USD and 9M, while the structured period is Q2; the model must not convert or relabel it.
 - Some technical answers derive percentages not present in context.
 - Document retrieval is 6/12. Theory retrieval, no-symbol theory answers, pure-theory QA, and a 41-chunk theory index are implemented; mixed theory+fact QA/UI integration is pending.
-- QA history isolation, text-path active-report ownership, session-aware exact/semantic cache scoping, and session-write CAS are implemented; image/legacy unification and multi-user isolation remain pending.
+- QA history isolation, text/image active-report ownership, session-aware exact/semantic cache scoping, and session-write CAS are implemented; full server-issued UI migration and multi-user isolation remain pending.
 - Client conversation IDs still come from `localStorage`; the server treats them as selectors within a signed owner cookie.
 - Technical fact evaluation exists in the analysis golden set; technical theory evaluation is still planned.
 - `telaah_harmonic_knowledge` is empty after the migration and must be re-ingested.
@@ -1114,7 +1114,7 @@ These remain intentionally separate:
 ## 19. Known next steps
 
 1. Write ADRs for context isolation, theory knowledge, and fine-tuning.
-2. Unify the image/legacy report path and finish the server-issued session UI migration.
+2. Finish the server-issued session UI migration.
 3. Add mixed theory + issuer-fact routing.
 4. Add fundamental/technical theory evaluation and context-isolation evaluation.
 5. Add deterministic unit/currency/period and technical-level verification.

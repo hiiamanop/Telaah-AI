@@ -29,6 +29,8 @@ Active and completed slice plans:
 - Analysis cache scoping spec: `docs/superpowers/specs/2026-12-06-analysis-cache-scoping-design.md`
 - Session concurrency CAS: `docs/superpowers/plans/2026-12-06-session-concurrency-cas.md`
 - Session concurrency CAS spec: `docs/superpowers/specs/2026-12-06-session-concurrency-cas-design.md`
+- Image report ownership: `docs/superpowers/plans/2026-12-06-image-report-ownership.md`
+- Image report ownership spec: `docs/superpowers/specs/2026-12-06-image-report-ownership-design.md`
 
 ## Global Constraints
 
@@ -60,7 +62,7 @@ Active and completed slice plans:
 | Document RAG collection | Done | 2,529 document chunks; live retrieval 6/12 |
 | Context Engine session store | Done | owner/session store, signed cookie, session API |
 | QA history isolation | Done | `/api/qa` server session history |
-| Active-report ownership | Partial | text `/api/analyze` stores report; `/api/qa` prefers session report; image/legacy + full UI migration pending |
+| Active-report ownership | Partial | text and image `/api/analyze` store the report; `/api/qa` prefers it; full UI migration pending |
 | Analysis cache scoping | Done | exact key + Qdrant payload/filter/index session-scoped |
 | Session CAS/concurrency | Done | Redis Lua CAS + insert-if-absent + retrying writes; 409 on exhausted conflicts |
 | Theory corpus/chunking/store | Done | 10 docs, 41 chunks, Qdrant store |
@@ -106,7 +108,7 @@ Active and completed slice plans:
 - [x] `/api/qa` prefers the session report; client report is fallback only.
 - [x] Add owner/session isolation tests for report access.
 - [x] Keep backward compatibility during UI migration.
-- [ ] Unify the image/legacy analysis path.
+- [x] Unify the image/legacy analysis path with active-report ownership.
 - [ ] Remove the client report payload after full UI migration.
 
 ### 1.2 Analysis cache scoping
@@ -273,16 +275,16 @@ Active and completed slice plans:
 
 ## Current Execution
 
-Active branch: `feat/context-session-cas`
+Active branch: `feat/context-image-report`
 
 Completed:
 - theory QA merged (PR #14) and theory index live (PR #15);
 - active-report ownership merged (PR #16);
 - analysis exact cache and Qdrant report cache session-scoped (PR #17);
-- session writes use Redis Lua CAS with bounded retries and 409 conflicts;
-- 420 tests / 83 files, tsc clean, lint clean, build passing.
+- session writes use Redis Lua CAS with bounded retries and 409 conflicts (PR #18);
+- image final-report and cache-hit paths now persist active reports;
+- 424 tests / 84 files, tsc clean, lint clean, build passing.
 
 Remaining:
-- fresh review/PR for session CAS;
-- full UI migration away from localStorage;
-- image/legacy path unification.
+- fresh review/PR for image report ownership;
+- full UI migration away from localStorage.

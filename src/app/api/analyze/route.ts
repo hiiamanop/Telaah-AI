@@ -12,7 +12,6 @@ import { marketDataErrorMessage } from "@/lib/market/errors";
 import {
   searchSemanticReportCache,
   upsertReportToVectorCache,
-  getTodayWIB,
 } from "@/lib/vector/qdrant";
 import { getOwnerId, setOwnerCookie } from "@/lib/session/cookie";
 import {
@@ -37,8 +36,14 @@ async function persistActiveReport(
   if (!existing) {
     await createSession(ownerId, sessionId);
   }
-  const symbol = report.symbol.toUpperCase();
-  const activeReportId = await storeSessionReport(ownerId, sessionId, report);
+  const symbol = report.symbol.toUpperCase().replace(/\.JK$/, "");
+  const normalizedReport =
+    report.symbol === symbol ? report : { ...report, symbol };
+  const activeReportId = await storeSessionReport(
+    ownerId,
+    sessionId,
+    normalizedReport
+  );
 
   const session = await mutateSession(ownerId, sessionId, (current) => ({
     ...applyActiveSymbol(current, symbol),
@@ -50,7 +55,7 @@ async function persistActiveReport(
 
   const response = NextResponse.json({
     success: true,
-    report,
+    report: normalizedReport,
     sessionId: session.id,
   });
   setOwnerCookie(response, ownerId);
@@ -143,14 +148,11 @@ export async function POST(req: NextRequest) {
         requestedSessionId
       );
       if (cacheCheck.isMatch && cacheCheck.isFresh && cacheCheck.payload?.report) {
-        return NextResponse.json({
-          success: true,
-          report: {
-            ...cacheCheck.payload.report,
-            fromVectorCache: true,
-            cacheScore: Number(cacheCheck.score.toFixed(3)),
-            cacheDate: cacheCheck.payload.capturedDate,
-          },
+        return await persistActiveReport(req, requestedSessionId, {
+          ...cacheCheck.payload.report,
+          fromVectorCache: true,
+          cacheScore: Number(cacheCheck.score.toFixed(3)),
+          cacheDate: cacheCheck.payload.capturedDate,
         });
       }
     }
@@ -207,8 +209,11 @@ DILARANG memberikan rekomendasi beli/jual ilegal (selalu sertakan disclaimer edu
     }
 
     // Step 1b: Semantic Vector Cache Check with targetSymbol
+    let cacheHit: Awaited<
+      ReturnType<typeof searchSemanticReportCache>
+    > | null = null;
     try {
-      const cacheHit = await searchSemanticReportCache(
+      cacheHit = await searchSemanticReportCache(
         prompt,
         targetSymbol,
         0.88,
@@ -216,19 +221,16 @@ DILARANG memberikan rekomendasi beli/jual ilegal (selalu sertakan disclaimer edu
         undefined,
         requestedSessionId
       );
-      if (cacheHit.isMatch && cacheHit.isFresh && cacheHit.payload?.report) {
-        return NextResponse.json({
-          success: true,
-          report: {
-            ...cacheHit.payload.report,
-            fromVectorCache: true,
-            cacheScore: Number(cacheHit.score.toFixed(3)),
-            cacheDate: cacheHit.payload.capturedDate,
-          },
-        });
-      }
     } catch (e) {
       // ignore cache check errors
+    }
+    if (cacheHit?.isMatch && cacheHit.isFresh && cacheHit.payload?.report) {
+      return await persistActiveReport(req, requestedSessionId, {
+        ...cacheHit.payload.report,
+        fromVectorCache: true,
+        cacheScore: Number(cacheHit.score.toFixed(3)),
+        cacheDate: cacheHit.payload.capturedDate,
+      });
     }
 
     // Step 2: Coordinator & Evidence Collection (Cache Miss / Stale Day)
@@ -289,7 +291,7 @@ BAHAS DENGAN MENDALAM:
       console.warn("Failed to async upsert report to Qdrant:", err);
     });
 
-    return NextResponse.json({ success: true, report });
+    return await persistActiveReport(req, requestedSessionId, report);
   } catch (error: any) {
     if (error instanceof SessionConflictError) {
       return NextResponse.json(

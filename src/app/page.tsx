@@ -548,6 +548,17 @@ export default function Home() {
   const handleChatSend = async (userText: string, mode: AnalysisMode = "quick", images?: string[]) => {
     const chatSessionId = await ensureChatSessionId();
     if (!chatSessionId) return;
+
+    const commitChatMessages = (
+      nextMessages: ChatMessage[],
+      nextReport?: CompanyIntelligenceReport | null
+    ) => {
+      updateActiveSession(nextMessages, nextReport, chatSessionId);
+      if (activeSessionIdRef.current === chatSessionId) {
+        setMessages(nextMessages);
+      }
+    };
+
     const timeStr = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
     const userMsg: ChatMessage = {
       id: "u_" + Date.now(),
@@ -558,8 +569,7 @@ export default function Home() {
     };
 
     const newMessages = [...messages, userMsg];
-    setMessages(newMessages);
-    updateActiveSession(newMessages, report, chatSessionId);
+    commitChatMessages(newMessages, report);
 
     // 1. Check if user asked to open Kamus or Jargon Buster
     if (/kamus|istilah|jargon/i.test(userText)) {
@@ -571,8 +581,7 @@ export default function Home() {
         timestamp: new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }),
       };
       const finalMsgs = [...newMessages, botReply];
-      setMessages(finalMsgs);
-      updateActiveSession(finalMsgs, report, chatSessionId);
+      commitChatMessages(finalMsgs, report);
       return;
     }
 
@@ -586,8 +595,7 @@ export default function Home() {
         timestamp: new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }),
       };
       const finalMsgs = [...newMessages, botReply];
-      setMessages(finalMsgs);
-      updateActiveSession(finalMsgs, report, chatSessionId);
+      commitChatMessages(finalMsgs, report);
       return;
     }
 
@@ -616,8 +624,7 @@ export default function Home() {
             compareCard: compData.comparison,
           };
           const finalMsgs = [...newMessages, botReply];
-          setMessages(finalMsgs);
-          updateActiveSession(finalMsgs, report, chatSessionId);
+          commitChatMessages(finalMsgs, report);
           setIsLoading(false);
           setLoadingStage("");
           return;
@@ -689,8 +696,7 @@ export default function Home() {
         };
 
         const finalMsgs = [...newMessages, botReply];
-        setMessages(finalMsgs);
-        updateActiveSession(finalMsgs, activeReport, chatSessionId);
+        commitChatMessages(finalMsgs, activeReport);
       } catch (err: any) {
         const botReply: ChatMessage = {
           id: "b_" + Date.now(),
@@ -699,8 +705,7 @@ export default function Home() {
           timestamp: new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }),
         };
         const finalMsgs = [...newMessages, botReply];
-        setMessages(finalMsgs);
-        updateActiveSession(finalMsgs, report, chatSessionId);
+        commitChatMessages(finalMsgs, report);
       } finally {
         setIsLoading(false);
         setLoadingStage("");

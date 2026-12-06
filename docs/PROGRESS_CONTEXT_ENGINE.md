@@ -58,7 +58,7 @@
 - [x] Client session-helper tests for success, HTTP failure, malformed ID, invalid JSON, and network failure.
 - [x] Sidebar order preserves newest-first array order for UUID IDs.
 - [x] Session creation is deduplicated and commits from a live ref, not a stale render snapshot.
-- [x] Late analysis responses only update the visible transcript when their session is still active.
+- [x] Late analysis, QA, and compare responses only update the visible transcript when their session is still active.
 - [x] AppShell delete/clear events resync the page session list.
 
 ## Verification
@@ -98,7 +98,7 @@
 - Existing Qdrant collections may not have the new `sessionId` payload index until recreated; filtering still works, but index creation should become idempotent in a follow-up.
 - Redis and the in-process cache can diverge while Redis is unavailable. Redis remains authoritative when ready; the memory CAS is the documented degraded mode.
 - On a `409`, the report blob may already be stored while the session still points at the previous report. The next `/api/qa` deletes the orphan; a follow-up can clean it up eagerly.
-- Clearing or deleting the active chat while an analysis request is in flight can let the late response re-add that chat locally. The server session remains valid; request cancellation is a follow-up.
+- Clearing or deleting the active chat while an analysis/QA/compare request is in flight can let the late response re-add that chat locally. The server session remains valid; request cancellation is a follow-up.
 - Copilot and main chat share one server session. A symbol switch can reset the shared message history, which is the chosen Context Engine trade-off.
 
 ## Remaining Context Engine work

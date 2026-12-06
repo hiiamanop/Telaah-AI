@@ -31,7 +31,7 @@
 - [x] Pass the known session ID through every `updateActiveSession` call.
 - [x] Remove `"chat_" + Date.now()` creation from `updateActiveSession`.
 - [x] Deduplicate concurrent session creation and commit from live refs.
-- [x] Guard late analysis responses against the active session changing.
+- [x] Guard late analysis/QA/compare responses against the active session changing.
 - [x] Preserve newest-first sidebar order for UUID IDs.
 - [x] Resync page sessions after AppShell delete/clear events.
 - [x] Add session-order and invalid-JSON helper tests.

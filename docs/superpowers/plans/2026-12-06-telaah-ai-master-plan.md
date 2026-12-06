@@ -290,7 +290,7 @@ Completed:
 - `main` at `edea541` rebuilt and deployed on `webos`; health and theory/QA smoke tests passed;
 - new UI chats use server-issued session IDs; copilot shares the active session (PR #21);
 - server session index, `GET /api/sessions`, and UI history hydration implemented;
-- 454 tests / 88 files, tsc clean, lint clean, build passing.
+- 457 tests / 88 files, tsc clean, lint clean, build passing.
 
 Remaining:
 - fresh review/PR for server-owned history;

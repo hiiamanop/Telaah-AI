@@ -40,7 +40,9 @@ async function ensureAnalysisSession(
   const sessionId = requestedSessionId ?? newSessionId();
   const existing = await getSession(ownerId, sessionId);
   if (!existing) {
-    await createSession(ownerId, sessionId);
+    await createSession(ownerId, sessionId, {
+      discoverable: requestedSessionId !== undefined,
+    });
   }
   return { ownerId, sessionId };
 }

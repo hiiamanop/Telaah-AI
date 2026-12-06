@@ -71,12 +71,14 @@
 - [x] UI delete calls `DELETE /api/sessions/current`; clear-all calls bulk `DELETE /api/sessions`.
 - [x] Index tests inspect the stored index directly for save reorder, delete removal, and cap.
 - [x] Hydration decision helper covers empty, active-present, and missing-active cases.
+- [x] Ad-hoc analysis sessions created without a client session ID are non-discoverable and stay out of the history index.
+- [x] AppShell delete uses the live session ref, so an in-flight update cannot resurrect a deleted chat.
 
 ## Verification
 
 | Check | Result |
 |---|---|
-| `npm test` | 454 passing / 88 files |
+| `npm test` | 457 passing / 88 files |
 | `npx tsc --noEmit` | clean |
 | `npm run lint` | 0 errors; existing warnings only |
 | `npm run build` | succeeds |

@@ -15,6 +15,7 @@ export interface SessionContext {
   messages: SessionMessage[];
   claims: string[];
   preferences: Record<string, string>;
+  discoverable?: boolean;
   version: number;
   createdAt: string;
   updatedAt: string;

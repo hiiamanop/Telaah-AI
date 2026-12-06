@@ -1,7 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { SESSION_COOKIE_NAME, verifyOwnerCookie } from "@/lib/session/cookie";
-import { deleteSession, getSession } from "@/lib/session/store";
+import {
+  deleteSession,
+  getSession,
+  listSessionSummaries,
+} from "@/lib/session/store";
 import { getSessionReport } from "@/lib/session/report";
 
 const report = {
@@ -76,6 +80,18 @@ function request(sessionId = SESSION): NextRequest {
   });
 }
 
+function requestWithoutSession(): NextRequest {
+  return new NextRequest("http://localhost/api/analyze", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      prompt: "Analisis BBCA",
+      mode: "quick",
+      confirmedSymbol: "BBCA",
+    }),
+  });
+}
+
 function ownerFrom(response: Response): string | null {
   const header = response.headers.get("set-cookie") || "";
   const match = header.match(new RegExp(`${SESSION_COOKIE_NAME}=([^;]+)`));
@@ -133,6 +149,17 @@ describe("/api/analyze active report", () => {
       "Analisis BBCA",
       "Halo, ada yang bisa dibantu?",
     ]);
+  });
+
+  it("does not index analysis sessions created without a client session id", async () => {
+    const response = await POST(requestWithoutSession());
+    const body = await response.json();
+    const owner = ownerFrom(response);
+
+    expect(await listSessionSummaries(owner as string)).toEqual([]);
+    const session = await getSession(owner as string, body.sessionId);
+    expect(session?.discoverable).toBe(false);
+    expect(session?.messages).toHaveLength(2);
   });
 
   it("rejects an invalid session id", async () => {

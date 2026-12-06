@@ -3,6 +3,7 @@ import type { SessionSummary } from "@/lib/session/types";
 import {
   mergeServerSessions,
   pickHydratedActiveSession,
+  removeChatSession,
   toChatMessages,
 } from "../history-merge";
 import type { ChatSession } from "../types";
@@ -101,6 +102,15 @@ describe("mergeServerSessions", () => {
     ]);
     expect(merged[0].messages[0].text).toBe("Halo");
     expect(merged[0].messages[0].stockCard).toBeUndefined();
+  });
+});
+
+describe("removeChatSession", () => {
+  it("removes by id from the latest list", () => {
+    const sessions = [local(), local({ id: "chat_second" })];
+    expect(
+      removeChatSession(sessions, "chat_server").map((session) => session.id)
+    ).toEqual(["chat_second"]);
   });
 });
 

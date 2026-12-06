@@ -32,6 +32,7 @@ import {
 import {
   mergeServerSessions,
   pickHydratedActiveSession,
+  removeChatSession,
 } from "@/components/chat/history-merge";
 import { AnalysisMode, CompanyIntelligenceReport } from "@/lib/agent/types";
 import { extractValuationMultiples } from "@/lib/sectors/types";
@@ -479,7 +480,7 @@ export default function Home() {
 
   const handleDeleteSession = async (sessionId: string) => {
     if (!(await deleteServerSession(sessionId))) return;
-    const updated = sessionsRef.current.filter((s) => s.id !== sessionId);
+    const updated = removeChatSession(sessionsRef.current, sessionId);
     persistSessions(updated);
     if (activeSessionIdRef.current === sessionId) {
       if (updated.length > 0) {

@@ -20,7 +20,8 @@
 - [x] Add `SessionIndex` / `SessionSummary` types.
 - [x] Add touch/remove/list helpers in `src/lib/session/store.ts`.
 - [x] Touch on create/save; remove on delete.
-- [x] Add store tests for ordering, cap, deletion, and owner isolation.
+- [x] Mark ad-hoc tool sessions non-discoverable so they do not enter history.
+- [x] Add store tests for ordering, cap, deletion, owner isolation, and non-discoverable sessions.
 - [x] Run focused tests.
 
 ### Task 2: List API

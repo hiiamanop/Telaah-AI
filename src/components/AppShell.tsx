@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { MinimalSidebar } from "@/components/chat/MinimalSidebar";
 import { ChatSession } from "@/components/chat/types";
+import { removeChatSession } from "@/components/chat/history-merge";
 import { getWatchlistSymbols } from "@/lib/storage/history";
 import {
   deleteAllServerSessions,
@@ -17,13 +18,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [isOpen, setIsOpen] = useState(true);
   const [sessions, setSessions] = useState<ChatSession[]>([]);
+  const sessionsRef = useRef<ChatSession[]>([]);
   const [watchlist, setWatchlist] = useState<string[]>([]);
   const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
 
   const refresh = () => {
     try {
-      setSessions(JSON.parse(localStorage.getItem(SESSIONS_KEY) || "[]"));
+      const parsed = JSON.parse(
+        localStorage.getItem(SESSIONS_KEY) || "[]"
+      ) as ChatSession[];
+      sessionsRef.current = parsed;
+      setSessions(parsed);
     } catch {
+      sessionsRef.current = [];
       setSessions([]);
     }
     setWatchlist(getWatchlistSymbols());
@@ -49,6 +56,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, [pathname]);
 
   const persist = (next: ChatSession[]) => {
+    sessionsRef.current = next;
     localStorage.setItem(SESSIONS_KEY, JSON.stringify(next));
     setSessions(next);
     window.dispatchEvent(new Event("telaah:sessions"));
@@ -73,7 +81,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         onTogglePinSession={(id) => persist(sessions.map((s) => s.id === id ? { ...s, isPinned: !s.isPinned } : s))}
         onDeleteSession={async (id) => {
           if (await deleteServerSession(id)) {
-            persist(sessions.filter((s) => s.id !== id));
+            persist(removeChatSession(sessionsRef.current, id));
           }
         }}
         watchlistSymbols={watchlist}

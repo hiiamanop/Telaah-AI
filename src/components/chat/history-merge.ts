@@ -23,6 +23,13 @@ export function toChatMessages(messages: SessionMessage[]): ChatMessage[] {
  * Server summaries define session existence and order. Local entries keep
  * rich cards/images; a longer server transcript wins over a shorter local one.
  */
+export function removeChatSession(
+  sessions: ChatSession[],
+  sessionId: string
+): ChatSession[] {
+  return sessions.filter((session) => session.id !== sessionId);
+}
+
 export function pickHydratedActiveSession(
   sessions: ChatSession[],
   activeId: string | null

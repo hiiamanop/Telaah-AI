@@ -194,6 +194,20 @@ describe("session store", () => {
     expect(changed.activeReportId).toBeNull();
   });
 
+  it("does not index undiscoverable sessions", async () => {
+    await createSession(INDEX_OWNER, "chat_hidden", {
+      discoverable: false,
+    });
+    await appendSessionMessages(INDEX_OWNER, "chat_hidden", [
+      { role: "user", text: "Tool run", at: "2026-12-06T00:00:00.000Z" },
+    ]);
+
+    expect(await listSessionSummaries(INDEX_OWNER)).toEqual([]);
+    expect(memoryCache.get(`session-index:${INDEX_OWNER}`)).toBeUndefined();
+
+    await deleteSession(INDEX_OWNER, "chat_hidden");
+  });
+
   it("lists newest-first summaries with a derived title", async () => {
     await createSession(INDEX_OWNER, INDEX_SESSIONS[0]);
     await appendSessionMessages(INDEX_OWNER, INDEX_SESSIONS[0], [

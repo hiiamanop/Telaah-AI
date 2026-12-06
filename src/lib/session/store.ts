@@ -152,7 +152,8 @@ export function newSessionId(): string {
 
 export async function createSession(
   ownerId: string,
-  sessionId: string = newSessionId()
+  sessionId: string = newSessionId(),
+  options: { discoverable?: boolean } = {}
 ): Promise<SessionContext> {
   const now = new Date().toISOString();
   const session: SessionContext = {
@@ -164,6 +165,7 @@ export async function createSession(
     messages: [],
     claims: [],
     preferences: {},
+    discoverable: options.discoverable ?? true,
     version: 1,
     createdAt: now,
     updatedAt: now,
@@ -178,12 +180,16 @@ export async function createSession(
         SESSION_TTL_SECONDS
       )
     ) {
-      await touchSessionIndex(ownerId, sessionId);
+      if (session.discoverable !== false) {
+        await touchSessionIndex(ownerId, sessionId);
+      }
       return session;
     }
     const existing = await getSession(ownerId, sessionId);
     if (existing) {
-      await touchSessionIndex(ownerId, existing.id);
+      if (existing.discoverable !== false) {
+        await touchSessionIndex(ownerId, existing.id);
+      }
       return existing;
     }
   }
@@ -229,7 +235,9 @@ export async function saveSession(
   if (result !== "ok") {
     throw new SessionConflictError(session.id);
   }
-  await touchSessionIndex(next.ownerId, next.id);
+  if (next.discoverable !== false) {
+    await touchSessionIndex(next.ownerId, next.id);
+  }
   return next;
 }
 

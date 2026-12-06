@@ -1,0 +1,194 @@
+{
+  "generatedAt": "2026-12-06T12:01:57.366Z",
+  "mode": "offline",
+  "gitSha": "da072de",
+  "scenarios": [
+    {
+      "id": "owner-session",
+      "category": "owner",
+      "description": "Same session id under two owners is isolated",
+      "passed": true,
+      "evidence": [
+        "both owners have their own session record"
+      ],
+      "failures": [],
+      "latencyMs": 4
+    },
+    {
+      "id": "owner-report",
+      "category": "owner",
+      "description": "Report blobs are owner-scoped",
+      "passed": true,
+      "evidence": [
+        "only owner A sees the report blob"
+      ],
+      "failures": [],
+      "latencyMs": 1
+    },
+    {
+      "id": "owner-overwrite",
+      "category": "owner",
+      "description": "Creating the same id for another owner does not mutate the first",
+      "passed": true,
+      "evidence": [
+        "owner A state survived owner B create"
+      ],
+      "failures": [],
+      "latencyMs": 0
+    },
+    {
+      "id": "conversation-isolation",
+      "category": "session",
+      "description": "Two conversations under one owner stay isolated",
+      "passed": true,
+      "evidence": [
+        "same-owner conversations stayed isolated"
+      ],
+      "failures": [],
+      "latencyMs": 0
+    },
+    {
+      "id": "session-reset",
+      "category": "session",
+      "description": "A real symbol change clears messages and display",
+      "passed": true,
+      "evidence": [
+        "messages/display cleared; epoch advanced"
+      ],
+      "failures": [],
+      "latencyMs": 0
+    },
+    {
+      "id": "same-symbol",
+      "category": "session",
+      "description": "Applying the same symbol preserves working memory",
+      "passed": true,
+      "evidence": [
+        "same-symbol update preserved memory"
+      ],
+      "failures": [],
+      "latencyMs": 0
+    },
+    {
+      "id": "concurrent-append",
+      "category": "concurrency",
+      "description": "Concurrent appends preserve both messages",
+      "passed": true,
+      "evidence": [
+        "both concurrent appends survived"
+      ],
+      "failures": [],
+      "latencyMs": 0
+    },
+    {
+      "id": "stale-write",
+      "category": "concurrency",
+      "description": "A stale snapshot is rejected",
+      "passed": true,
+      "evidence": [
+        "stale snapshot rejected; fresh state kept"
+      ],
+      "failures": [],
+      "latencyMs": 1
+    },
+    {
+      "id": "idempotent-create",
+      "category": "lifecycle",
+      "description": "Repeated create cannot regress version or active state",
+      "passed": true,
+      "evidence": [
+        "create is idempotent"
+      ],
+      "failures": [],
+      "latencyMs": 0
+    },
+    {
+      "id": "undiscoverable",
+      "category": "lifecycle",
+      "description": "Tool sessions stay out of the history index",
+      "passed": true,
+      "evidence": [
+        "tool session ignored by the index"
+      ],
+      "failures": [],
+      "latencyMs": 0
+    },
+    {
+      "id": "bulk-delete",
+      "category": "lifecycle",
+      "description": "Deleting one owner's sessions does not delete another's",
+      "passed": true,
+      "evidence": [
+        "bulk delete stayed owner-scoped"
+      ],
+      "failures": [],
+      "latencyMs": 0
+    },
+    {
+      "id": "cache-scope",
+      "category": "cache",
+      "description": "Session cache tokens are distinct from each other and global",
+      "passed": true,
+      "evidence": [
+        "session and global cache scopes are distinct"
+      ],
+      "failures": [],
+      "latencyMs": 0
+    },
+    {
+      "id": "display-epoch",
+      "category": "display",
+      "description": "Symbol reset advances the display epoch",
+      "passed": true,
+      "evidence": [
+        "display epoch advanced; old display cleared"
+      ],
+      "failures": [],
+      "latencyMs": 0
+    }
+  ],
+  "summary": {
+    "total": 13,
+    "passed": 13,
+    "passRate": 1,
+    "totalLatencyMs": 6
+  },
+  "byCategory": [
+    {
+      "category": "cache",
+      "total": 1,
+      "passed": 1,
+      "passRate": 1
+    },
+    {
+      "category": "concurrency",
+      "total": 2,
+      "passed": 2,
+      "passRate": 1
+    },
+    {
+      "category": "display",
+      "total": 1,
+      "passed": 1,
+      "passRate": 1
+    },
+    {
+      "category": "lifecycle",
+      "total": 3,
+      "passed": 3,
+      "passRate": 1
+    },
+    {
+      "category": "owner",
+      "total": 3,
+      "passed": 3,
+      "passRate": 1
+    },
+    {
+      "category": "session",
+      "total": 3,
+      "passed": 3,
+      "passRate": 1
+    }
+  ]
+}

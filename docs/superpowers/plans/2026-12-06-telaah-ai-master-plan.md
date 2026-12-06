@@ -39,6 +39,8 @@ Active and completed slice plans:
 - Rich display persistence spec: `docs/superpowers/specs/2026-12-06-rich-display-persistence-design.md`
 - Theory evaluation: `docs/superpowers/plans/2026-12-06-theory-evaluation.md`
 - Theory evaluation spec: `docs/superpowers/specs/2026-12-06-theory-evaluation-design.md`
+- Context isolation eval: `docs/superpowers/plans/2026-12-06-context-isolation-eval.md`
+- Context isolation eval spec: `docs/superpowers/specs/2026-12-06-context-isolation-eval-design.md`
 
 ## Global Constraints
 
@@ -81,6 +83,7 @@ Active and completed slice plans:
 | Mixed theory + issuer facts | Planned | deferred |
 | Theory Qdrant population | Done | 41 chunks, 4096 dims, four domains |
 | Theory golden-set evaluation | Done | 27 questions; live route/retrieval/citation/safety 100%; 1/21 deterministic fallback |
+| Context isolation evaluation | Done | 13 offline scenarios + 5 live HTTP scenarios; 18/18 |
 | Harmonic knowledge collection | Blocked | empty after migration; re-ingest pending |
 | Document retrieval quality | Partial | 6/12; coverage/chunking/rerank gaps |
 | Historical valuation snapshots | Planned | provider field missing for some issuers |
@@ -143,6 +146,12 @@ Active and completed slice plans:
 - [x] Hydrate rich cards/images on load/switch.
 - [x] Clear display on symbol changes.
 - [x] Add sanitizer, API, store, client, and mapping tests.
+
+### 1.6 Context isolation evaluation
+- [x] Add 13 offline owner/session/cache/CAS/display scenarios.
+- [x] Add 5 live HTTP owner/session/display/bulk-delete scenarios.
+- [x] Add `npm run eval:context` with offline/live modes and reports.
+- [x] Offline 13/13; live 5/5 against the webos pod at `127.0.0.1:3000`.
 
 **Gate:** No cross-session or cross-owner leakage in tests; no lost-update regression.
 
@@ -291,7 +300,7 @@ Active and completed slice plans:
 
 ## Current Execution
 
-Active branch: `feat/theory-eval`
+Active branch: `feat/context-isolation-eval`
 
 Completed:
 - theory QA merged (PR #14) and theory index live (PR #15);
@@ -304,12 +313,12 @@ Completed:
 - server session index, `GET /api/sessions`, and UI history hydration implemented (PR #22);
 - `main` at `2e2551d` redeployed on `webos`; live Playwright acceptance passed;
 - bounded rich-display persistence with owner-scoped GET/PUT and UI hydration (PR #24);
-- theory golden set + fixture/live evaluation; 27/27 live, 1/21 fallback;
-- 512 tests / 95 files, tsc clean, lint clean, build passing.
+- theory golden set + fixture/live evaluation; 27/27 live, 1/21 fallback (PR #26);
+- context isolation eval: 13/13 offline + 5/5 live;
+- 515 tests / 96 files, tsc clean, lint clean, build passing.
 
 Remaining:
-- fresh review/PR for theory evaluation;
+- fresh review/PR for context isolation eval;
 - mixed theory + issuer facts;
 - binary image storage for large attachments;
 - client report payload removal;
-- context-isolation evaluation.

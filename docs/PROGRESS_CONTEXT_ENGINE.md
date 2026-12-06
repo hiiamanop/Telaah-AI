@@ -1,8 +1,8 @@
 # Context Engine Progress Tracker
 
 **Last updated:** 2026-12-06  
-**Branch:** `feat/context-rich-display`  
-**Status:** Context Engine implemented with server-owned text history and bounded rich-display persistence; localStorage remains a fallback cache.
+**Branch:** `feat/context-isolation-eval`  
+**Status:** Context Engine implemented with server-owned history, rich display, and context-isolation evaluation; localStorage remains a fallback cache.
 
 ## Source of truth
 
@@ -18,6 +18,8 @@
 - Server-owned-history plan: `docs/superpowers/plans/2026-12-06-server-owned-history.md`
 - Rich-display spec: `docs/superpowers/specs/2026-12-06-rich-display-persistence-design.md`
 - Rich-display plan: `docs/superpowers/plans/2026-12-06-rich-display-persistence.md`
+- Context-isolation spec: `docs/superpowers/specs/2026-12-06-context-isolation-eval-design.md`
+- Context-isolation plan: `docs/superpowers/plans/2026-12-06-context-isolation-eval.md`
 - Runtime reference: `docs/ARCHITECTURE.md`
 
 ## Completed
@@ -86,12 +88,14 @@
 - [x] Display hydration overlays only the authoritative text tail; it never adds older turns.
 - [x] Request body cap plus image-stripping/text-only retry on `413`.
 - [x] `409` mapping for exhausted display CAS conflicts.
+- [x] Context isolation eval: 13 offline + 5 live scenarios (18/18).
+- [x] Submitted context eval reports: `latest-context-offline.*`, `latest-context-live.*`.
 
 ## Verification
 
 | Check | Result |
 |---|---|
-| `npm test` | 512 passing / 95 files |
+| `npm test` | 514 passing / 96 files |
 | `npx tsc --noEmit` | clean |
 | `npm run lint` | 0 errors; existing warnings only |
 | `npm run build` | succeeds |
@@ -163,6 +167,6 @@ Run against `https://telaah.hiiamanop.my.id` on the feature branch:
 
 ## Next
 
-1. Add context-isolation evaluation.
+1. Fresh review/PR for context isolation eval.
 2. Add binary image storage for large attachments.
 3. Make Qdrant payload indexing idempotent.

@@ -84,3 +84,6 @@ data/harmonic_evaluations.json
 
 docs/portfolio/evals/theory-*.json
 docs/portfolio/evals/theory-*.md
+
+docs/portfolio/evals/context-*.json
+docs/portfolio/evals/context-*.md

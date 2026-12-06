@@ -1,25 +1,30 @@
 # Evaluation Reports
 
-Generated reports live here. Each live run writes:
+Generated reports live here. Each live run writes timestamped files plus the `latest-*` pair:
 
-- `baseline-<timestamp>.json` — raw scores and summary.
-- `baseline-<timestamp>.md` — human-readable report.
-- `latest.json` and `latest.md` — most recent run.
+- `baseline-*` — analysis evaluation.
+- `documents-*` — document retrieval; `theory-*` and `context-*` follow the same pattern.
+- `latest-*` is the only committed copy; timestamped files are gitignored.
 
 Run:
 
 ```bash
-npm run eval                 # inventory only
-npm run eval -- --live       # real pipeline; requires OPENROUTER_API_KEY
+npm run eval                     # analysis inventory
+npm run eval -- --live           # analysis pipeline against live data
+npm run eval:docs -- --live      # document retrieval
+npm run eval:theory -- --live    # theory routing/retrieval/answers (local Ollama)
+npm run eval:context -- --offline
+npm run eval:context -- --live --base-url=http://127.0.0.1:3000
 ```
 
-Do not run live evaluation in CI. It uses paid model calls and live market data.
+Do not run live analysis/document evaluation in CI. It uses live market data; theory uses the local model. Live context evaluation mutates temporary sessions and consumes the `sessions` rate limit: a full run makes about 22 guarded writes (`sessions` limit is 30/min). The client retries a 429 after `Retry-After` (up to 90s), so a rerun within the same minute can take up to a minute.
 
 ## Baseline status
 
-- Main analysis evaluation: no live baseline yet. It requires `OPENROUTER_API_KEY`.
-- Document evaluation: fixture baseline recorded (`latest-documents-fixture.md`): 12/12 passed, Recall@5 100%, MRR 1.000, nDCG@5 1.000.
-- Live document baseline: pending a real index build (`npm run rag:index -- --symbol=BBCA`, then `npm run eval:docs -- --live`).
+- Analysis evaluation: live baseline varies 30–33/37 across runs.
+- Document evaluation: fixture 12/12; live retrieval baseline 6/12 (`latest-documents-live.md`).
+- Theory evaluation: 27/27 live; 1/21 deterministic fallback (`latest-theory-live.md`).
+- Context isolation: 13/13 offline; 5/5 live (`latest-context-offline.md`, `latest-context-live.md`).
 
 ## Reading the report
 

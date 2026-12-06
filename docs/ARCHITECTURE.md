@@ -129,7 +129,7 @@ BM25 snapshots · market file cache · optional durable session DB
 | Session store | Partial: server store, signed cookie, QA history isolation, text/image active-report ownership, cache scoping, CAS, server-issued IDs, server-owned list/history, and bounded rich-display persistence implemented; binary image storage pending |
 | Fine-tuning | Planned; base model is used today |
 | Deployment | Podman pod: app, Redis, Qdrant, scraper, Cloudflare Tunnel |
-| Tests | 512 passing in 95 files |
+| Tests | 515 passing in 96 files |
 | Live eval | 30/37 latest full run; 33/37 and 32/37 in prior runs |
 
 ---
@@ -887,7 +887,7 @@ Evaluation is offline and separate from the request path.
 | Document golden set | recall, MRR, nDCG, citation, grounding |
 | Theory golden set | conceptual accuracy, routing, retrieval, citations, safety, fallback |
 | Technical fact set | indicator values, levels, timeframe, numeric grounding |
-| Context isolation set | cross-session leakage, cache isolation, reset behavior |
+| Context isolation set | 13 offline + 5 live scenarios, implemented |
 | Fine-tune set | base vs tuned behavior and grounding |
 
 ### 13.2 Metrics
@@ -906,7 +906,7 @@ Evaluation is offline and separate from the request path.
 
 The current implementation has:
 
-- 512 passing tests in 95 files;
+- 515 passing tests in 96 files;
 - clean typecheck;
 - zero lint errors;
 - theory corpus/chunking/store/retrieval/CLI foundation;
@@ -1017,7 +1017,7 @@ These remain intentionally separate:
 
 - Theory golden-set eval is implemented; extend it for mixed answers.
 - Technical fact vs theory eval.
-- Context isolation eval.
+- Context isolation eval is implemented (13 offline + 5 live).
 - End-to-end mixed eval.
 - Provider-outage and abstention tests.
 
@@ -1066,7 +1066,7 @@ These remain intentionally separate:
 | QA session history + theory pass-through | `src/app/api/qa/route.ts` | Partial |
 | Analysis eval | `src/lib/eval/*` | Implemented |
 | Theory eval | `src/lib/eval/theory*` | Implemented |
-| Context isolation eval | `src/lib/eval/context*` | Planned |
+| Context isolation eval | `src/lib/eval/context*` | Implemented |
 | Fine-tune pipeline | `training/*` | Planned |
 | Scraper app | `scraper/app.py` | Implemented |
 | PDF extraction | `scraper/filing_document.py` | Implemented |
@@ -1119,7 +1119,7 @@ These remain intentionally separate:
 1. Write ADRs for context isolation, theory knowledge, and fine-tuning.
 2. Add object storage for large image attachments beyond the inline caps.
 3. Add mixed theory + issuer-fact routing.
-4. Add mixed theory evaluation and context-isolation evaluation.
+4. Add mixed theory evaluation and binary image storage.
 5. Add deterministic unit/currency/period and technical-level verification.
 6. Add scheduled theory index refresh.
 7. Improve document retrieval for BBCA/TLKM/BUMI.

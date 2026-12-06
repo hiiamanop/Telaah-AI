@@ -23,6 +23,7 @@ import { DividendCalculatorModal } from "@/components/retail/DividendCalculatorM
 import { ShareAlphaCardModal } from "@/components/retail/ShareAlphaCardModal";
 import { TradingPlanModal } from "@/components/retail/TradingPlanModal";
 import { ChatMessage, ChatSession } from "@/components/chat/types";
+import { createServerSessionId } from "@/lib/session/client";
 import { AnalysisMode, CompanyIntelligenceReport } from "@/lib/agent/types";
 import { extractValuationMultiples } from "@/lib/sectors/types";
 import { searchEmiten, IDXCompany } from "@/lib/sectors/companies";
@@ -238,11 +239,12 @@ export default function Home() {
     }
   }, [symbolParam]);
 
-  const ensureChatSessionId = (): string => {
-    if (activeSessionId && sessions.some((session) => session.id === activeSessionId)) {
-      return activeSessionId;
+  const createChatSession = async (): Promise<string | null> => {
+    const id = await createServerSessionId();
+    if (!id) {
+      setErrorMessage("Gagal membuat sesi obrolan. Silakan coba lagi.");
+      return null;
     }
-    const id = "chat_" + Date.now();
     const newSession: ChatSession = {
       id,
       title: "Obrolan Baru",
@@ -255,10 +257,18 @@ export default function Home() {
     return id;
   };
 
+  const ensureChatSessionId = async (): Promise<string | null> => {
+    if (activeSessionId && sessions.some((session) => session.id === activeSessionId)) {
+      return activeSessionId;
+    }
+    return createChatSession();
+  };
+
   // Copilot contextual chat khusus emiten aktif di kanvas
   const handleCopilotSend = async (userText: string) => {
     if (!report || !isReportCacheCompatible(report)) return;
-    const chatSessionId = ensureChatSessionId();
+    const chatSessionId = await ensureChatSessionId();
+    if (!chatSessionId) return;
     const timeStr = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
     const userMsg: ChatMessage = {
       id: "u_cop_" + Date.now(),
@@ -284,7 +294,7 @@ export default function Home() {
           question: userText,
           report,
           history: historyPayload,
-          sessionId: `${chatSessionId}_copilot`,
+          sessionId: chatSessionId,
         }),
       });
       const qaData = await qaRes.json();
@@ -335,18 +345,9 @@ export default function Home() {
     }
   };
 
-  const handleNewChat = () => {
-    const newSessionId = "chat_" + Date.now();
-    const newSession: ChatSession = {
-      id: newSessionId,
-      title: "Obrolan Baru",
-      date: new Date().toLocaleDateString("id-ID"),
-      messages: [],
-      report: null, // Obrolan baru bersih tanpa terikat emiten sebelumnya
-    };
-    const updated = [newSession, ...sessions];
-    persistSessions(updated);
-    setActiveSessionId(newSessionId);
+  const handleNewChat = async () => {
+    const newSessionId = await createChatSession();
+    if (!newSessionId) return;
     setMessages([]);
     setReport(null); // Reset konteks emiten global
     setViewMode("chat");
@@ -450,6 +451,10 @@ export default function Home() {
     setWorkstationLoadingStage(`Mengambil laporan keuangan, valuasi peer & broker flow ${clean}...`);
 
     try {
+      const chatSessionId = await ensureChatSessionId();
+      if (!chatSessionId) {
+        throw new Error("Gagal membuat sesi obrolan. Silakan coba lagi.");
+      }
       const res = await fetch("/api/analyze", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -457,7 +462,7 @@ export default function Home() {
           prompt: `Analisis komprehensif emiten ${clean}`,
           mode: "full",
           confirmedSymbol: clean,
-          sessionId: ensureChatSessionId(),
+          sessionId: chatSessionId,
         }),
       });
 
@@ -490,7 +495,8 @@ export default function Home() {
 
   // Main chat prompt submission handler (supports images & copy-paste)
   const handleChatSend = async (userText: string, mode: AnalysisMode = "quick", images?: string[]) => {
-    const chatSessionId = ensureChatSessionId();
+    const chatSessionId = await ensureChatSessionId();
+    if (!chatSessionId) return;
     const timeStr = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
     const userMsg: ChatMessage = {
       id: "u_" + Date.now(),
@@ -660,12 +666,12 @@ export default function Home() {
     newReport?: CompanyIntelligenceReport | null,
     sessionIdOverride?: string
   ) => {
-    let currentId = sessionIdOverride ?? activeSessionId;
+    const currentId = sessionIdOverride ?? activeSessionId;
     let currentList = [...sessions];
 
-    if (!currentId || !currentList.find((s) => s.id === currentId)) {
-      currentId = currentId ?? "chat_" + Date.now();
-      setActiveSessionId(currentId);
+    if (!currentId) return;
+
+    if (!currentList.find((s) => s.id === currentId)) {
       currentList.unshift({
         id: currentId,
         title: updatedMessages[0]?.text.slice(0, 26) || "Obrolan Baru",
@@ -707,7 +713,9 @@ export default function Home() {
     images?: string[],
     sessionId?: string
   ) => {
-    const analysisSessionId = sessionId ?? ensureChatSessionId();
+    const analysisSessionId =
+      sessionId ?? (await ensureChatSessionId());
+    if (!analysisSessionId) return;
     setIsLoading(true);
     setErrorMessage(null);
     setNeedsConfirmation(false);
@@ -725,7 +733,7 @@ export default function Home() {
       };
       baseMessages = [...messages, userMsg];
       setMessages(baseMessages);
-      updateActiveSession(baseMessages, report);
+      updateActiveSession(baseMessages, report, analysisSessionId);
     }
 
     setLoadingStage(images && images.length > 0 ? "Membaca data visual & memverifikasi berita..." : "Menganalisis intensi & mengekstrak data emiten...");
@@ -760,7 +768,7 @@ export default function Home() {
         };
         const finalMsgs = [...baseMessages, botReply];
         setMessages(finalMsgs);
-        updateActiveSession(finalMsgs, report);
+        updateActiveSession(finalMsgs, report, analysisSessionId);
         return;
       }
 
@@ -774,7 +782,7 @@ export default function Home() {
         };
         const finalMsgs = [...baseMessages, botReply];
         setMessages(finalMsgs);
-        updateActiveSession(finalMsgs, report);
+        updateActiveSession(finalMsgs, report, analysisSessionId);
         return;
       }
 
@@ -791,7 +799,7 @@ export default function Home() {
         };
         const finalMsgs = [...baseMessages, botReply];
         setMessages(finalMsgs);
-        updateActiveSession(finalMsgs, report);
+        updateActiveSession(finalMsgs, report, analysisSessionId);
         setIsLoading(false);
         return;
       }
@@ -856,7 +864,7 @@ export default function Home() {
 
         const finalMsgs = [...baseMessages, botReply];
         setMessages(finalMsgs);
-        updateActiveSession(finalMsgs, rep);
+        updateActiveSession(finalMsgs, rep, analysisSessionId);
       }
     } catch (err: any) {
       setErrorMessage(err.message || "Terjadi kesalahan saat memproses data.");
@@ -868,7 +876,7 @@ export default function Home() {
       };
       const finalMsgs = [...baseMessages, botReply];
       setMessages(finalMsgs);
-      updateActiveSession(finalMsgs, report);
+      updateActiveSession(finalMsgs, report, analysisSessionId);
     } finally {
       setIsLoading(false);
       setLoadingStage("");

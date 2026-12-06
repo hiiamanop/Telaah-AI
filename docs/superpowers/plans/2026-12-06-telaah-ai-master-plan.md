@@ -31,6 +31,8 @@ Active and completed slice plans:
 - Session concurrency CAS spec: `docs/superpowers/specs/2026-12-06-session-concurrency-cas-design.md`
 - Image report ownership: `docs/superpowers/plans/2026-12-06-image-report-ownership.md`
 - Image report ownership spec: `docs/superpowers/specs/2026-12-06-image-report-ownership-design.md`
+- Server-issued chat session IDs: `docs/superpowers/plans/2026-12-06-server-session-ids.md`
+- Server-issued chat session IDs spec: `docs/superpowers/specs/2026-12-06-server-session-ids-design.md`
 
 ## Global Constraints
 
@@ -125,7 +127,7 @@ Active and completed slice plans:
 - [x] Add overlapping append, stale-write, insert-idempotence, and reset-retry tests.
 
 ### 1.4 UI migration
-- [ ] Adopt server-issued session IDs.
+- [x] Adopt server-issued session IDs for new chats.
 - [ ] Remove localStorage as source of truth for chat history.
 - [ ] Reset copilot context on symbol switches.
 
@@ -275,7 +277,7 @@ Active and completed slice plans:
 
 ## Current Execution
 
-Active branch: `docs/deploy-main-edea541`
+Active branch: `feat/context-server-session-ids`
 
 Completed:
 - theory QA merged (PR #14) and theory index live (PR #15);
@@ -284,9 +286,11 @@ Completed:
 - session writes use Redis Lua CAS with bounded retries and 409 conflicts (PR #18);
 - image final-report and cache-hit paths persist active reports (PR #19);
 - `main` at `edea541` rebuilt and deployed on `webos`; health and theory/QA smoke tests passed;
-- 424 tests / 84 files, tsc clean, lint clean, build passing.
+- new UI chats use server-issued session IDs; copilot shares the active session;
+- 428 tests / 85 files, tsc clean, lint clean, build passing.
 
 Remaining:
-- full UI migration away from localStorage;
+- server-owned session list/history hydration;
+- remove localStorage as chat-history authority;
 - client report payload removal;
 - context-isolation evaluation.

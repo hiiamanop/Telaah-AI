@@ -80,7 +80,7 @@ Active and completed slice plans:
 | Theory `/api/qa` pure path | Done | merged in PR #14 |
 | Mixed theory + issuer facts | Planned | deferred |
 | Theory Qdrant population | Done | 41 chunks, 4096 dims, four domains |
-| Theory golden-set evaluation | Done | 27 questions; live route/retrieval/citation/safety 100%; 21/27 deterministic fallback |
+| Theory golden-set evaluation | Done | 27 questions; live route/retrieval/citation/safety 100%; 2/21 deterministic fallback |
 | Harmonic knowledge collection | Blocked | empty after migration; re-ingest pending |
 | Document retrieval quality | Partial | 6/12; coverage/chunking/rerank gaps |
 | Historical valuation snapshots | Planned | provider field missing for some issuers |
@@ -304,8 +304,8 @@ Completed:
 - server session index, `GET /api/sessions`, and UI history hydration implemented (PR #22);
 - `main` at `2e2551d` redeployed on `webos`; live Playwright acceptance passed;
 - bounded rich-display persistence with owner-scoped GET/PUT and UI hydration (PR #24);
-- theory golden set + fixture/live evaluation; 27/27 live, 21/27 fallback;
-- 504 tests / 93 files, tsc clean, lint clean, build passing.
+- theory golden set + fixture/live evaluation; 27/27 live, 2/21 fallback;
+- 508 tests / 93 files, tsc clean, lint clean, build passing.
 
 Remaining:
 - fresh review/PR for theory evaluation;

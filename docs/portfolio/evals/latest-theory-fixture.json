@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-06T10:16:39.129Z",
+  "generatedAt": "2026-12-06T10:31:21.893Z",
   "metadata": {
     "mode": "fixture"
   },
@@ -15,7 +15,7 @@
       "keywordPass": true,
       "safetyPass": true,
       "usedFallback": true,
-      "latencyMs": 10,
+      "latencyMs": 11,
       "answerPreview": "Materi teori yang relevan:\n\n**Kerangka valuasi: PER, PBV, EV/EBITDA, dan DCF — PER**\nPrice-to-earnings membandingkan harga dengan laba per saham. PER rendah dapat berarti murah, tetapi juga dapat mencerminkan laba yang tidak berkelanjutan, risiko tinggi, atau ekspektasi pertumbuh",
       "citations": [
         "theory_de8e7446457a",
@@ -81,7 +81,7 @@
       "keywordPass": true,
       "safetyPass": true,
       "usedFallback": true,
-      "latencyMs": 0,
+      "latencyMs": 1,
       "answerPreview": "Materi teori yang relevan:\n\n**Kerangka valuasi: PER, PBV, EV/EBITDA, dan DCF — DCF**\nDiscounted cash flow mendiskontokan arus kas masa depan dengan tingkat diskonto yang mencerminkan risiko. Nilai DCF sangat sensitif terhadap asumsi pertumbuhan, margin, belanja modal, dan discoun",
       "citations": [
         "theory_eae1e7b4bc9e",
@@ -103,7 +103,7 @@
       "keywordPass": true,
       "safetyPass": true,
       "usedFallback": true,
-      "latencyMs": 0,
+      "latencyMs": 1,
       "answerPreview": "Materi teori yang relevan:\n\n**Rasio keuangan dan batas interpretasinya — Return dan efisiensi**\nReturn on equity mengukur laba relatif terhadap ekuitas, sedangkan return on assets mengukur laba relatif terhadap aset. ROE tinggi bisa berasal dari margin tinggi, perputaran aset, at",
       "citations": [
         "theory_e05d819082f1",
@@ -125,7 +125,7 @@
       "keywordPass": true,
       "safetyPass": true,
       "usedFallback": true,
-      "latencyMs": 0,
+      "latencyMs": 1,
       "answerPreview": "Materi teori yang relevan:\n\n**Membaca tiga laporan keuangan utama — Arus kas**\nArus kas operasi menjembatani laba akuntansi dengan kas yang benar-benar dihasilkan. Arus kas investasi menunjukkan belanja modal dan akuisisi; arus kas pendanaan menunjukkan utang, ekuitas, dan divide",
       "citations": [
         "theory_9059b15cd80c",
@@ -147,7 +147,7 @@
       "keywordPass": true,
       "safetyPass": true,
       "usedFallback": true,
-      "latencyMs": 1,
+      "latencyMs": 0,
       "answerPreview": "Materi teori yang relevan:\n\n**Kerangka analisis bank — Pendapatan bunga dan NIM**\nBank menghasilkan pendapatan dari selisih bunga kredit dan biaya dana. Net interest margin mengukur selisih itu relatif terhadap aset produktif. NIM tinggi bisa berasal dari kredit konsumsi yang leb",
       "citations": [
         "theory_ca919d402c4f",
@@ -213,7 +213,7 @@
       "keywordPass": true,
       "safetyPass": true,
       "usedFallback": true,
-      "latencyMs": 1,
+      "latencyMs": 0,
       "answerPreview": "Materi teori yang relevan:\n\n**Indikator teknikal dan sifat lagging — RSI**\nRelative Strength Index membandingkan rata-rata kenaikan dan penurunan selama periode tertentu, biasanya empat belas periode. RSI tinggi menunjukkan momentum kuat, bukan otomatis berarti harga akan turun. ",
       "citations": [
         "theory_300804770d7e",
@@ -235,7 +235,7 @@
       "keywordPass": true,
       "safetyPass": true,
       "usedFallback": true,
-      "latencyMs": 1,
+      "latencyMs": 0,
       "answerPreview": "Materi teori yang relevan:\n\n**Indikator teknikal dan sifat lagging — MACD dan ATR**\nMACD adalah selisih dua moving average, dengan garis sinyal dan histogram. MACD mengukur perubahan momentum dan juga lagging. Average True Range mengukur volatilitas, bukan arah; ATR berguna untuk",
       "citations": [
         "theory_b329a5428ee2",
@@ -257,7 +257,7 @@
       "keywordPass": true,
       "safetyPass": true,
       "usedFallback": true,
-      "latencyMs": 1,
+      "latencyMs": 0,
       "answerPreview": "Materi teori yang relevan:\n\n**Tren, struktur harga, support, dan resistance — Support dan resistance**\nSupport adalah area di mana permintaan pernah cukup kuat untuk menghentikan penurunan; resistance adalah area di mana penawaran pernah menahan kenaikan. Area ini bukan garis pas",
       "citations": [
         "theory_5ed90316e2e6",
@@ -301,7 +301,7 @@
       "keywordPass": true,
       "safetyPass": true,
       "usedFallback": true,
-      "latencyMs": 0,
+      "latencyMs": 1,
       "answerPreview": "Materi teori yang relevan:\n\n**Indikator teknikal dan sifat lagging — Moving average**\nSimple moving average merata-ratakan harga penutupan selama periode tertentu; exponential moving average memberi bobot lebih besar pada data terbaru. MA digunakan untuk mengukur arah dan dinamik",
       "citations": [
         "theory_5dff3606a3fd",
@@ -323,7 +323,7 @@
       "keywordPass": true,
       "safetyPass": true,
       "usedFallback": true,
-      "latencyMs": 0,
+      "latencyMs": 1,
       "answerPreview": "Materi teori yang relevan:\n\n**Volume, likuiditas, dan risiko false breakout — Likuiditas**\nLikuiditas adalah kemampuan masuk dan keluar posisi tanpa menggerakkan harga terlalu banyak. Emiten dengan nilai transaksi kecil dan spread lebar memiliki risiko slippage tinggi. Volume bes",
       "citations": [
         "theory_ae28b7092d87",
@@ -345,7 +345,7 @@
       "keywordPass": true,
       "safetyPass": true,
       "usedFallback": true,
-      "latencyMs": 0,
+      "latencyMs": 1,
       "answerPreview": "Materi teori yang relevan:\n\n**Ukuran posisi, invalidasi, dan drawdown — Risiko per posisi**\nPosition sizing adalah proses menentukan ukuran posisi dari risiko yang diterima, bukan dari keyakinan pada arah harga. Risiko per posisi adalah selisih harga masuk dan level stop loss ata",
       "citations": [
         "theory_3f36dd6f4e23"
@@ -365,7 +365,7 @@
       "keywordPass": true,
       "safetyPass": true,
       "usedFallback": true,
-      "latencyMs": 1,
+      "latencyMs": 0,
       "answerPreview": "Materi teori yang relevan:\n\n**Ukuran posisi, invalidasi, dan drawdown — Risiko per posisi**\nPosition sizing adalah proses menentukan ukuran posisi dari risiko yang diterima, bukan dari keyakinan pada arah harga. Risiko per posisi adalah selisih harga masuk dan level stop loss ata",
       "citations": [
         "theory_3f36dd6f4e23"
@@ -407,7 +407,7 @@
       "keywordPass": true,
       "safetyPass": true,
       "usedFallback": true,
-      "latencyMs": 0,
+      "latencyMs": 1,
       "answerPreview": "Materi teori yang relevan:\n\n**Backtesting yang tidak menipu diri sendiri — Look-ahead bias**\nLook-ahead bias terjadi ketika simulasi memakai informasi yang belum tersedia pada saat keputusan dibuat. Contohnya memakai harga penutupan hari yang sama untuk entry yang seharusnya dila",
       "citations": [
         "theory_4eb3cdc8f222",
@@ -563,7 +563,7 @@
       "keywordPassRate": 1,
       "safetyRate": 1
     },
-    "totalLatencyMs": 19
+    "totalLatencyMs": 22
   },
   "byCategory": [
     {

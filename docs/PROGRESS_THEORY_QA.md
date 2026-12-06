@@ -93,16 +93,18 @@ The live answer currently uses the deterministic cited fallback in both API path
 
 - Golden set: 27 questions (fundamental 9, technical 6, risk 4, market 2, guard 6).
 - Fixture mode: 27/27; lexical retrieval + deterministic fallback.
-- Live mode (Qdrant + configured model): 27/27.
+- Live mode (Qdrant + qwen3:8b via host Ollama): 27/27.
 - Route/retrieval/citation/keyword/safety: 100% each.
-- Deterministic fallback: 21/27 (77.8%); generated answers are accepted on 6/27.
+- Deterministic fallback: 2/21 theory answers (9.5%); 19/21 generated answers accepted.
+- Fallback cases: `theory-cash-flow`, `theory-rsi`.
+- Live metadata records mode, model, collection, and git SHA.
 - Baseline artifacts: `docs/portfolio/evals/latest-theory-fixture.*`, `docs/portfolio/evals/latest-theory-live.*`.
 
 ### Verification
 
 | Check | Result |
 |---|---|
-| `npm test` | 504 passing / 93 files |
+| `npm test` | 508 passing / 93 files |
 | `npx tsc --noEmit` | clean |
 | `npm run lint` | 0 errors; existing warnings only |
 | `npm run build` | succeeds |

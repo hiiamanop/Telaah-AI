@@ -77,5 +77,5 @@ Timestamped reports are ignored by git; `latest-*` is committed as evidence.
 - Metrics tests cover route, citation, keyword, and safety failures.
 - Fixture mode passes 27/27 deterministically.
 - Live mode passes 27/27 on the current theory index.
-- The live report exposes the deterministic-fallback count.
+- The live report exposes the deterministic-fallback count (2/21 theory answers on the baseline).
 - Full suite, tsc, lint, build pass.

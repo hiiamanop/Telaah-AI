@@ -129,7 +129,7 @@ BM25 snapshots · market file cache · optional durable session DB
 | Session store | Partial: server store, signed cookie, QA history isolation, text/image active-report ownership, cache scoping, CAS, server-issued IDs, server-owned list/history, and bounded rich-display persistence implemented; binary image storage pending |
 | Fine-tuning | Planned; base model is used today |
 | Deployment | Podman pod: app, Redis, Qdrant, scraper, Cloudflare Tunnel |
-| Tests | 504 passing in 93 files |
+| Tests | 508 passing in 93 files |
 | Live eval | 30/37 latest full run; 33/37 and 32/37 in prior runs |
 
 ---
@@ -607,7 +607,7 @@ The theory index is separate from the issuer document index.
 
 ### 7.7 Evaluation
 
-Theory evaluation is implemented as a 27-question fundamental/technical/risk/market/guard set with route, retrieval, citation, keyword, safety, and fallback metrics. Live baseline: 27/27, with 21/27 deterministic fallback.
+Theory evaluation is implemented as a 27-question fundamental/technical/risk/market/guard set with route, retrieval, citation, keyword, safety, and fallback metrics. Live baseline: 27/27, with 2/21 deterministic fallback (19/21 generated answers accepted).
 
 **Fundamental theory set**
 - definitions;
@@ -906,7 +906,7 @@ Evaluation is offline and separate from the request path.
 
 The current implementation has:
 
-- 504 passing tests in 93 files;
+- 508 passing tests in 93 files;
 - clean typecheck;
 - zero lint errors;
 - theory corpus/chunking/store/retrieval/CLI foundation;
@@ -925,7 +925,7 @@ Known limitations:
 - Document retrieval is 6/12. Theory retrieval, no-symbol theory answers, pure-theory QA, and a 41-chunk theory index are implemented; mixed theory+fact QA/UI integration is pending.
 - QA history isolation, text/image active-report ownership, session-aware exact/semantic cache scoping, session-write CAS, server-issued IDs, server-owned list/history, and bounded rich-display persistence are implemented; binary image storage and multi-user isolation remain pending.
 - Rich cards/images are stored inline within strict caps; oversized images are omitted, and `localStorage` remains a fallback cache.
-- Theory evaluation is live (27 questions; 100% route/retrieval/citation/safety), but 21/27 live answers use the deterministic fallback instead of accepted generated text.
+- Theory evaluation is live (27 questions; 100% route/retrieval/citation/safety); 2/21 theory answers still use the deterministic fallback (`cash-flow`, `rsi`).
 - `telaah_harmonic_knowledge` is empty after the migration and must be re-ingested.
 
 ---
@@ -1065,7 +1065,7 @@ These remain intentionally separate:
 | Session API | `src/app/api/sessions/current/route.ts`, `src/app/api/sessions/current/display/route.ts`, `src/app/api/sessions/route.ts` | Implemented |
 | QA session history + theory pass-through | `src/app/api/qa/route.ts` | Partial |
 | Analysis eval | `src/lib/eval/*` | Implemented |
-| Theory eval | `src/lib/eval/theory*` | Planned |
+| Theory eval | `src/lib/eval/theory*` | Implemented |
 | Context isolation eval | `src/lib/eval/context*` | Planned |
 | Fine-tune pipeline | `training/*` | Planned |
 | Scraper app | `scraper/app.py` | Implemented |
@@ -1119,7 +1119,7 @@ These remain intentionally separate:
 1. Write ADRs for context isolation, theory knowledge, and fine-tuning.
 2. Add object storage for large image attachments beyond the inline caps.
 3. Add mixed theory + issuer-fact routing.
-4. Add fundamental/technical theory evaluation and context-isolation evaluation.
+4. Add mixed theory evaluation and context-isolation evaluation.
 5. Add deterministic unit/currency/period and technical-level verification.
 6. Add scheduled theory index refresh.
 7. Improve document retrieval for BBCA/TLKM/BUMI.

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-06T14:04:33.711Z",
+  "generatedAt": "2026-12-06T14:57:40.119Z",
   "questions": 12,
   "k": 5,
   "scores": [
@@ -41,7 +41,7 @@
           "matched": true
         }
       ],
-      "latencyMs": 1227,
+      "latencyMs": 1431,
       "failures": []
     },
     {
@@ -57,7 +57,7 @@
           "title": "Laporan Hasil Public Expose - Tahunan",
           "section": "BBCA",
           "kind": "announcement",
-          "score": 0.2351,
+          "score": 0.235,
           "matched": false
         },
         {
@@ -89,7 +89,7 @@
           "matched": false
         }
       ],
-      "latencyMs": 709,
+      "latencyMs": 717,
       "failures": [
         "recall@5 0.0% < 100.0%"
       ]
@@ -114,32 +114,32 @@
           "title": "Penyampaian Laporan Tahunan & Keberlanjutan dan ESG (KOREKSI)",
           "section": "Ringkasan",
           "kind": "filing",
-          "score": 0.5574,
+          "score": 0.5572,
           "matched": true
-        },
-        {
-          "title": "Penyampaian Laporan Keuangan Interim Yang Tidak Diaudit",
-          "section": "Informasi mengenai anak perusahaan Perseroan sebagai berikut ",
-          "kind": "filing",
-          "score": 0.2459,
-          "matched": false
         },
         {
           "title": "Penyampaian Press Release terkait Informasi Ringkasan Kinerja Keuangan Kuartal III Tahun 2026 (unaudited) PT Bank Central Asia Tbk (\"Perseroan\")",
           "section": "BBCA",
           "kind": "news",
-          "score": 0.2457,
+          "score": 0.2459,
           "matched": false
         },
         {
           "title": "Penyampaian Laporan Keuangan Interim Yang Tidak Diaudit",
           "section": "Informasi mengenai anak perusahaan Perseroan sebagai berikut ",
           "kind": "filing",
-          "score": 0.2338,
+          "score": 0.2456,
+          "matched": false
+        },
+        {
+          "title": "Penyampaian Laporan Keuangan Interim Yang Tidak Diaudit",
+          "section": "Informasi mengenai anak perusahaan Perseroan sebagai berikut ",
+          "kind": "filing",
+          "score": 0.2335,
           "matched": false
         }
       ],
-      "latencyMs": 734,
+      "latencyMs": 1035,
       "failures": []
     },
     {
@@ -155,14 +155,14 @@
           "title": "Penyampaian Laporan Keuangan Interim Yang Tidak Diaudit",
           "section": "Laporan perubahan ekuitas [baris komponen] Statement of changes in equity [line items]",
           "kind": "filing",
-          "score": 0.5192,
+          "score": 0.5195,
           "matched": true
         },
         {
           "title": "Penyampaian Laporan Keuangan Interim Yang Tidak Diaudit",
           "section": "Laporan perubahan ekuitas Statement of changes in equity",
           "kind": "filing",
-          "score": 0.516,
+          "score": 0.5164,
           "matched": true
         },
         {
@@ -176,11 +176,11 @@
           "title": "Penyampaian Laporan Keuangan Interim Yang Tidak Diaudit",
           "section": "Laporan perubahan ekuitas Statement of changes in equity",
           "kind": "filing",
-          "score": 0.5039,
+          "score": 0.5042,
           "matched": true
         }
       ],
-      "latencyMs": 736,
+      "latencyMs": 3100,
       "failures": []
     },
     {
@@ -221,7 +221,7 @@
           "matched": false
         }
       ],
-      "latencyMs": 536,
+      "latencyMs": 1055,
       "failures": []
     },
     {
@@ -251,7 +251,7 @@
           "title": "Penyampaian Laporan Keuangan Interim Yang Tidak Diaudit",
           "section": "Ringkasan",
           "kind": "filing",
-          "score": 0.3459,
+          "score": 0.346,
           "matched": true
         },
         {
@@ -262,7 +262,7 @@
           "matched": false
         }
       ],
-      "latencyMs": 709,
+      "latencyMs": 721,
       "failures": []
     },
     {
@@ -292,25 +292,25 @@
           "title": "Jadwal Dividen Tunai Interim",
           "section": "Dividend distribution schedule ",
           "kind": "announcement",
-          "score": 0.5911,
+          "score": 0.5912,
           "matched": true
         },
         {
           "title": "Jadwal Dividen Tunai Interim",
           "section": "2. INA_Pengumuman Dividen Interim Q3 2026.pdf",
           "kind": "announcement",
-          "score": 0.5862,
+          "score": 0.5858,
           "matched": true
         },
         {
           "title": "Jadwal Dividen Tunai Interim",
           "section": "Data Keuangan per 30 Juni 2026 yang mendasari pembagian Dividen adalah sebagai berikut",
           "kind": "announcement",
-          "score": 0.5837,
+          "score": 0.5838,
           "matched": true
         }
       ],
-      "latencyMs": 569,
+      "latencyMs": 720,
       "failures": []
     },
     {
@@ -326,7 +326,7 @@
           "title": "Penyampaian Laporan Tahunan & Keberlanjutan dan ESG",
           "section": "Ringkasan",
           "kind": "filing",
-          "score": 0.3224,
+          "score": 0.3225,
           "matched": true
         },
         {
@@ -340,7 +340,7 @@
           "title": "Penyampaian Laporan Keuangan Interim yang Ditelaah secara Terbatas",
           "section": "Ringkasan",
           "kind": "filing",
-          "score": 0.2014,
+          "score": 0.2017,
           "matched": false
         },
         {
@@ -354,11 +354,11 @@
           "title": "Informasi atau Fakta Material lainnya",
           "section": "Ringkasan",
           "kind": "announcement",
-          "score": 0.1964,
+          "score": 0.1961,
           "matched": false
         }
       ],
-      "latencyMs": 602,
+      "latencyMs": 545,
       "failures": []
     },
     {
@@ -374,14 +374,14 @@
           "title": "Penjelasan atas Pemberitaan Media Massa",
           "section": "BUMI",
           "kind": "news",
-          "score": 0.4221,
+          "score": 0.4223,
           "matched": true
         },
         {
           "title": "Penjelasan atas Pemberitaan Media Massa",
           "section": "BUMI",
           "kind": "news",
-          "score": 0.4121,
+          "score": 0.4123,
           "matched": true
         },
         {
@@ -395,18 +395,18 @@
           "title": "Penjelasan atas Pemberitaan Media Massa",
           "section": "Ringkasan",
           "kind": "news",
-          "score": 0.2654,
+          "score": 0.2651,
           "matched": true
         },
         {
           "title": "Penjelasan atas Pemberitaan Media Massa",
           "section": "We submit the explanation as follows ",
           "kind": "news",
-          "score": 0.2646,
+          "score": 0.2644,
           "matched": true
         }
       ],
-      "latencyMs": 2075,
+      "latencyMs": 735,
       "failures": []
     },
     {
@@ -454,7 +454,7 @@
           "matched": true
         }
       ],
-      "latencyMs": 633,
+      "latencyMs": 1224,
       "failures": []
     },
     {
@@ -470,7 +470,7 @@
           "title": "Penyampaian Laporan Tahunan & Keberlanjutan dan ESG",
           "section": "Penjelasan",
           "kind": "filing",
-          "score": 0.336,
+          "score": 0.3361,
           "matched": false
         },
         {
@@ -484,25 +484,25 @@
           "title": "Penyampaian Laporan Keuangan Interim Yang Tidak Diaudit",
           "section": "Ringkasan",
           "kind": "filing",
-          "score": 0.2392,
+          "score": 0.2386,
           "matched": true
         },
         {
           "title": "Penyampaian Laporan Keuangan Interim Yang Tidak Diaudit",
           "section": "Informasi mengenai anak perusahaan Perseroan sebagai berikut ",
           "kind": "filing",
-          "score": 0.2358,
+          "score": 0.2367,
           "matched": true
         },
         {
           "title": "Penyampaian Laporan Keuangan",
           "section": "Ringkasan",
           "kind": "filing",
-          "score": 0.2327,
+          "score": 0.2334,
           "matched": true
         }
       ],
-      "latencyMs": 725,
+      "latencyMs": 1068,
       "failures": []
     },
     {
@@ -518,7 +518,7 @@
           "title": "Penyampaian Laporan Keberlanjutan dan ESG",
           "section": "ADRO",
           "kind": "announcement",
-          "score": 0.4522,
+          "score": 0.452,
           "matched": false
         },
         {
@@ -550,7 +550,7 @@
           "matched": true
         }
       ],
-      "latencyMs": 1025,
+      "latencyMs": 659,
       "failures": []
     }
   ],
@@ -564,7 +564,7 @@
       "ndcgAtK": 0.8442441461309548,
       "evidenceCoverage": 1
     },
-    "totalLatencyMs": 10280
+    "totalLatencyMs": 13010
   },
   "byCategory": [
     {
@@ -690,8 +690,8 @@
   ],
   "metadata": {
     "mode": "live",
-    "gitSha": "e3c727c",
-    "indexVersion": "rag-mxbwxc8p-cctkk",
+    "gitSha": "f4fad4e",
+    "indexVersion": "rag-mxbytecf-cctkk",
     "collection": "telaah_document_chunks",
     "chunks": 5871
   }

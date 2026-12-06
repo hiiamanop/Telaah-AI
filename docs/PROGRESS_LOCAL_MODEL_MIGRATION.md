@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-06 18:21 WIB
 
-Status: local chat and local vision run on Ollama; embeddings remain hosted on OpenCode Go. The app image is deployed from `main`.
+Status: historical migration record. Local chat and local vision run on Ollama; embeddings remain hosted on OpenCode Go. Current runtime and index state: `docs/ARCHITECTURE.md`.
 
 ---
 
@@ -17,7 +17,7 @@ while keeping the RAG pipeline, grounding, refusal guardrails, and evaluation us
 
 ---
 
-## 2. Current infrastructure state
+## 2. Infrastructure state at migration time
 
 | Component | State |
 |---|---|

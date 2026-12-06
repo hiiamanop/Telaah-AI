@@ -37,6 +37,7 @@
 - [x] Default document limit raised from 10 to 30; the clean rebuild used 20 per symbol.
 - [x] `--rebuild` requires `--all`, deletes the dense collection once, and aborts on delete failure or an empty scrape.
 - [x] Candidate pool widened from 20 to 50 before reranking.
+- [x] Embedding client retries 429/5xx; a rebuild aborts on skipped dense vectors.
 - [x] Rerank weights high-signal section terms (`segmen`, `strategi`, `prospek`, `margin`, `tata kelola`, `risiko`, `arus kas`, `ekuitas`, etc.).
 - [x] Tests for heading false positives, index selection/priority, collection deletion, weighted rerank, and candidate width.
 
@@ -47,7 +48,7 @@
 - Dense collection: `telaah_document_chunks`, rebuilt clean.
 - Sparse snapshot: `data/rag_index/bm25.json`.
 - Live report records git SHA, index version, collection, chunk count, and the retrieved top-5 for failures.
-- Rebuild command: `npm run rag:index -- --all --limit=20 --rebuild` (a subset or single-symbol `--rebuild` is refused). Verified end-to-end: 100 documents, 5,871 chunks.
+- Rebuild command: `npm run rag:index -- --all --limit=20 --rebuild` (a subset or single-symbol `--rebuild` is refused). Verified end-to-end at `f4fad4e`: 100 documents, 5,871 chunks, 5,871 dense, 0 skipped.
 - Corpus check: `grep -i margin` over the BBCA BM25 chunks returns 0 matches; full MD&A is not in the attachment set.
 
 ## Remaining gap
@@ -64,7 +65,7 @@ Next options:
 
 | Check | Result |
 |---|---|
-| `npm test` | 543 passing / 96 files |
+| `npm test` | 545 passing / 96 files |
 | `npx tsc --noEmit` | clean |
 | `npm run lint` | 0 errors; existing warnings only |
 | `npm run build` | succeeds |

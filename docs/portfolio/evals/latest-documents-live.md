@@ -1,17 +1,16 @@
 # Document Evaluation Report
 
-Generated: 2026-12-06T14:04:33.711Z
+Generated: 2026-12-06T14:57:40.119Z
 
 Top-k: 5
-
 
 ## Provenance
 
 | Field | Value |
 |---|---|
 | Mode | live |
-| Git | e3c727c |
-| Index | rag-mxbwxc8p-cctkk |
+| Git | f4fad4e |
+| Index | rag-mxbytecf-cctkk |
 | Collection | telaah_document_chunks |
 | Chunks | 5871 |
 
@@ -29,7 +28,7 @@ Top-k: 5
 | Citation precision | n/a |
 | Citation recall | n/a |
 | Numeric grounding | n/a |
-| Total latency | 10280 ms |
+| Total latency | 13010 ms |
 
 ## By category
 

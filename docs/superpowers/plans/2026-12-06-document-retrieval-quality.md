@@ -31,7 +31,7 @@
 ### Task 3: Clean rebuild
 
 - [x] Add `deleteCollection` to `QdrantDocumentStore`.
-- [x] Make `--rebuild` require `--all`, delete once, and abort on failure or empty output.
+- [x] Make `--rebuild` require `--all`, prepare all chunks before deleting, and abort on failure, empty output, or skipped dense vectors.
 - [x] Rebuild sparse+dense for BBCA, TLKM, BUMI, GOTO, ADRO.
 - [x] Verify collection count and per-symbol chunks.
 

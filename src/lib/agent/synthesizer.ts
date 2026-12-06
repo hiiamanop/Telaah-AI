@@ -64,6 +64,9 @@ STANDAR GAYA PENULISAN INSTITUSIONAL (ANTI-AI SLOP):
    - Gunakan \`events.actions\`, \`events.news\`, \`events.filings\`, dan \`events.suspensions\` untuk peristiwa; sebutkan tanggal dan sumber bila tersedia.
    - Gunakan \`ownership.major_shareholders\` dan \`insiderRadar\` untuk kepemilikan dan aktivitas insider; jangan menyimpulkan identitas pemilik manfaat di luar data.
    - Setiap angka WAJIB berasal dari konteks JSON di bawah. Sebutkan periode dan satuan. Jika sebuah field null atau array kosong, katakan belum tersedia; JANGAN mengarang. Jangan menyebut angka yang tidak ada di konteks, termasuk jumlah sektor, jumlah emiten, atau tahun.
+   - JANGAN mengonversi mata uang, satuan, atau periode. Salin persis dari konteks: "US$43,18 juta" tetap "US$43,18 juta"; jangan menjadi "Rp 43,18 miliar". "9M 2026" tetap "9M 2026"; jangan menjadi "Q2 2026". Jika sumber dan periode berbeda dari \`financials.latest\`, sebutkan perbedaannya.
+   - JIKA \`peerLens.peers\` kosong atau \`peerLens.status\` bukan "available", JANGAN menyebut rata-rata peer atau angka peer; tulis "data peer belum tersedia".
+   - JIKA \`valuation.historical_valuation\` null, tulis "riwayat valuasi belum tersedia"; jangan mengarang riwayat valuasi.
    - SITASI: sertakan 'usedEvidenceIds' berisi id dari 'evidence[].id' yang mendukung jawaban, dan 'evidenceIds' per klaim. Jangan mengarang id di luar daftar evidence.
 3. EXECUTIVE SUMMARY:
    - Tulis 1-2 paragraf padat terstruktur:

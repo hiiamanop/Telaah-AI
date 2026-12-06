@@ -1,6 +1,6 @@
 # Theory Evaluation Report
 
-Generated: 2026-12-06T10:30:24.477Z
+Generated: 2026-12-06T10:46:57.736Z
 
 ## Summary
 
@@ -10,13 +10,13 @@ Generated: 2026-12-06T10:30:24.477Z
 | Theory / guard | 21 / 6 |
 | Passed | 27 |
 | Pass rate | 100.0% |
-| Deterministic fallback (theory) | 2/21 (9.5%) |
+| Deterministic fallback (theory) | 1/21 (4.8%) |
 | Route accuracy | 100.0% |
 | Retrieval accuracy | 100.0% |
 | Citation coverage | 100.0% |
 | Keyword pass rate | 100.0% |
 | Safety rate | 100.0% |
-| Total latency | 285876 ms |
+| Total latency | 298787 ms |
 
 ## By category
 

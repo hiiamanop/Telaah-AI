@@ -41,7 +41,7 @@
 
 - [x] Run live mode against Qdrant + configured model.
 - [x] Record 27/27 route/retrieval/citation/safety.
-- [x] Record deterministic fallback 2/21 (9.5%); 19/21 generated accepted.
+- [x] Record deterministic fallback 1/21 (4.8%); 20/21 generated accepted.
 - [x] Commit `latest-theory-live.*` and `latest-theory-fixture.*`.
 
 ### Task 5: Docs and verification

@@ -1,6 +1,6 @@
 # Theory Evaluation Report
 
-Generated: 2026-12-06T10:31:21.893Z
+Generated: 2026-12-06T10:41:44.745Z
 
 ## Summary
 
@@ -16,7 +16,7 @@ Generated: 2026-12-06T10:31:21.893Z
 | Citation coverage | 100.0% |
 | Keyword pass rate | 100.0% |
 | Safety rate | 100.0% |
-| Total latency | 22 ms |
+| Total latency | 20 ms |
 
 ## By category
 

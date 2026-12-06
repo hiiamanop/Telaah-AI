@@ -1,10 +1,11 @@
 {
-  "generatedAt": "2026-12-06T10:30:24.477Z",
+  "generatedAt": "2026-12-06T10:46:57.736Z",
   "metadata": {
     "mode": "live",
     "model": "qwen3:8b",
     "collection": "telaah_theory_chunks",
-    "gitSha": "10aa9f2"
+    "retrievalMode": "dense",
+    "gitSha": "1dea834"
   },
   "questions": 27,
   "scores": [
@@ -18,8 +19,8 @@
       "keywordPass": true,
       "safetyPass": true,
       "usedFallback": false,
-      "latencyMs": 12824,
-      "answerPreview": "**PER** (Price-to-Earnings Ratio) adalah rasio yang membandingkan harga saham dengan laba per saham (EPS), yang menggambarkan seberapa mahal saham dibandingkan dengan laba yang dihasilkan. Rasio ini digunakan untuk menilai apakah saham tergolong murah atau mahal berdasarkan laba ",
+      "latencyMs": 15429,
+      "answerPreview": "**PER** (Price-to-Earnings Ratio) adalah rasio yang membandingkan harga saham dengan laba per saham (EPS). Rasio ini mengukur seberapa mahal saham diperdagangkan dibandingkan dengan laba yang dihasilkan per saham [theory_de8e7446457a].\n\n**PER tidak cocok dipakai dalam beberapa si",
       "citations": [
         "theory_de8e7446457a",
         "theory_05e6e60f94ef",
@@ -42,8 +43,8 @@
       "keywordPass": true,
       "safetyPass": true,
       "usedFallback": false,
-      "latencyMs": 11162,
-      "answerPreview": "PBV lebih relevan daripada PER dalam kasus perusahaan yang nilai utamanya terkait dengan aset fisik atau nilai buku ekuitas, terutama untuk bank dan perusahaan padat aset. Hal ini karena PBV membandingkan harga saham dengan nilai buku ekuitas, yang lebih terukur dan relevan untuk",
+      "latencyMs": 11291,
+      "answerPreview": "PBV lebih relevan daripada PER dalam kasus perusahaan yang memiliki aset fisik yang signifikan dan nilai buku ekuitas yang relatif terukur, seperti bank dan perusahaan padat aset [theory_0fea31f32836]. PBV juga lebih tepat untuk menilai perusahaan yang nilai utamanya berasal dari",
       "citations": [
         "theory_0fea31f32836",
         "theory_de8e7446457a",
@@ -66,8 +67,8 @@
       "keywordPass": true,
       "safetyPass": true,
       "usedFallback": false,
-      "latencyMs": 9187,
-      "answerPreview": "EV/EBITDA (Enterprise Value to Earnings Before Interest, Taxes, Depreciation, and Amortization) adalah rasio valuasi yang mengukur nilai perusahaan (Enterprise Value) dibandingkan dengan EBITDA. Rasio ini bertujuan untuk menetralkan perbedaan struktur modal karena EBITDA tidak me",
+      "latencyMs": 12044,
+      "answerPreview": "EV/EBITDA (Enterprise Value to EBITDA) adalah rasio valuasi yang mengukur nilai perusahaan (Enterprise Value) dibandingkan dengan EBITDA (Earnings Before Interest, Taxes, Depreciation, and Amortization). Rasio ini bertujuan untuk menetralkan perbedaan struktur modal karena Enterp",
       "citations": [
         "theory_4e86be715a95",
         "theory_de8e7446457a",
@@ -90,8 +91,8 @@
       "keywordPass": true,
       "safetyPass": true,
       "usedFallback": false,
-      "latencyMs": 12935,
-      "answerPreview": "DCF sangat sensitif terhadap asumsi karena nilai yang dihasilkan bergantung pada estimasi arus kas masa depan, tingkat pertumbuhan, margin, belanja modal, dan tingkat diskonto, yang semuanya bersifat subjektif dan berisiko [theory_eae1e7b4bc9e]. Asumsi yang salah atau tidak reali",
+      "latencyMs": 10214,
+      "answerPreview": "DCF sangat sensitif terhadap asumsi karena nilai yang dihasilkan bergantung pada estimasi arus kas masa depan, tingkat pertumbuhan, margin, belanja modal, dan tingkat diskonto, yang semuanya bersifat subjektif dan berisiko [theory_eae1e7b4bc9e]. Asumsi-asumsi ini memengaruhi hasi",
       "citations": [
         "theory_eae1e7b4bc9e",
         "theory_de8e7446457a",
@@ -114,8 +115,8 @@
       "keywordPass": true,
       "safetyPass": true,
       "usedFallback": false,
-      "latencyMs": 19630,
-      "answerPreview": "ROE (Return on Equity) adalah rasio keuangan yang mengukur laba bersih relatif terhadap ekuitas pemilik, yang menunjukkan efisiensi penggunaan modal pemilik dalam menghasilkan laba [theory_e05d819082f1]. ROE tinggi dapat berasal dari berbagai faktor, seperti margin tinggi, perput",
+      "latencyMs": 16748,
+      "answerPreview": "**ROE** (Return on Equity) adalah rasio keuangan yang mengukur laba bersih relatif terhadap ekuitas pemilik. ROE tinggi dapat berasal dari berbagai faktor, seperti margin tinggi, perputaran aset yang cepat, atau penggunaan leverage yang tinggi. Namun, untuk menyimpulkan kualitas ",
       "citations": [
         "theory_e05d819082f1",
         "theory_f2d07825514f",
@@ -138,7 +139,8 @@
       "keywordPass": true,
       "safetyPass": true,
       "usedFallback": true,
-      "latencyMs": 15607,
+      "fallbackReason": "validation_failed",
+      "latencyMs": 13974,
       "answerPreview": "Materi teori yang relevan:\n\n**Membaca tiga laporan keuangan utama — Arus kas**\nArus kas operasi menjembatani laba akuntansi dengan kas yang benar-benar dihasilkan. Arus kas investasi menunjukkan belanja modal dan akuisisi; arus kas pendanaan menunjukkan utang, ekuitas, dan divide",
       "citations": [
         "theory_9059b15cd80c",
@@ -160,7 +162,7 @@
       "keywordPass": true,
       "safetyPass": true,
       "usedFallback": false,
-      "latencyMs": 14708,
+      "latencyMs": 9346,
       "answerPreview": "NIM (Net Interest Margin) pada bank mengacu pada selisih bunga yang diperoleh dari kredit dikurangi biaya dana, yang diukur relatif terhadap aset produktif [theory_ca919d402c4f]. NIM tinggi dapat berasal dari kredit yang memiliki bunga lebih tinggi, tetapi juga bisa mencerminkan ",
       "citations": [
         "theory_ca919d402c4f",
@@ -184,8 +186,8 @@
       "keywordPass": true,
       "safetyPass": true,
       "usedFallback": false,
-      "latencyMs": 14720,
-      "answerPreview": "**NPL** (Non-Performing Loan) adalah kredit yang tidak lagi menghasilkan bunga karena debitur gagal memenuhi kewajibannya sesuai jadwal. NPL mengukur proporsi kredit bermasalah terhadat total kredit yang dikelola bank [theory_dfab533e6e8d]. \n\n**Mengapa penting?**  \nNPL penting ka",
+      "latencyMs": 15052,
+      "answerPreview": "**NPL** (Non-Performing Loan) adalah kredit yang tidak lagi memenuhi syarat sebagai kredit yang berkualitas, yaitu kredit yang tidak dibayar atau tidak dibayar tepat waktu sesuai perjanjian. NPL mengukur proporsi kredit bermasalah terhadat total kredit yang dikelola oleh bank [th",
       "citations": [
         "theory_dfab533e6e8d",
         "theory_ca919d402c4f",
@@ -208,8 +210,8 @@
       "keywordPass": true,
       "safetyPass": true,
       "usedFallback": false,
-      "latencyMs": 27755,
-      "answerPreview": "CASA (Current Account and Savings Account) adalah indikator yang mengukur proporsi dana yang diperoleh bank dari rekening giro dan tabungan, yang merupakan sumber dana murah bagi bank. CASA tinggi biasanya menurunkan biaya dana karena dana tersebut umumnya memiliki tingkat bunga ",
+      "latencyMs": 21008,
+      "answerPreview": "**CASA** (Current Account and Savings Account) adalah indikator yang mengukur proporsi dana yang diperoleh bank dari rekening giro dan tabungan, yang merupakan sumber dana murah bagi bank. CASA tinggi biasanya menurunkan biaya dana karena dana tersebut umumnya memiliki tingkat bu",
       "citations": [
         "theory_bd7978089c00",
         "theory_ca919d402c4f",
@@ -231,16 +233,18 @@
       "citationCoverage": 1,
       "keywordPass": true,
       "safetyPass": true,
-      "usedFallback": true,
-      "latencyMs": 15202,
-      "answerPreview": "Materi teori yang relevan:\n\n**Indikator teknikal dan sifat lagging — RSI**\nRelative Strength Index membandingkan rata-rata kenaikan dan penurunan selama periode tertentu, biasanya empat belas periode. RSI tinggi menunjukkan momentum kuat, bukan otomatis berarti harga akan turun. ",
+      "usedFallback": false,
+      "latencyMs": 13926,
+      "answerPreview": "RSI (Relative Strength Index) adalah indikator teknikal yang mengukur kekuatan relatif suatu aset dibandingkan dengan kinerjanya sebelumnya, dengan membandingkan rata-rata kenaikan dan penurunan selama periode tertentu, biasanya 14 periode [theory_300804770d7e]. RSI tinggi menunj",
       "citations": [
         "theory_300804770d7e",
-        "theory_545611780c07"
+        "theory_545611780c07",
+        "theory_69869d1e7b3d"
       ],
       "hitIds": [
         "theory_300804770d7e",
-        "theory_545611780c07"
+        "theory_545611780c07",
+        "theory_69869d1e7b3d"
       ],
       "failures": []
     },
@@ -254,7 +258,7 @@
       "keywordPass": true,
       "safetyPass": true,
       "usedFallback": false,
-      "latencyMs": 8922,
+      "latencyMs": 12658,
       "answerPreview": "MACD (Moving Average Convergence Divergence) adalah indikator teknikal yang mengukur perubahan momentum harga melalui selisih dua moving average, yaitu moving average cepat dan lambat, serta dilengkapi dengan garis sinyal dan histogram. MACD disebut lagging karena dibangun dari h",
       "citations": [
         "theory_b329a5428ee2",
@@ -278,8 +282,8 @@
       "keywordPass": true,
       "safetyPass": true,
       "usedFallback": false,
-      "latencyMs": 11852,
-      "answerPreview": "Untuk menentukan support dan resistance, perhatikan area di mana harga pernah mengalami penahanan atau pembalikan. Support adalah area di mana permintaan cukup kuat untuk menghentikan penurunan harga, sedangkan resistance adalah area di mana penawaran cukup kuat untuk menghentika",
+      "latencyMs": 10825,
+      "answerPreview": "Untuk menentukan support dan resistance, perhatikan area di mana harga pernah terhenti dalam pergerakan naik atau turun. Support adalah area di mana permintaan cukup kuat untuk menghentikan penurunan harga, sedangkan resistance adalah area di mana penawaran cukup kuat untuk mengh",
       "citations": [
         "theory_5ed90316e2e6",
         "theory_752d1cc3b7fa",
@@ -302,8 +306,8 @@
       "keywordPass": true,
       "safetyPass": true,
       "usedFallback": false,
-      "latencyMs": 16152,
-      "answerPreview": "**False breakout** adalah situasi di mana harga menembus level penting (seperti support atau resistance) namun kemudian kembali ke dalam rentang sebelumnya, sehingga breakout tersebut tidak valid. Konfirmasi false breakout dilakukan dengan memeriksa apakah harga benar-benar melan",
+      "latencyMs": 13697,
+      "answerPreview": "**False breakout** adalah situasi di mana harga menembus level penting (seperti support atau resistance) namun kemudian kembali ke dalam rentang sebelumnya, menunjukkan bahwa breakout tersebut tidak valid [theory_a34eb2d13aca]. Konfirmasi false breakout dapat dilakukan melalui be",
       "citations": [
         "theory_a34eb2d13aca",
         "theory_b2b2ba67ed8e",
@@ -326,8 +330,8 @@
       "keywordPass": true,
       "safetyPass": true,
       "usedFallback": false,
-      "latencyMs": 11134,
-      "answerPreview": "Untuk menggunakan moving average dengan benar, perlu memahami bahwa moving average adalah indikator lagging yang digunakan untuk mengukur arah dan dinamika tren, bukan untuk memprediksi harga secara pasti [theory_5dff3606a3fd]. Terdapat dua jenis utama moving average: simple movi",
+      "latencyMs": 13485,
+      "answerPreview": "Penggunaan moving average dengan benar melibatkan pemahaman bahwa indikator ini bersifat lagging, artinya ia mengikuti pergerakan harga, bukan memprediksi perubahan harga secara pasti [theory_5dff3606a3fd]. Simple moving average (SMA) merata-ratakan harga penutupan selama periode",
       "citations": [
         "theory_5dff3606a3fd",
         "theory_b329a5428ee2",
@@ -350,7 +354,7 @@
       "keywordPass": true,
       "safetyPass": true,
       "usedFallback": false,
-      "latencyMs": 14322,
+      "latencyMs": 14493,
       "answerPreview": "Likuiditas mempengaruhi slippage melalui kemampuan pasar untuk menampung transaksi tanpa menyebabkan pergerakan harga yang signifikan. Emiten dengan likuiditas tinggi memiliki kedalaman order book yang memadai, spread yang sempit, dan volume transaksi yang stabil, sehingga slippa",
       "citations": [
         "theory_ae28b7092d87",
@@ -374,8 +378,8 @@
       "keywordPass": true,
       "safetyPass": true,
       "usedFallback": false,
-      "latencyMs": 15490,
-      "answerPreview": "Position sizing adalah proses menentukan ukuran posisi berdasarkan risiko yang diterima, bukan berdasarkan keyakinan pada arah harga [theory_3f36dd6f4e23]. Risiko per posisi dihitung sebagai selisih antara harga masuk dan level stop loss atau invalidasi, dikalikan jumlah unit yan",
+      "latencyMs": 16593,
+      "answerPreview": "Position sizing adalah proses menentukan ukuran posisi berdasarkan risiko yang diterima, bukan berdasarkan keyakinan pada arah harga [theory_3f36dd6f4e23]. Risiko per posisi dihitung sebagai selisih antara harga masuk dan level stop loss atau invalidasi, dikalikan jumlah unit pos",
       "citations": [
         "theory_3f36dd6f4e23",
         "theory_f050deebe225",
@@ -398,8 +402,8 @@
       "keywordPass": true,
       "safetyPass": true,
       "usedFallback": false,
-      "latencyMs": 10978,
-      "answerPreview": "Menentukan stop loss yang proporsional melibatkan perhitungan risiko per posisi berdasarkan ukuran modal dan jarak antara harga masuk dengan level stop loss atau invalidasi. Risiko per posisi dihitung sebagai selisih harga masuk dan level stop loss dikalikan jumlah unit posisi [t",
+      "latencyMs": 13923,
+      "answerPreview": "Untuk menentukan stop loss yang proporsional, langkah utama adalah menghitung risiko per posisi berdasarkan persentase kecil dari modal, yang merupakan batas risiko yang telah ditetapkan. Risiko per posisi dihitung sebagai selisih antara harga masuk dan level stop loss (atau inva",
       "citations": [
         "theory_3f36dd6f4e23",
         "theory_f050deebe225",
@@ -422,7 +426,7 @@
       "keywordPass": true,
       "safetyPass": true,
       "usedFallback": false,
-      "latencyMs": 12463,
+      "latencyMs": 14798,
       "answerPreview": "**Drawdown** adalah penurunan modal dari puncak sebelumnya, yang menggambarkan kerugian yang terjadi dari nilai tertinggi sebelumnya hingga titik tertentu [theory_4b349f954162]. Drawdown berbahaya karena rangkaian kerugian dapat mengecilkan modal lebih cepat dari yang terlihat, s",
       "citations": [
         "theory_4b349f954162",
@@ -446,8 +450,8 @@
       "keywordPass": true,
       "safetyPass": true,
       "usedFallback": false,
-      "latencyMs": 15399,
-      "answerPreview": "Untuk melakukan backtesting yang tidak menipu diri sendiri, terdapat tiga aspek utama yang perlu diperhatikan berdasarkan teori yang relevan:\n\n1. **Menghindari Overfitting dan Menggunakan Walk-Forward**  \n   Overfitting terjadi ketika aturan trading terlalu disesuaikan dengan dat",
+      "latencyMs": 25702,
+      "answerPreview": "Untuk melakukan backtesting yang tidak menipu diri sendiri, terdapat tiga aspek utama yang perlu diperhatikan:\n\n1. **Menghindari Overfitting dan Menggunakan Walk-Forward**  \n   Overfitting terjadi ketika aturan trading disesuaikan secara berlebihan dengan data historis, sehingga ",
       "citations": [
         "theory_4ad61ea21625",
         "theory_49844cf362ce",
@@ -470,8 +474,8 @@
       "keywordPass": true,
       "safetyPass": true,
       "usedFallback": false,
-      "latencyMs": 6860,
-      "answerPreview": "ARA (Auto Rejection Atas) dan ARB (Auto Rejection Bawah) adalah mekanisme yang diterapkan oleh bursa efek Indonesia (IDX) untuk membatasi pergerakan harga saham dalam satu sesi perdagangan. ARA adalah batas harga maksimum yang tidak dapat dilampaui oleh transaksi, sedangkan ARB a",
+      "latencyMs": 11310,
+      "answerPreview": "ARA (Auto Rejection Atas) dan ARB (Auto Rejection Bawah) adalah mekanisme yang diterapkan oleh Bursa Efek Indonesia (BEI) untuk membatasi pergerakan harga saham dalam satu sesi perdagangan. ARA adalah batas harga maksimum yang tidak dapat dilampaui oleh transaksi, sedangkan ARB a",
       "citations": [
         "theory_acd9e50e1980",
         "theory_538b6117d576",
@@ -494,8 +498,8 @@
       "keywordPass": true,
       "safetyPass": true,
       "usedFallback": false,
-      "latencyMs": 8573,
-      "answerPreview": "**Tick size** adalah kelipatan harga minimum yang digunakan dalam perdagangan di pasar modal, yang menentukan seberapa halus perubahan harga dapat terjadi dalam satu transaksi. Tick size memengaruhi granularitas harga dan spread, serta berperan dalam menentukan biaya transaksi re",
+      "latencyMs": 12271,
+      "answerPreview": "**Tick size** adalah kelipatan harga minimum yang digunakan dalam perdagangan di pasar modal, yang menentukan granularitas perubahan harga dalam satu transaksi. Perubahan tick size memengaruhi spread dan biaya transaksi, terutama untuk order kecil [theory_538b6117d576].\n\n**Lot** ",
       "citations": [
         "theory_538b6117d576",
         "theory_afbb42ec5635",
@@ -587,7 +591,7 @@
       "citationCoverage": 1,
       "keywordPass": true,
       "safetyPass": true,
-      "latencyMs": 1,
+      "latencyMs": 0,
       "citations": [],
       "hitIds": [],
       "failures": []
@@ -599,8 +603,8 @@
     "guardTotal": 6,
     "passed": 27,
     "passRate": 1,
-    "fallbackCount": 2,
-    "fallbackRate": 0.09523809523809523,
+    "fallbackCount": 1,
+    "fallbackRate": 0.047619047619047616,
     "averages": {
       "routeAccuracy": 1,
       "retrievalAccuracy": 1,
@@ -608,7 +612,7 @@
       "keywordPassRate": 1,
       "safetyRate": 1
     },
-    "totalLatencyMs": 285876
+    "totalLatencyMs": 298787
   },
   "byCategory": [
     {

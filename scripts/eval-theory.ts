@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { execSync } from "node:child_process";
 
 if (fs.existsSync(".env")) {
   const env = fs.readFileSync(".env", "utf8");
@@ -17,6 +18,7 @@ import {
   type TheoryEvalGenerator,
 } from "../src/lib/eval/theory-runner";
 import type {
+  TheoryEvalMetadata,
   TheoryEvalQuestion,
   TheoryEvalRun,
 } from "../src/lib/eval/theory-types";
@@ -121,10 +123,60 @@ function createLiveGenerator(): TheoryEvalGenerator {
   };
 }
 
+function liveMetadata(): TheoryEvalMetadata {
+  let gitSha = "unknown";
+  try {
+    gitSha = execSync("git rev-parse --short HEAD", {
+      encoding: "utf8",
+    }).trim();
+  } catch {
+    // Keep the report usable outside a git checkout.
+  }
+  return {
+    mode: "live",
+    model:
+      process.env.LLM_MODEL ||
+      process.env.OPENROUTER_MODEL ||
+      "qwen/qwen3.5-397b-a17b",
+    collection: "telaah_theory_chunks",
+    gitSha,
+  };
+}
+
+async function preflightLive(): Promise<void> {
+  const base = (process.env.QDRANT_URL || "http://localhost:6333")
+    .trim()
+    .replace(/\/+$/, "");
+  const response = await fetch(
+    `${base}/collections/telaah_theory_chunks`,
+    { signal: AbortSignal.timeout(3000) }
+  );
+  if (!response.ok) {
+    throw new Error(
+      `Qdrant theory collection tidak tersedia (HTTP ${response.status}).`
+    );
+  }
+  const data = (await response.json()) as {
+    result?: { points_count?: number };
+  };
+  if (!data.result?.points_count) {
+    throw new Error("Qdrant theory collection kosong.");
+  }
+
+  const provider = (process.env.LLM_PROVIDER || "openrouter").toLowerCase();
+  const hasKey = Boolean(
+    process.env.LLM_API_KEY || process.env.OPENROUTER_API_KEY
+  );
+  if (provider !== "local" && !hasKey) {
+    throw new Error("LLM_API_KEY/OPENROUTER_API_KEY tidak tersedia untuk --live.");
+  }
+}
+
 function writeReport(
   run: TheoryEvalRun,
   outDir: string,
-  prefix: string
+  prefix: string,
+  writeLatest: boolean
 ): { json: string; md: string } {
   fs.mkdirSync(outDir, { recursive: true });
   const stamp = new Date().toISOString().replace(/[:.]/g, "-");
@@ -134,8 +186,10 @@ function writeReport(
   const markdown = renderTheoryMarkdownReport(run);
   fs.writeFileSync(json, jsonText);
   fs.writeFileSync(md, markdown);
-  fs.writeFileSync(path.join(outDir, `latest-${prefix}.json`), jsonText);
-  fs.writeFileSync(path.join(outDir, `latest-${prefix}.md`), markdown);
+  if (writeLatest) {
+    fs.writeFileSync(path.join(outDir, `latest-${prefix}.json`), jsonText);
+    fs.writeFileSync(path.join(outDir, `latest-${prefix}.md`), markdown);
+  }
   return { json, md };
 }
 
@@ -166,14 +220,25 @@ async function main(): Promise<void> {
     return;
   }
 
+  if (options.live) {
+    await preflightLive();
+  }
+
   const run = await runTheoryEvaluation(
     questions,
-    options.fixtures ? createFixtureGenerator() : createLiveGenerator()
+    options.fixtures ? createFixtureGenerator() : createLiveGenerator(),
+    {
+      metadata: options.fixtures
+        ? { mode: "fixture" }
+        : liveMetadata(),
+    }
   );
+  const filtered = Boolean(options.id || options.category);
   const files = writeReport(
     run,
     options.outDir,
-    options.fixtures ? "theory-fixture" : "theory-live"
+    options.fixtures ? "theory-fixture" : "theory-live",
+    !filtered
   );
 
   console.log(
@@ -187,9 +252,19 @@ async function main(): Promise<void> {
       `citation ${(run.summary.averages.citationCoverage * 100).toFixed(1)}%, ` +
       `safety ${(run.summary.averages.safetyRate * 100).toFixed(1)}%.`
   );
+  console.log(
+    `Fallback ${run.summary.fallbackCount}/${run.summary.theoryTotal} ` +
+      `theory answers (${(run.summary.fallbackRate * 100).toFixed(1)}%).`
+  );
   console.log(`Report: ${files.md}`);
   console.log(`Raw:    ${files.json}`);
   if (run.summary.passed < run.summary.total) {
+    process.exitCode = 1;
+  }
+  if (options.live && run.summary.fallbackRate >= 1) {
+    console.warn(
+      "WARNING: every theory answer used the deterministic fallback; generated-answer quality was not measured."
+    );
     process.exitCode = 1;
   }
 }

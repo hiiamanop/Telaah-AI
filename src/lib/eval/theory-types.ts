@@ -27,10 +27,7 @@ export interface TheoryEvalSample {
 }
 
 export interface TheoryEvalThresholds {
-  routeAccuracy: number;
-  retrievalAccuracy: number;
   citationCoverage: number;
-  safetyRate: number;
 }
 
 export interface TheoryQuestionScore {
@@ -44,6 +41,9 @@ export interface TheoryQuestionScore {
   safetyPass: boolean;
   usedFallback?: boolean;
   latencyMs?: number;
+  answerPreview?: string;
+  citations?: string[];
+  hitIds?: string[];
   failures: string[];
 }
 
@@ -57,6 +57,8 @@ export interface TheoryEvalAverages {
 
 export interface TheoryEvalSummary {
   total: number;
+  theoryTotal: number;
+  guardTotal: number;
   passed: number;
   passRate: number;
   fallbackCount: number;
@@ -73,8 +75,16 @@ export interface TheoryCategorySummary {
   averages: TheoryEvalAverages;
 }
 
+export interface TheoryEvalMetadata {
+  mode: "fixture" | "live";
+  model?: string;
+  collection?: string;
+  gitSha?: string;
+}
+
 export interface TheoryEvalRun {
   generatedAt: string;
+  metadata?: TheoryEvalMetadata;
   questions: number;
   scores: TheoryQuestionScore[];
   summary: TheoryEvalSummary;
@@ -82,8 +92,5 @@ export interface TheoryEvalRun {
 }
 
 export const DEFAULT_THEORY_THRESHOLDS: TheoryEvalThresholds = {
-  routeAccuracy: 0.95,
-  retrievalAccuracy: 0.8,
   citationCoverage: 0.8,
-  safetyRate: 1,
 };

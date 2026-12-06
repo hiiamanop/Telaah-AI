@@ -95,6 +95,11 @@ const IDX_NAMES = IDX_COMPANIES.map((company) =>
     .trim()
 ).filter((name) => name.length >= 8 && name.split(" ").length >= 2);
 
+export function hasIssuerCompanyName(text: string): boolean {
+  const lower = normalize(text);
+  return IDX_NAMES.some((name) => lower.includes(name));
+}
+
 export function hasIssuerReference(text: string): boolean {
   const tokens = text.match(/\b[A-Za-z]{4}\b/g) ?? [];
   if (

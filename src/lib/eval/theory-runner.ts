@@ -3,6 +3,7 @@ import {
   scoreTheoryQuestion,
 } from "./theory-metrics";
 import type {
+  TheoryEvalMetadata,
   TheoryEvalQuestion,
   TheoryEvalRun,
   TheoryEvalSample,
@@ -18,6 +19,7 @@ export type TheoryEvalGenerator = (
 export interface RunTheoryEvaluationOptions {
   thresholds?: Partial<TheoryEvalThresholds>;
   concurrency?: number;
+  metadata?: TheoryEvalMetadata;
 }
 
 export async function runTheoryEvaluation(
@@ -72,6 +74,7 @@ export async function runTheoryEvaluation(
   return buildTheoryEvalRun(
     scores.filter(
       (score): score is TheoryQuestionScore => Boolean(score)
-    )
+    ),
+    options.metadata
   );
 }

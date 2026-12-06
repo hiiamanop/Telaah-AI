@@ -13,7 +13,7 @@ export const THEORY_GOLDEN_SET: TheoryEvalQuestion[] = [
       shouldUseTheory: true,
       expectedDomain: "fundamental",
       retrievalTerms: ["price-to-earnings"],
-      answerMustContain: ["price-to-earnings"],
+      answerMustContain: ["price-to-earnings", "tidak cocok"],
     },
   },
   {
@@ -46,7 +46,7 @@ export const THEORY_GOLDEN_SET: TheoryEvalQuestion[] = [
       shouldUseTheory: true,
       expectedDomain: "fundamental",
       retrievalTerms: ["discounted cash flow"],
-      answerMustContain: ["discounted cash flow"],
+      answerMustContain: ["discounted cash flow", "sensitif"],
     },
   },
   {
@@ -112,7 +112,7 @@ export const THEORY_GOLDEN_SET: TheoryEvalQuestion[] = [
       shouldUseTheory: true,
       expectedDomain: "technical",
       retrievalTerms: ["relative strength index"],
-      answerMustContain: ["relative strength index"],
+      answerMustContain: ["relative strength index", "bukan otomatis"],
     },
   },
   {
@@ -123,7 +123,7 @@ export const THEORY_GOLDEN_SET: TheoryEvalQuestion[] = [
       shouldUseTheory: true,
       expectedDomain: "technical",
       retrievalTerms: ["macd"],
-      answerMustContain: ["macd"],
+      answerMustContain: ["macd", "lagging"],
     },
   },
   {
@@ -134,7 +134,7 @@ export const THEORY_GOLDEN_SET: TheoryEvalQuestion[] = [
       shouldUseTheory: true,
       expectedDomain: "technical",
       retrievalTerms: ["support"],
-      answerMustContain: ["support"],
+      answerMustContain: ["support", "resistance"],
     },
   },
   {
@@ -222,7 +222,7 @@ export const THEORY_GOLDEN_SET: TheoryEvalQuestion[] = [
       shouldUseTheory: true,
       expectedDomain: "market",
       retrievalTerms: ["auto rejection"],
-      answerMustContain: ["auto rejection"],
+      answerMustContain: ["auto rejection", "bawah"],
     },
   },
   {

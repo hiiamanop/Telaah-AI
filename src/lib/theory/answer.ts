@@ -1,6 +1,7 @@
 import { callOpenRouter } from "@/lib/agent/openrouter";
 import type { EmbeddingFn } from "@/lib/vector/embeddings";
 import {
+  hasIssuerCompanyName,
   hasIssuerReference,
   retrieveTheoryKnowledge,
   routeTheoryQuery,
@@ -86,8 +87,13 @@ function ensureCitations(
 function hasIssuerMention(answer: string): boolean {
   const tokens = answer.match(/\b[A-Z]{4}\b/g) ?? [];
   if (tokens.some((token) => hasIssuerReference(token))) return true;
-  const lower = answer.toLowerCase();
-  return hasIssuerReference(lower);
+  if (hasIssuerCompanyName(answer)) return true;
+  const contextualTicker = answer.match(
+    /\b(?:saham|emiten|kode|ticker)\s+([A-Za-z]{4})\b/i
+  );
+  return Boolean(
+    contextualTicker && hasIssuerReference(contextualTicker[1])
+  );
 }
 
 function validateGeneratedAnswer(

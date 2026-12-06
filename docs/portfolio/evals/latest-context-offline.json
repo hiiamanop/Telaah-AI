@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-12-06T12:31:22.709Z",
+  "generatedAt": "2026-12-06T12:41:41.722Z",
   "mode": "offline",
-  "gitSha": "f048881",
+  "gitSha": "b1fa23a",
   "scenarios": [
     {
       "id": "owner-session",
@@ -12,7 +12,7 @@
         "both owners have their own session record"
       ],
       "failures": [],
-      "latencyMs": 6
+      "latencyMs": 5
     },
     {
       "id": "owner-report",
@@ -23,7 +23,7 @@
         "only owner A sees the report blob"
       ],
       "failures": [],
-      "latencyMs": 0
+      "latencyMs": 1
     },
     {
       "id": "owner-overwrite",
@@ -45,7 +45,7 @@
         "same-owner conversations stayed isolated"
       ],
       "failures": [],
-      "latencyMs": 1
+      "latencyMs": 0
     },
     {
       "id": "session-reset",
@@ -56,7 +56,7 @@
         "messages/display cleared; epoch advanced"
       ],
       "failures": [],
-      "latencyMs": 0
+      "latencyMs": 1
     },
     {
       "id": "same-symbol",
@@ -89,7 +89,7 @@
         "stale snapshot rejected; fresh state kept"
       ],
       "failures": [],
-      "latencyMs": 1
+      "latencyMs": 0
     },
     {
       "id": "idempotent-create",
@@ -122,7 +122,7 @@
         "bulk delete stayed owner-scoped"
       ],
       "failures": [],
-      "latencyMs": 0
+      "latencyMs": 1
     },
     {
       "id": "cache-scope",

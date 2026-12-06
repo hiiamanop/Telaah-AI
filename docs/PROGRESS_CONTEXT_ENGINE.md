@@ -105,7 +105,7 @@
 - [x] Review fix: session creation is one insert-many-if-absent script.
 - [x] Review fix: index entries carry `expiresAt` and expired entries are hidden.
 - [x] Review fix: an empty server snapshot is authoritative, not a hydration failure.
-- [x] Review fix: `?session=` wins on a fresh browser with no local history.
+- [x] Review fix: `?session=` wins on a fresh browser and when localStorage has unrelated chats.
 - [x] Review fix: display epoch test covers a real symbol reset; stale pre-reset epoch returns 409.
 
 ## Verification
@@ -164,6 +164,7 @@ Run against `https://telaah.hiiamanop.my.id` on the feature branch:
 - [x] Real Redis: display PUT advanced meta `version` 1→2 and changed `updatedAt`, proving the Lua CAS writes the anchor.
 - [x] Legacy migration on Redis: version 4 and display epoch 2 preserved; legacy key deleted.
 - [x] Fresh browser with two sessions: `?session=` opened the requested older session, not the newest.
+- [x] Browser with an unrelated local chat: the deep link still opened the requested server session and did not rewrite to the local one.
 - [x] Stale local messages were cleared when the server snapshot was empty.
 - [x] Console had only the pre-existing favicon/quote-stream errors; session requests were 200.
 - [x] Cleanup deleted the test sessions.

@@ -271,6 +271,13 @@ async function main(): Promise<void> {
       process.exitCode = 1;
       return;
     }
+    if (options.rebuild && symbolDense !== symbolChunks) {
+      console.error(
+        `Aborting: ${symbol} skipped ${symbolChunks - symbolDense} dense vectors during rebuild.`
+      );
+      process.exitCode = 1;
+      return;
+    }
     console.log(
       `[${symbol}] indexed ${symbolDocuments} documents, ${symbolChunks} chunks ` +
         `(${symbolDense} dense).`

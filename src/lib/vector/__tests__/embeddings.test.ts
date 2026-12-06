@@ -70,6 +70,33 @@ describe("configurable embeddings", () => {
     expect(body.input).toBe("Laporan keuangan 9M 2026");
   });
 
+  it("retries a transient 429 and then succeeds", async () => {
+    vi.stubEnv("EMBEDDING_RETRY_BASE_MS", "1");
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response("overloaded", { status: 429 })
+      )
+      .mockResolvedValueOnce(embeddingResponse());
+    vi.stubGlobal("fetch", fetchMock);
+
+    const vector = await getEmbedding("test", { kind: "document" });
+    expect(vector).toHaveLength(4096);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("returns null after exhausting retries", async () => {
+    vi.stubEnv("EMBEDDING_RETRY_BASE_MS", "1");
+    vi.stubEnv("EMBEDDING_MAX_ATTEMPTS", "2");
+    const fetchMock = vi.fn(async () =>
+      new Response("overloaded", { status: 503 })
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(getEmbedding("test")).resolves.toBeNull();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
   it("returns null when no embedding key is configured", async () => {
     vi.stubEnv("OPENCODE_GO_API_KEY", "");
     const fetchMock = vi.fn();

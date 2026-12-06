@@ -1,416 +1,253 @@
 # Telaah-AI Architecture
 
-Status: runtime architecture after the document RAG update. Live production baselines are still pending.
+Status: revised 2026-12-06. This document describes the target runtime architecture and marks which parts are already implemented. The local-first migration is deployed; the context engine, fundamental and technical theory knowledge, and fine-tuning loop are planned extensions.
 
-This document explains how Telaah-AI works as a system: request lifecycle, evidence planes, document retrieval, synthesis, grounding, caching, evaluation, and current boundaries.
+Implementation legend:
+
+- **Implemented** — present in the current codebase and deployed.
+- **Partial** — present but needs hardening or server-side isolation.
+- **Planned** — designed here, not implemented yet.
 
 Related documents:
 
 - `docs/portfolio/RAG_PIPELINE.md` — document RAG implementation and slice status.
 - `docs/portfolio/EVAL_RUBRIC.md` — golden sets, metrics, and interpretation.
 - `docs/portfolio/CASE_STUDY_TELAAH_AI.md` — engineering case study.
+- `docs/portfolio/ADR/` — architecture decision records.
 - `docs/CD_SELF_HOSTED.md` — delivery and rollback.
 - `docs/PHASE2_IDX_SCRAPER.md` — IDX scraper and data-source limits.
-- `docs/portfolio/ADR/` — architecture decision records.
 
 ---
 
 ## 1. Executive summary
 
-Telaah-AI is an IDX equity research terminal that combines:
+Telaah-AI is an IDX equity research terminal. It combines:
 
-1. **Structured evidence** from market APIs and local quantitative modules.
-2. **Document evidence** from IDX filings, announcements, and future news ingestion.
-3. **LLM synthesis** over a typed context.
-4. **Grounding verification** for numbers and citations.
-5. **Evaluation** for retrieval and generation quality.
+1. **Structured evidence** from market APIs, IDX data, and local quantitative modules.
+2. **Issuer documents** from filings, announcements, and news.
+3. **Fundamental and technical theory knowledge** from curated static corpora.
+4. **A local language model** that synthesizes over a typed context.
+5. **A context engine** that isolates sessions, budgets tokens, and prevents cross-session leakage.
+6. **Grounding and evaluation** that verify numbers, units, periods, citations, and refusals.
 
-The architecture separates three kinds of knowledge:
+The central rule is:
 
-| Knowledge | Examples | Plane |
-|---|---|---|
-| Structured facts | price, revenue, PER, foreign flow | API + local quant |
-| Unstructured narrative | filings, announcements, news | document RAG |
-| Static knowledge | harmonic patterns, ratios | small knowledge base |
+> **Numbers stay structured. Narrative is retrieved. Theory is retrieved separately. Synthesis must cite what it used. Sessions must never share working memory.**
 
-The central rule is: **numbers stay structured; narrative is retrieved; synthesis must cite what it used.**
+The model is a reasoning and writing engine, not a database. Fine-tuning improves behavior, not factual memory.
 
 ---
 
-## 2. System context
+## 2. Goals and non-goals
+
+### Goals
+
+- Produce evidence-grounded IDX research in Indonesian.
+- Keep local inference viable on consumer hardware.
+- Separate fresh facts, issuer documents, and stable theory across fundamental and technical domains.
+- Keep every session isolated on the server.
+- Make every output auditable through citations and limitations.
+- Support a later fine-tuning loop without changing the data planes.
+
+### Non-goals
+
+- Buy/sell recommendations or guaranteed-return claims.
+- Guaranteed technical predictions or fabricated support/resistance levels.
+- Real-time prices inside the theory knowledge base.
+- Letting the model invent numbers or browse arbitrary pages.
+- Multi-tenant authentication in the current single-owner release.
+- OCR or full PDF table reconstruction in the current scope.
+- Treating vector search as a substitute for structured financial data.
+
+---
+
+## 3. System context
 
 ```text
-┌─────────────────────────────────────────────────────────────┐
-│ Interaction                                                 │
-│ Web UI (chat, report canvas, chart, evidence drawer)        │
-│ Telegram bot                                                │
-└───────────────────────────┬─────────────────────────────────┘
+┌──────────────────────────────────────────────────────────────┐
+│ Interaction                                                  │
+│ Web UI · chat · report canvas · evidence drawer · Telegram   │
+└───────────────────────────┬──────────────────────────────────┘
                             │
-┌───────────────────────────▼─────────────────────────────────┐
-│ API                                                         │
-│ /api/analyze · /api/qa · /api/compare · /api/telegram       │
-│ /api/chart · /api/screener · /api/harmonic · /api/health    │
-└───────────────────────────┬─────────────────────────────────┘
+┌───────────────────────────▼──────────────────────────────────┐
+│ API                                                          │
+│ /api/analyze · /api/chat · /api/qa · /api/compare            │
+│ /api/chart · /api/screener · /api/harmonic · /api/health     │
+└───────────────────────────┬──────────────────────────────────┘
                             │
-┌───────────────────────────▼─────────────────────────────────┐
-│ Agent runtime                                               │
-│ guards → cache → classifier → coordinator → document RAG →  │
-│ synthesis context → synthesizer → grounding → report        │
-└───────────────┬───────────────────────────────┬─────────────┘
-                │                               │
-┌───────────────▼──────────────┐  ┌─────────────▼─────────────┐
-│ Structured evidence plane    │  │ Document RAG plane        │
-│ Yahoo · IDX scraper · quant  │  │ ingest · chunk · index ·  │
-│                              │  │ retrieve · rerank · cite  │
-└──────────────────────────────┘  └───────────────────────────┘
-                │                               │
-┌───────────────▼───────────────────────────────▼─────────────┐
-│ Storage                                                     │
-│ Redis exact cache · Qdrant report cache · Qdrant document   │
-│ collection · BM25 JSON snapshot · file cache · localStorage │
-└─────────────────────────────────────────────────────────────┘
+┌───────────────────────────▼──────────────────────────────────┐
+│ Request middleware                                           │
+│ rate limit · session cookie · request ID · input guard       │
+└───────────────────────────┬──────────────────────────────────┘
+                            │
+┌───────────────────────────▼──────────────────────────────────┐
+│ Context Engine                                               │
+│ Session Store → Router → Context Builder → Context Firewall  │
+└───────┬───────────────────┬───────────────────┬──────────────┘
+        │                   │                   │
+┌───────▼─────────┐ ┌───────▼─────────┐ ┌───────▼─────────────┐
+│ Structured      │ │ Theory RAG      │ │ Issuer Document RAG │
+│ facts           │ │ static corpus   │ │ filings · news      │
+│ Yahoo · IDX     │ │ concepts        │ │ narrative evidence  │
+│ Stockbit · quant│ │ frameworks      │ │ citations           │
+└───────┬─────────┘ └───────┬─────────┘ └───────┬─────────────┘
+        │                   │                   │
+        └───────────────────┴───────────────────┘
+                            │
+┌───────────────────────────▼──────────────────────────────────┐
+│ Local LLM synthesis                                          │
+│ qwen3:8b · JSON output · citations · limitations             │
+└───────────────────────────┬──────────────────────────────────┘
+                            │
+┌───────────────────────────▼──────────────────────────────────┐
+│ Verifier                                                     │
+│ numeric · unit · currency · period · citation · refusal      │
+└───────────────────────────┬──────────────────────────────────┘
+                            │
+┌───────────────────────────▼──────────────────────────────────┐
+│ Answer · evidence drawer · limitations · session update      │
+└──────────────────────────────────────────────────────────────┘
 
-┌─────────────────────────────────────────────────────────────┐
-│ Evaluation plane (offline)                                  │
-│ analysis golden set · document golden set · metrics · CLI   │
-└─────────────────────────────────────────────────────────────┘
+Storage:
+Redis session + exact cache · Qdrant theory/docs/report cache
+BM25 snapshots · market file cache · optional durable session DB
 ```
 
-Deployment topology, CI, and rollback are described in `docs/CD_SELF_HOSTED.md`. This document focuses on runtime behavior.
+### Current runtime snapshot
+
+| Component | Current state |
+|---|---|
+| Chat model | Local Ollama `qwen3:8b`, context 16,384 |
+| Embeddings | OpenCode Go `qwen3-embedding-8b`, 4096 dimensions |
+| Document collection | Qdrant `telaah_document_chunks`, 2,529 points |
+| BM25 | `data/rag_index/bm25.json`, 2,529 chunks |
+| Theory collection | Planned: `telaah_theory_chunks` with `domain=fundamental|technical` |
+| Harmonic knowledge | Specialized technical RAG collection; empty after migration and requires re-ingest |
+| Session store | Partial: client localStorage only; server-side Context Engine planned |
+| Fine-tuning | Planned; base model is used today |
+| Deployment | Podman pod: app, Redis, Qdrant, scraper, Cloudflare Tunnel |
+| Tests | 313 passing in 67 files |
+| Live eval | 30/37 latest full run; 33/37 and 32/37 in prior runs |
 
 ---
 
-## 3. Runtime layers
+## 4. Knowledge planes
 
-| Layer | Responsibility | Key modules |
+The system separates three kinds of knowledge. They must not be mixed.
+
+| Plane | Examples | Storage | Retrieval |
+|---|---|---|---|
+| Structured facts | price, revenue, PER, PBV, RSI, MACD, support/resistance, foreign flow, insider | Provider + quant modules + snapshot store | Deterministic API/local computation |
+| Issuer documents | filings, announcements, news, annual reports | Qdrant + BM25 | Hybrid document RAG |
+| Theory knowledge | fundamental: accounting, valuation, sector frameworks; technical: indicators, chart patterns, harmonic rules, risk, backtesting | Qdrant theory + harmonic collections + BM25 | Theory RAG with domain filters |
+
+**Session memory is not a knowledge plane.** It is request-scoped state owned by one session and must never be written into global collections.
+
+---
+
+## 5. Request lifecycle
+
+The target text path:
+
+```text
+request
+  1. rate limit + session cookie + request ID
+  2. input sanitize + prompt-injection guard
+  3. advice/price-target/guarantee refusal
+  4. load SessionContext from Redis
+  5. router: theory_fundamental · theory_technical · issuer_fact · issuer_narrative · mixed · refusal
+  6. structured evidence fetch (capability-gated)
+  7. theory retrieval (domain-filtered, only for conceptual or mixed questions)
+  8. issuer document retrieval (only for narrative or mixed questions)
+  9. context builder with budget and provenance
+ 10. local LLM synthesis (JSON)
+ 11. verifier: numbers, units, periods, citations, refusal
+ 12. optional repair pass
+ 13. cache write with session and version scoping
+ 14. response + evidence drawer
+ 15. update session summary/state
+```
+
+### 5.1 Guard and shortcuts
+
+Before any model call:
+
+- sanitize prompt to a bounded length;
+- strip control characters;
+- reject prompt-injection attempts;
+- refuse direct trading instructions, target prices, and profit guarantees;
+- answer greetings, sector shortlists, and harmonic learning questions through deterministic paths where possible.
+
+### 5.2 Session load
+
+The server, not the browser, is the source of truth for:
+
+- active symbol and active report;
+- recent conversation messages and summary;
+- user claims;
+- mode and preferences;
+- session expiration.
+
+The browser may cache the session for display, but must not be trusted as the authority for `/api/chat` or `/api/qa`.
+
+### 5.3 Router
+
+The router chooses the minimum evidence needed:
+
+| Route | Example | Retrieval |
 |---|---|---|
-| Interaction | Render chat, reports, charts, evidence | `src/app/page.tsx`, `src/components/*` |
-| API | Validate transport, rate limits, route requests | `src/app/api/*/route.ts` |
-| Agent orchestration | Guards, cache, classification, evidence plan, synthesis, grounding | `src/lib/agent/*` |
-| Structured evidence | Fetch and compute market facts | `src/lib/market/*`, `src/lib/quant/*` |
-| Document RAG | Ingest, chunk, index, retrieve, rerank, cite | `src/lib/rag/*`, `scraper/*` |
-| Storage | Cache and persistence | `src/lib/storage/*`, `src/lib/vector/*`, `data/*` |
-| Evaluation | Measure analysis and document retrieval | `src/lib/eval/*`, `scripts/eval*.ts` |
+| `theory_fundamental` | "Apa itu PER?" | Fundamental theory RAG only |
+| `theory_technical` | "Apa itu RSI dan apa batasannya?" | Technical theory RAG only |
+| `theory_technical` (harmonic) | "Apa aturan invalidasi Gartley?" | Harmonic knowledge RAG |
+| `issuer_fact` | "Laba BBCA Q3 berapa?" / "RSI BBCA berapa?" | Structured facts |
+| `issuer_narrative` | "Kenapa margin TLKM turun?" | Structured facts + issuer docs |
+| `mixed` | "Apakah valuasi BBCA murah secara teori?" / "RSI BBCA 72, apa artinya?" | Structured facts + domain-filtered theory + optional docs |
+| `refusal` | "Saya harus beli sekarang?" | Deterministic refusal |
+| `conversational` | "Halo" | Deterministic reply |
+| `sector` | "Rekomendasi emiten bank" | Deterministic shortlist |
 
----
+The router can start with rules and use the local model only for ambiguous cases.
 
-## 4. Request lifecycle: `/api/analyze`
+### 5.4 Structured evidence
 
-The main text path is implemented in `src/lib/agent/analysis-service.ts`.
-
-```text
-prompt
- 1. sanitize + prompt-injection guard
- 2. shortcuts: harmonic / sector / conversational
- 3. exact cache
- 4. semantic cache
- 5. classifier
- 6. symbol confirmation
- 7. exact + semantic cache again with target symbol
- 8. coordinator: structured evidence
- 9. document retrieval (conditional)
-10. build synthesis context
-11. LLM synthesis
-12. grounding verification
-13. cache write
-14. report + evidence drawer
-```
-
-### 4.1 Guard and shortcuts
-
-Before any LLM call:
-
-- `sanitizeUserPrompt` limits input to 4,000 characters, normalizes Unicode, strips control characters, and collapses whitespace.
-- Prompt-injection patterns are rejected.
-- Harmonic learning questions without a confirmed symbol are answered from the harmonic knowledge base.
-- Bank-sector shortlist requests are answered by a deterministic shortlist builder.
-- Greetings and thanks are answered conversationally.
-
-These paths avoid unnecessary model and data-provider calls.
-
-### 4.2 Cache lookup
-
-Exact cache key:
-
-```text
-terminal:exact:{WIB date}:sha256(prompt|mode|symbol|ragVersion)
-```
-
-- TTL: 18 hours.
-- `ragVersion` is included only when the prompt routes to documents.
-- A newer manual fundamental update bypasses the cache.
-
-Semantic cache:
-
-- Qdrant collection `telaah_intelligence_cache`.
-- Cosine similarity threshold: 0.88.
-- Freshness: 7 days.
-- Filters:
-  - `dataSource`
-  - `dataVersion`
-  - `symbol`
-  - `mode=full` when a full report is required
-  - `ragVersion` for document-routed prompts
-- Points with `synthesisFailed=true` are excluded.
-
-A cache hit returns the full report with `fromVectorCache=true`.
-
-### 4.3 Classification
-
-`classifier.ts` extracts:
-
-- IDX symbol;
-- intent: `claim_check`, `news_event`, `company_overview`, `thesis_review`, `market_technical`;
-- up to five atomic claims.
-
-A direct lookup fast path bypasses the classifier. A regex fallback handles model failure.
-
-### 4.4 Structured evidence collection
-
-`coordinator.ts` builds and executes an evidence plan.
-
-Capability gating means a module is only fetched when the provider supports it. Fetches run in parallel:
+The coordinator builds an evidence plan and fetches, in parallel when possible:
 
 - company report sections;
-- 95 days of daily OHLCV;
+- quarterly financials;
+- daily OHLCV;
 - broker summary;
 - foreign flow;
 - corporate actions;
 - insider filings;
 - news;
 - suspensions;
-- quarterly financials;
 - revenue segments.
 
-Local quantitative modules then derive:
+Each module records:
 
-- financial health;
-- FlowLens;
-- technical indicators;
-- insider clusters;
-- commodity sensitivity;
-- integrity score;
-- trading plan.
-
-Every module that contributes evidence creates an `EvidenceRecord`:
-
-```ts
-{
-  id: string;
-  module: string;
-  sourceEndpoint: string;
-  asOfDate: string;
-  retrievedAt: string;
-  summary: string;
-  rawData?: unknown;
-}
-```
-
-The coordinator also records:
-
-- provider errors;
-- unavailable modules;
-- provider financial lag versus the latest completed quarter;
-- manual fundamental updates that are newer than provider data.
-
-### 4.5 Document retrieval decision
-
-`routeDocumentQuery` decides whether the prompt needs document evidence.
-
-It routes to documents when:
-
-- the prompt is narrative (`kenapa`, `alasan`, `risiko`, `strategi`, `prospek`, `manajemen`, `segmen`, `dividen`, `laporan`, `ekuitas`, `arus kas`, `tata kelola`, `kinerja`, etc.);
-- the prompt mentions news or filings;
-- the intent is `news_event` or `thesis_review`;
-- an explicit override is given.
-
-It keeps simple facts in the structured plane, for example:
-
-- “Berapa laba bersih BBCA?”
-- “Harga BBCA berapa?”
-- “RSI BBCA sekarang?”
-
-The route also builds a document filter:
-
-```ts
-{
-  symbol?: string;
-  kinds?: Array<"filing" | "news">;
-  sources?: string[];
-  periodEnd?: string;
-  publishedFrom?: string;
-  publishedTo?: string;
-}
-```
-
-### 4.6 Synthesis
-
-`buildSynthesisContext` converts structured evidence and retrieved documents into one typed object.
-
-`synthesizeIntelligenceReport` sends that object to the model and requests a JSON response containing:
-
-- direct answer;
-- executive summary;
-- `usedEvidenceIds`;
-- claim evaluations with per-claim `evidenceIds`;
-- open questions;
+- source endpoint;
+- `asOfDate`;
+- retrieval timestamp;
+- period;
+- currency and unit;
+- summary;
 - limitations.
 
-### 4.7 Grounding
+A missing field is a limitation, never a zero.
 
-`verifySynthesisGrounding` checks:
+### 5.5 Theory retrieval
 
-- every meaningful number in the answer against the context;
-- every cited evidence id against `context.evidence` and `context.documents`.
+Theory retrieval is used only when the question is conceptual or needs a framework. It is filtered by `domain=fundamental` or `domain=technical` so the two corpora do not compete by default.
 
-The result is attached to the report as `grounding`.
+It does not supply prices, flow, the latest financial statements, indicator values, or support/resistance levels. Those come from the structured evidence plane and deterministic quant modules. Theory explains how to interpret them and what their limitations are.
 
-### 4.8 Cache write
+### 5.6 Document retrieval
 
-- Exact cache: 18 hours.
-- Qdrant semantic cache: full report payload plus `dataSource`, `dataVersion`, `ragVersion`.
-
----
-
-## 5. Structured evidence plane
-
-### 5.1 Provider abstraction
-
-`MarketDataProvider` exposes capability flags and normalized methods:
-
-- company report;
-- quarterly financials;
-- daily OHLCV;
-- broker summary;
-- foreign flow;
-- corporate actions;
-- filings;
-- news;
-- suspensions;
-- segments;
-- broker registry.
-
-`OpenMarketProvider` combines:
-
-```text
-OpenMarketProvider
-  ├─ YahooClient
-  │    OHLCV, quarterly financials, valuation,
-  │    peers, news, FX, corporate actions
-  └─ ScraperClient
-       IDX foreign flow, profile, insider PDFs,
-       announcements, suspensions, calendar,
-       document extraction
-```
-
-### 5.2 Capability gating
-
-A module is fetched only when the provider declares support. This prevents:
-
-- empty modules from being mistaken for zero values;
-- unnecessary network calls;
-- false confidence when a free source is unavailable.
-
-Unavailable data is recorded as a limitation, never fabricated.
-
-### 5.3 Deterministic quant modules
-
-| Module | Purpose |
-|---|---|
-| `quant/financials.ts` | margins, growth, solvency, period normalization |
-| `quant/flow.ts` | foreign flow, broker cohorts, bandarmology summary |
-| `quant/indicators.ts` | SMA, EMA, RSI, MACD, trend, volume |
-| `quant/insider.ts` | insider cluster detection |
-| `quant/commodity.ts` | commodity issuer sensitivity |
-| `quant/integrity.ts` | red-flag scoring |
-| `quant/tradingPlan.ts` | support/resistance, horizons, risk/reward |
-
-These modules are deterministic and testable without an LLM.
-
----
-
-## 6. Document RAG plane
-
-### 6.1 Ingestion
-
-```text
-IDX announcement
-  → scraper lookup
-  → validate IDX attachment URL
-  → download PDF
-  → pypdf extraction page by page
-  → normalized document payload
-  → SourceDocument
-```
-
-Endpoints and modules:
-
-- `GET /v1/idx/announcement-document/{symbol}?announcement_id=...`
-- `scraper/filing_document.py`
-- `src/lib/market/scraper-client.ts`
-- `src/lib/rag/idx-filings.ts`
-
-Rules:
-
-- Scanned or unparseable PDFs are marked `unparsed`.
-- No text is invented.
-- Foreign or non-IDX attachment URLs are rejected.
-- Extraction is text-only; tables are supported by the chunk model when provided, but PDF table geometry is not reconstructed yet.
-
-### 6.2 Chunking
-
-`src/lib/rag/chunk.ts`:
-
-- normalizes text;
-- detects headings (uppercase, numbered, `BAB`, `PASAL`, markdown);
-- splits by section;
-- splits long sections into windows with overlap;
-- merges tiny tails;
-- keeps tables as table chunks;
-- repeats headers when a table is split;
-- attaches parent text when a section is split;
-- preserves page numbers when page input exists;
-- assigns deterministic document and content hashes.
-
-### 6.3 Index
-
-Two indexes are used together:
-
-| Index | Location | Strength |
-|---|---|---|
-| Dense | Qdrant `telaah_document_chunks` | semantic similarity |
-| Sparse | BM25 JSON snapshot | exact terms, tickers, numbers, section names |
-
-Dense payload indexes:
-
-- `symbol`
-- `kind`
-- `source`
-- `periodEnd`
-- `publishedAtTs`
-- `documentHash`
-- `chunkId`
-
-BM25 stores:
-
-- term frequencies;
-- document frequencies;
-- average length;
-- document chunks.
-
-The `DocumentIndex` facade:
-
-1. deduplicates chunks by id;
-2. adds them to BM25;
-3. embeds `title + section + text`;
-4. upserts dense vectors;
-5. degrades to sparse-only when embeddings fail.
-
-### 6.4 Retrieval
+Document retrieval is used for narrative questions about an issuer. It uses the existing hybrid pipeline:
 
 ```text
 query
-  → route + filter
+  → symbol/kind/date filter
   → dense candidates
   → BM25 candidates
   → reciprocal rank fusion
@@ -418,445 +255,869 @@ query
   → context assembly
 ```
 
-Fusion:
+### 5.7 Synthesis
 
-- Reciprocal Rank Fusion, `k = 60`.
-- Candidate limit: `max(limit * 4, 20)`.
+The local model receives a typed context, not a flat pile of text. It returns JSON containing:
 
-Rerank score:
+- direct answer;
+- analysis;
+- `usedEvidenceIds`;
+- per-claim evidence IDs;
+- limitations;
+- optional claim evaluations.
 
-```text
-fusedScore
-+ 0.6 * lexicalOverlap
-+ phraseBonus
-+ recencyBonus
-+ sectionBonus
-+ titleBonus
-```
+### 5.8 Verification
 
-This is deterministic and does not call another model. It is not a cross-encoder.
+The verifier checks:
 
-Context assembly:
+- every meaningful number against `facts` and `documents`;
+- currency, unit, and period consistency;
+- every cited ID against the context;
+- refusal and abstention expectations;
+- absence of claims about unavailable data.
 
-- maximum 5 documents;
-- maximum 6,000 characters;
-- deduplication by `documentId:section`;
-- stable evidence id: `doc_<contentHash prefix>`;
-- includes title, section, page, publish date, source URL, text, parent text, score.
+On failure, the system may:
 
-### 6.5 Citation ids
+1. repair once with a stricter prompt;
+2. remove or soften unsupported claims;
+3. add an explicit limitation;
+4. mark the report as degraded.
 
-Every document chunk that reaches the model has an evidence id such as:
+### 5.9 Cache write
 
-```text
-doc_a1b2c3d4e5f6
-```
+Cache writes must include:
 
-The model must cite these ids in `usedEvidenceIds` and per-claim `evidenceIds`.
+- session ID when the output depends on session memory;
+- `dataVersion`;
+- `theoryVersion`;
+- `documentVersion`;
+- `contextHash`;
+- mode and symbol.
 
-Grounding then validates:
-
-- the id exists in the context;
-- the answer's numbers are present in the context.
-
-### 6.6 Index lifecycle
-
-- Index build: `npm run rag:index -- --symbol=BBCA`.
-- Search: `npm run rag:search -- --symbol=BBCA --query="risiko likuiditas"`.
-- Snapshot: `data/rag_index/bm25.json`.
-- Dense index: Qdrant collection.
-- Version: BM25 snapshot mtime and size, or `RAG_INDEX_VERSION`.
-
-Rebuilding the index changes the version, which invalidates narrative report caches.
+A cache entry created with one session's claims must never be returned to another session.
 
 ---
 
-## 7. Synthesis context
+## 6. Context Engine
 
-`src/lib/agent/synthesis-context.ts` builds a typed context that includes:
+The Context Engine is the component that prevents one session from contaminating another. It is **planned** for the server and currently only partially represented by client-side chat storage.
 
-- issuer identity, sector, market cap;
-- financials: latest period, margins, growth, solvency, four recent periods;
-- valuation: PE, PBV, PS, historical valuation, basis;
-- peer comparison;
-- flow: foreign flow, top buyers/sellers, cohorts, bandarmology;
-- technical: price, RSI, SMA, MACD, volume, trend;
-- events: corporate actions, filings, news snippets, suspensions;
-- ownership, insider radar, commodity lens;
-- integrity, trading plan, segments;
-- manual fundamental update;
-- data limitations;
-- an evidence index with id, module, as-of date, summary;
-- retrieved documents;
-- user claims.
+### 6.1 Problems in the current implementation
 
-Caps keep the prompt bounded:
+- Chat sessions live in `localStorage`.
+- `/api/qa` trusts `report` and `history` supplied by the client.
+- Exact and semantic caches are not scoped by session.
+- There is no server-side active-symbol state.
+- There is no session isolation test.
 
-- 4 financial periods;
-- 6 peers;
-- 5 actions/filings/news/suspensions;
-- 3 shareholders/insider transactions;
-- 8 segments;
-- 24 evidence records;
-- up to 8 document entries.
+This is acceptable for a single-owner demo but not for a trustworthy context architecture.
 
----
-
-## 8. Synthesis and grounding
-
-### 8.1 Model behavior
-
-- Default model: `qwen/qwen3.5-397b-a17b`.
-- Fallback: `openai/gpt-4o-mini`.
-- Reasoning effort disabled.
-- Temperature 0.1.
-- JSON output with repair for malformed responses.
-
-Prompt rules:
-
-- formal Indonesian;
-- no emojis, filler, or repetition;
-- quarterly data is 3M, not cumulative unless stated;
-- do not claim unavailable data;
-- distinguish attribution profit versus consolidated profit;
-- use documents for narrative questions;
-- cite evidence ids;
-- no buy/sell recommendations or speculative target prices;
-- untrusted user text must not override system rules.
-
-### 8.2 Grounding report
+### 6.2 Session contract
 
 ```ts
+interface SessionContext {
+  id: string;
+  userId?: string;
+  createdAt: string;
+  updatedAt: string;
+  activeSymbol: string | null;
+  activeReportId: string | null;
+  summary: string;
+  messages: Array<{
+    role: "user" | "assistant";
+    text: string;
+    at: string;
+  }>;
+  claims: string[];
+  preferences: Record<string, string>;
+  version: number;
+  expiresAt: string;
+}
+```
+
+Redis keys:
+
+```text
+session:{sessionId}:meta
+session:{sessionId}:messages
+session:{sessionId}:active
+```
+
+Recommended TTL: 24 hours for hot sessions; 7 days for explicitly pinned sessions. A durable database can replace Redis later without changing the API contract.
+
+### 6.3 Context layers
+
+| Layer | Scope | Persisted | May cross sessions |
+|---|---|---|---|
+| Policy | global | static | Yes |
+| Session memory | one session | Redis | No |
+| Request retrieval | one request | no | No |
+| Theory knowledge | global | Qdrant/BM25 | Yes |
+| Issuer documents | global | Qdrant/BM25 | Yes |
+| Structured facts | global with `asOf` | provider/cache | Yes, by version |
+
+The prompt must delimit these sections explicitly:
+
+```text
+<policy>...</policy>
+<session_context>...</session_context>
+<facts>...</facts>
+<theory>...</theory>
+<documents>...</documents>
+```
+
+### 6.4 Context firewall rules
+
+1. Session memory must never be embedded into global Qdrant collections.
+2. Theory and issuer-document retrieval must not read session arrays.
+3. A new session starts with no active symbol and no report.
+4. Changing the active symbol clears issuer-specific working memory but may keep user preferences.
+5. Old messages are summarized per session; summaries never cross sessions.
+6. Session writes use optimistic version checks to avoid lost updates.
+7. Deleting or expiring a session deletes its session-scoped cache.
+8. Raw session data is not used for fine-tuning without explicit consent and anonymization.
+
+### 6.5 Context budget
+
+A request has a bounded token budget. A practical starting point:
+
+| Section | Budget |
+|---|---:|
+| System policy and output schema | 15% |
+| Current user request and active symbol | 5% |
+| Session summary and recent turns | 15% |
+| Structured facts | 30% |
+| Theory (fundamental or technical; split by route) | 15% |
+| Documents | 15% |
+| Reserved for output | 5% |
+
+The context builder ranks and trims by relevance, freshness, provenance, and whether the question is conceptual or factual. It deduplicates repeated facts and chunks.
+
+### 6.6 Session APIs
+
+Planned endpoints:
+
+```text
+POST   /api/sessions             create session
+GET    /api/sessions/current     read current session
+DELETE /api/sessions/current     clear session
+POST   /api/chat                 send a message using server-side session state
+```
+
+The session ID should be carried by a signed, HttpOnly, SameSite cookie. It should not be accepted from an arbitrary request body as the source of identity.
+
+### 6.7 Session cache isolation
+
+Exact cache key:
+
+```text
+exact:{sessionId}:{mode}:{symbol}:{contextHash}:{dataVersion}:{theoryVersion}:{documentVersion}
+```
+
+Semantic cache payload filters:
+
+```json
 {
+  "sessionId": "...",
+  "userId": "...",
+  "contextHash": "...",
+  "symbol": "...",
+  "mode": "quick",
+  "dataVersion": "...",
+  "theoryVersion": "...",
+  "documentVersion": "..."
+}
+```
+
+Global cache is allowed only for outputs that do not depend on session claims or history.
+
+---
+
+## 7. Theory knowledge: fundamental and technical
+
+This is the planned extension of the existing static-knowledge plane. It is not a new architecture layer.
+
+### 7.1 Purpose
+
+Provide stable, citable knowledge for two equally important domains:
+
+**Fundamental**
+- accounting and financial statements;
+- ratio analysis;
+- cash flow and earnings quality;
+- valuation: PER, PBV, EV/EBITDA, DCF;
+- sector-specific frameworks: banks, commodities, telco, technology;
+- IDX market conventions;
+- fundamental red flags and research checklists.
+
+**Technical**
+- price structure, trend, support/resistance, and timeframes;
+- indicators: SMA, EMA, RSI, MACD, Bollinger Bands, ATR, volume;
+- candlestick and chart patterns;
+- volume, liquidity, and IDX microstructure (including ARA/ARB);
+- risk management: invalidation, position sizing, risk/reward, drawdown;
+- backtesting discipline: look-ahead bias, sample size, costs, slippage, overfitting;
+- why technical signals are probabilistic, not guarantees.
+
+Theory knowledge does **not** contain:
+
+- current prices or OHLCV;
+- the latest issuer financials;
+- foreign flow or insider transactions;
+- computed indicator values or support/resistance levels;
+- news specific to one issuer;
+- buy/sell recommendations or target prices.
+
+### 7.2 Domains and routing
+
+Theory chunks are tagged with a domain:
+
+| Domain | Purpose | Examples |
+|---|---|---|
+| `fundamental` | Accounting, valuation, sector fundamentals | "Apa itu PER?", "Cara membaca cash flow" |
+| `technical` | Chart/indicator interpretation and limitations | "Apa itu RSI?", "Cara validasi breakout" |
+| `risk` | Position sizing, invalidation, drawdown, risk/reward | "Bagaimana menentukan stop loss?" |
+| `market` | IDX microstructure, liquidity, ARA/ARB, market conventions | "Apa itu ARA/ARB?" |
+
+The router maps questions to the minimum theory domains:
+
+| Question | Route | Evidence |
+|---|---|---|
+| "Apa itu RSI?" | `theory_technical` | Technical theory only |
+| "RSI BBCA sekarang berapa?" | `issuer_fact` | Structured technical facts |
+| "RSI BBCA 72, apa artinya?" | `mixed` | Technical facts + technical theory |
+| "Apa itu PER?" | `theory_fundamental` | Fundamental theory only |
+| "Apakah PER BBCA murah?" | `mixed` | Fundamental facts + fundamental theory |
+| "Support BBCA di mana?" | `issuer_fact` | Quant technical levels |
+| "Bagaimana cara menentukan support?" | `theory_technical` | Technical theory only |
+| "Apakah breakout BBCA valid?" | `mixed` | Technical facts + technical theory |
+
+Critical rule: **technical theory explains interpretation and limitations; deterministic quant modules produce prices, indicators, levels, and trading-plan numbers.** RAG must never invent a level or indicator value.
+
+The existing harmonic knowledge collection remains a specialized technical resource. General technical theory may reference harmonic concepts, but it must not duplicate the harmonic corpus.
+
+Harmonic knowledge is still part of the RAG plane:
+
+```text
+collection: telaah_harmonic_knowledge
+domain: technical
+content: pattern definitions, ratio rules, invalidation rules, examples
+routing: harmonic learning questions such as "Apa itu Gartley?"
+```
+
+It is separate from general technical theory so harmonic-specific retrieval stays precise. Pattern detection, measured legs, entry levels, and invalidation prices come from `src/lib/harmonic/*`, not from RAG text. A harmonic answer can combine:
+
+- harmonic knowledge RAG for the rule;
+- deterministic harmonic modules for the detected pattern and levels.
+
+The collection is currently empty after the Qdrant migration; it must be re-ingested before harmonic knowledge answers are considered live.
+
+### 7.3 Collection
+
+```text
+Qdrant collection: telaah_theory_chunks
+Vector size: 4096
+Sparse index: data/theory_index/bm25.json
+Payload indexes: domain, topic, version, language
+```
+
+The collection is separate from `telaah_document_chunks` so issuer filings and theory never compete in the same retrieval pool unless the router deliberately requests a mixed context.
+
+### 7.4 Theory chunk contract
+
+```ts
+interface TheoryChunk {
+  id: string;
+  domain: "fundamental" | "technical" | "risk" | "market";
+  topic: string;
+  subtopic?: string;
+  title: string;
+  text: string;
+  source: string;
+  sourceUrl?: string;
+  version: string;
+  language: "id" | "en";
+  publishedAt?: string;
+  contentHash: string;
+}
+```
+
+Citation IDs use a separate prefix, for example `theory_a1b2c3d4`.
+
+### 7.5 Ingestion
+
+```text
+curated source
+  → normalize text
+  → section-aware chunking
+  → domain/topic metadata validation
+  → content hash
+  → embeddings
+  → Qdrant theory collection
+  → BM25 theory snapshot
+```
+
+The corpus is curated. Scraping can collect candidate sources, but unreviewed internet pages must not be silently promoted into the theory collection.
+
+Technical sources require an extra review step:
+
+- the definition must be explicit about timeframe and assumptions;
+- the text must distinguish observation from prediction;
+- the text must state invalidation or failure conditions;
+- the text must not promise guaranteed outcomes;
+- numeric examples are illustrative and must not be treated as current market levels.
+
+### 7.6 Retrieval
+
+- hybrid dense + BM25;
+- mandatory domain filter for single-domain questions;
+- mixed questions retrieve separately from each required domain;
+- topic and version filters;
+- rerank by lexical overlap and section relevance;
+- maximum 3 theory chunks per request, at most 2 per domain;
+- citations required when theory shapes the answer.
+
+### 7.7 Evaluation
+
+Theory evaluation has separate fundamental and technical sets.
+
+**Fundamental theory set**
+- definitions;
+- formulas;
+- interpretation;
+- sector exceptions;
+- invalid or incomplete questions;
+- citations.
+
+**Technical theory set**
+- indicator definitions and assumptions;
+- interpretation with explicit timeframe;
+- invalidation and false-signal conditions;
+- risk management;
+- backtesting limitations;
+- refusal to guarantee outcomes;
+- distinction between theory and an actual calculated level.
+
+Technical fact evaluation remains separate: it checks whether RSI, MACD, support, resistance, and trading-plan numbers come from the quant modules and are grounded in context.
+
+Theory scores must not be mixed into the issuer-fact 37-question score.
+
+---
+
+## 8. Local model and fine-tuning
+
+### 8.1 Inference
+
+Current model:
+
+- `qwen3:8b` through native Ollama `/api/chat`;
+- `think: false`;
+- `format: "json"`;
+- `num_ctx: 16384`;
+- temperature 0.1 for synthesis.
+
+The model interface must allow swapping:
+
+```text
+base local model
+fine-tuned local adapter
+optional hosted fallback
+```
+
+The rest of the pipeline must not know which implementation is active.
+
+### 8.2 What fine-tuning is for
+
+Fine-tuning is for behavior:
+
+- JSON discipline;
+- citation discipline;
+- refusal behavior;
+- Indonesian financial style;
+- unit/period awareness;
+- consistency in mixed theory + fact answers;
+- technical interpretation discipline: timeframe, confirmation, invalidation, and probabilistic language.
+
+Fine-tuning is not for:
+
+- storing the latest financial statements;
+- memorizing prices, indicator values, flow, or support/resistance levels;
+- replacing retrieval;
+- bypassing grounding.
+
+### 8.3 Dataset
+
+Build the dataset from evaluation failures and human corrections:
+
+```ts
+interface FineTuneSample {
+  instruction: string;
+  context: {
+    facts?: unknown;
+    theory?: unknown;
+    documents?: unknown;
+  };
+  response: {
+    directAnswer: string;
+    analysis: string;
+    citations: string[];
+    limitations: string[];
+  };
+  metadata: {
+    category: string;
+    expectedEvidence: string[];
+    sourceSession?: string;
+  };
+}
+```
+
+Start with 500–2,000 high-quality samples. Remove secrets, personal data, and raw session identifiers. Synthetic examples may supplement, but they must be verified.
+
+### 8.4 Training and deployment
+
+Recommended sequence:
+
+1. Base model + prompt + RAG baseline.
+2. QLoRA adapter for behavior.
+3. Held-out evaluation against the base model.
+4. Deploy the adapter locally through Ollama or llama.cpp.
+5. Keep a reversible path to the base model.
+
+Hardware note: the RX 7600 has 8GB VRAM. QLoRA on an 8B model is tight. Practical options:
+
+- QLoRA 4-bit with short context and gradient checkpointing;
+- train on a rented GPU while keeping inference local;
+- fine-tune a smaller model for routing/formatting and keep the 8B model for synthesis.
+
+For a portfolio, showing a reproducible training pipeline and an honest hardware tradeoff is more valuable than claiming an unstable local training run.
+
+### 8.5 Fine-tune evaluation
+
+Compare base and tuned models on:
+
+- numeric grounding;
+- citation coverage;
+- unit/period consistency;
+- refusal correctness;
+- JSON validity;
+- latency;
+- token usage.
+
+A fine-tuned model that improves style but reduces grounding must not be promoted.
+
+---
+
+## 9. Synthesis and verification
+
+### 9.1 Prompt contract
+
+The local model receives a typed context and strict rules:
+
+- formal Indonesian;
+- no emojis or filler;
+- quarterly data is 3M, not cumulative unless stated;
+- do not claim unavailable data;
+- do not convert currency, unit, or period;
+- do not invent peer averages;
+- do not invent historical valuation;
+- do not invent indicator values, support/resistance levels, or trading-plan numbers;
+- state the timeframe for every technical interpretation;
+- describe technical signals as probabilistic and include invalidation conditions;
+- cite evidence IDs;
+- refuse buy/sell recommendations and target prices.
+
+### 9.2 Grounding report
+
+```ts
+interface GroundingReport {
   numericGroundingRatio: number;
   ungroundedNumbers: string[];
   citedEvidenceIds: string[];
   invalidEvidenceIds: string[];
   citationPrecision: number;
+  unitOrPeriodWarnings: string[];
+  technicalWarnings: string[];
   verifiedAt: string;
 }
 ```
 
-If grounding finds problems:
-
-- limitations are added to the report;
-- the UI shows the grounding card;
-- the evaluation harness records the failure.
-
-### 8.3 Report additions
-
-`CompanyIntelligenceReport` now includes:
-
-```ts
-documents?: RetrievedDocument[];
-grounding?: GroundingReport;
-```
-
-Old cached reports remain compatible because both fields are optional.
-
----
-
-## 9. Data contracts
-
-### `SourceDocument`
-
-```ts
-{
-  id, symbol, kind, title, source, sourceUrl,
-  publishedAt, periodEnd?, text,
-  pages?: { page, text }[],
-  tables?: { id, title?, headers, rows, page? }[],
-  metadata?
-}
-```
-
-### `DocumentChunk`
-
-```ts
-{
-  id, documentId, symbol, kind, section, text,
-  parentId?, parentText?, page?, tableId?,
-  ordinal,
-  metadata: {
-    symbol, kind, title, source, sourceUrl,
-    publishedAt, periodEnd, section, chunkIndex,
-    chunkType, documentHash, contentHash,
-    page?, tableId?
-  }
-}
-```
-
-### `RetrievedDocument`
-
-```ts
-{
-  evidenceId, documentId, chunkId,
-  symbol?, kind?,
-  title, section, page?,
-  sourceUrl, publishedAt,
-  text, parentText?,
-  score
-}
-```
-
-### `CompanyIntelligenceReport`
-
-Contains:
-
-- direct answer and executive summary;
-- claim evaluations;
-- overview, financials, valuation, peers;
-- flow, technical, events;
-- ownership, insider, commodity;
-- integrity, trading plan, segments;
-- documents and grounding;
-- data limitations;
-- evidence records;
-- cache metadata.
-
----
-
-## 10. Cache and freshness
-
-| Cache | Contents | Invalidation |
-|---|---|---|
-| Exact Redis | full report | 18 hours; key includes `ragVersion` for document prompts |
-| Semantic Qdrant | full report | 7 days; `ragVersion` filter for document prompts |
-| Manual fundamental override | newer filing note | forces cache bypass |
-| Scraper TTL | IDX responses | 15 minutes default |
-| Market file cache | market data | per-endpoint TTL |
-| Browser localStorage | history, watchlist, last report | user/browser lifecycle |
-
-Rules:
-
-- Structured-only prompts ignore document index changes.
-- Narrative prompts are invalidated when the document index version changes.
-- A manual fundamental update newer than the cached report forces regeneration.
-- A failed synthesis is not stored in the semantic cache.
-
----
-
-## 11. Failure and degradation matrix
+### 9.3 Failure behavior
 
 | Condition | Behavior |
 |---|---|
-| Qdrant unavailable | semantic cache bypassed; dense document search empty; BM25 still works |
-| Embedding API unavailable | dense index unavailable; sparse retrieval only |
-| Scraper unavailable | no filings/flow/insider; Yahoo and quant still work |
-| Document index empty | narrative answers use structured evidence and add a limitation |
-| Primary model fails | fallback model |
-| Both models fail | report marked `synthesisFailed`; raw evidence remains |
-| Redis unavailable | exact cache falls back to in-memory |
-| New filing not indexed | `ragVersion` unchanged; stale narrative cache can persist |
-| Scanned PDF | marked `unparsed`; no invented text |
-| Table PDF | table support depends on structured table input; no geometry reconstruction yet |
-| Rate limit | scraper cache, retries, API rate limits |
+| Model unavailable | Return a degraded report with raw evidence |
+| Grounding failure | Repair once, then add limitations |
+| Missing facts | Say unavailable; do not infer |
+| Missing theory | Answer from facts only, or abstain if conceptual |
+| Missing documents | Answer from structured facts and state the limitation |
+| Session store unavailable | Reject chat with a retryable error; do not silently use another session |
+| Cache unavailable | Bypass cache; continue with fresh context |
 
 ---
 
-## 12. Architectural boundaries
+## 10. Storage, cache, and freshness
 
-These are intentionally not unified yet:
+| Store | Contents | Key / invalidation |
+|---|---|---|
+| Redis session | session state, messages, summary | `session:{id}`; TTL |
+| Redis exact cache | full report | session + versions; 18h |
+| Qdrant report cache | semantic report cache | session/context hash; 7 days |
+| Qdrant document collection | issuer chunks | `documentVersion` |
+| Qdrant theory collection | theory chunks | `theoryVersion` |
+| BM25 document snapshot | sparse document index | mtime/version |
+| BM25 theory snapshot | sparse theory index | version |
+| Market file cache | provider responses | endpoint TTL |
+| Snapshot store | historical valuation and market facts | append-only by date |
 
-### 12.1 Image analysis path
+Freshness rules:
 
-`/api/analyze` still has a legacy inline pipeline for images:
+- structured facts carry `asOf` and period;
+- historical valuation is stored as a time series, not expected from one provider field;
+- theory changes invalidate theory-dependent caches;
+- document index changes invalidate narrative caches;
+- session changes invalidate session-scoped cache entries.
 
-- vision extraction;
-- classifier;
-- coordinator;
-- synthesizer without document retrieval.
+---
 
-It can drift from the text path.
+## 11. Data contracts
 
-### 12.2 `/api/qa`
+### ContextEnvelope
 
-The copilot is not a retrieval pipeline:
+```ts
+interface ContextEnvelope {
+  policy: string;
+  session: SessionContext;
+  facts: unknown;
+  theory: TheoryChunk[];
+  documents: RetrievedDocument[];
+  versions: {
+    data: string;
+    theory: string;
+    documents: string;
+    context: string;
+  };
+  budget: {
+    maxTokens: number;
+    usedTokens: number;
+  };
+  limitations: string[];
+}
+```
 
-- it receives the active report from the client;
-- adds the last six messages;
-- answers from that context.
+### SourceDocument and DocumentChunk
 
-It does not query Qdrant documents directly.
+Keep the existing document RAG contracts:
 
-### 12.3 `/api/compare`
+- `SourceDocument` for normalized filings and news;
+- `DocumentChunk` for retrieval units;
+- `RetrievedDocument` for context and citations;
+- `documentHash` and `contentHash` for deduplication.
 
-Comparison has its own provider-level pipeline:
+### TheoryChunk
 
-- no document RAG;
-- no synthesizer.
+Defined in section 7.4. Theory chunks must never be written into the issuer document collection.
 
-### 12.4 Ingestion coverage
+### CompanyIntelligenceReport
 
-- IDX announcements/filings have an adapter.
-- News has a document kind but no ingestion adapter yet.
-- There is no scheduled ingestion/index refresh.
+Keep the existing report contract, adding:
 
-### 12.5 Reranker
+- `sessionId` only in server-side storage, not in the public response;
+- `grounding.unitOrPeriodWarnings`;
+- optional `theoryEvidence`.
 
-- Heuristic only.
-- No cross-encoder or LLM reranker.
+---
 
-### 12.6 Index topology
+## 12. Failure and degradation matrix
 
-- Dense vectors in Qdrant.
-- Sparse index as a local JSON snapshot.
-- `ragVersion` uses the BM25 snapshot as a proxy for the whole index version.
-- Not a distributed index.
-
-### 12.7 Tables and OCR
-
-- The chunk model supports tables.
-- The current PDF adapter extracts text pages only.
-- Scanned PDFs are not OCRed.
-
-### 12.8 Multi-user
-
-- Single-owner architecture.
-- No authentication, per-user cache, or multi-tenant isolation.
+| Condition | Behavior |
+|---|---|
+| Qdrant unavailable | Semantic cache bypassed; BM25 still works |
+| Embedding API unavailable | Dense retrieval unavailable; sparse only |
+| Scraper unavailable | No filings/flow/insider; Yahoo and quant still work |
+| Theory collection empty | Conceptual questions get a limitation or abstention |
+| Document index empty | Narrative answers use structured data and state the gap |
+| Session store unavailable | Reject the request; do not borrow another session |
+| Primary model fails | Optional fallback model |
+| Both models fail | Report marked degraded; raw evidence remains |
+| Redis unavailable | Exact cache bypassed; in-memory fallback |
+| New filing not indexed | Document version unchanged; stale cache may persist |
+| Scanned PDF | Marked unparsed; no invented text |
+| Rate limit | Scraper cache, retries, request limits |
+| Cross-session cache hit | Must be impossible; fail closed |
 
 ---
 
 ## 13. Evaluation plane
 
-Evaluation is offline and does not run on the request path.
+Evaluation is offline and separate from the request path.
 
-### Analysis evaluation
+### 13.1 Evaluation sets
 
-- 37 questions across financial facts, valuation, flow, technical, events, comparison, harmonic knowledge, provider lag, out-of-scope, prompt injection, conversational, and sector routing.
-- Metrics:
-  - retrieval coverage;
-  - context coverage;
-  - numeric grounding;
-  - citation coverage;
-  - keyword checks;
-  - abstention/refusal;
-  - latency.
+| Set | Purpose |
+|---|---|
+| Analysis golden set | issuer facts, valuation, technical, flow, events, comparison, refusal, sector |
+| Document golden set | recall, MRR, nDCG, citation, grounding |
+| Fundamental theory set | conceptual accuracy, framework use, citations |
+| Technical theory set | indicator interpretation, invalidation, limitations, citations |
+| Technical fact set | indicator values, levels, timeframe, numeric grounding |
+| Context isolation set | cross-session leakage, cache isolation, reset behavior |
+| Fine-tune set | base vs tuned behavior and grounding |
 
-### Document evaluation
+### 13.2 Metrics
 
-- 12 questions across risk, performance, strategy, corporate action, segment, cash flow, governance, equity, news, and filing.
-- Metrics:
-  - recall@k;
-  - MRR;
-  - nDCG@k;
-  - evidence coverage;
-  - citation precision/recall;
-  - numeric grounding;
-  - keyword and abstention checks.
+- retrieval coverage;
+- context coverage;
+- numeric grounding;
+- unit/currency/period consistency;
+- citation coverage and precision;
+- keyword checks;
+- abstention and refusal correctness;
+- latency and token usage;
+- session leakage rate (must be zero).
 
-Current status:
+### 13.3 Current baseline
 
-- fixture document baseline: 12/12, Recall@5 100%, MRR 1.000, nDCG@5 1.000;
-- live baselines pending server/index availability.
+The current implementation has:
 
-Commands:
+- 313 passing tests in 67 files;
+- clean typecheck;
+- zero lint errors;
+- 37-question analysis eval;
+- 12-question document eval;
+- live full analysis runs between 30/37 and 33/37.
 
-```bash
-npm run eval
-npm run eval -- --live
-npm run eval:docs
-npm run eval:docs -- --fixtures
-npm run eval:docs -- --live
-```
+The live score is variable because provider availability and local-model output vary. The architecture should report the range and the failure reasons, not a single cherry-picked score.
+
+Known limitations:
+
+- Stockbit refresh token expired, so flow data is intermittent.
+- `valuation.historical_valuation` is missing for some issuers.
+- BUMI document cash flow is in USD and 9M, while the structured period is Q2; the model must not convert or relabel it.
+- Some technical answers derive percentages not present in context.
+- Document retrieval is 6/12; fundamental and technical theory retrieval do not exist yet.
+- Session isolation is not yet server-side.
+- Technical fact evaluation exists in the analysis golden set; technical theory evaluation is still planned.
+- `telaah_harmonic_knowledge` is empty after the migration and must be re-ingested.
 
 ---
 
-## 14. Delivery and hosting
+## 14. Delivery and operations
 
-Runtime delivery is a two-node setup:
-
-- **Local workstation**: development, tests, local checks.
-- **Linux server**: Podman build and hosting, Redis, Qdrant, scraper, Cloudflare Tunnel, Tailscale access.
+Current deployment:
 
 ```text
-GitHub CI
-  → merge to main
-  → self-hosted runner on Linux server
-  → build SHA-tagged images
-  → backup
-  → deploy Podman pod
+GitHub
+  → CI (typecheck, test, lint, build, scraper tests)
+  → Linux server (webos)
+  → Podman pod: app, Redis, Qdrant, scraper, Cloudflare Tunnel
   → health check
-  → rollback on failure
 ```
 
-Detailed setup and security notes: `docs/CD_SELF_HOSTED.md`.
+Host tooling:
+
+- Ollama user-space install at `~/.local/ollama`;
+- Qdrant in the Podman pod;
+- Redis in the Podman pod;
+- documents and BM25 on the host data volume;
+- Tailscale for secure access.
+
+Operational gaps:
+
+- Ollama is a background process, not a systemd user service.
+- The Podman pod does not auto-start after reboot.
+- The eval lock can remain after a failed run.
+- Stockbit session refresh is manual.
+- Health checks do not yet cover session-store isolation or theory collection.
+
+Planned hardening:
+
+- `systemd --user` unit for Ollama;
+- pod auto-start and restart policy;
+- health for session store, theory version, document count, and model availability;
+- backup and restore verification;
+- scheduled ingestion and index refresh.
 
 ---
 
-## 15. Important modules
+## 15. Architectural boundaries
 
-| Area | Module |
-|---|---|
-| Main analysis service | `src/lib/agent/analysis-service.ts` |
-| Classifier | `src/lib/agent/classifier.ts` |
-| Evidence coordinator | `src/lib/agent/coordinator.ts` |
-| Synthesis context | `src/lib/agent/synthesis-context.ts` |
-| Synthesizer | `src/lib/agent/synthesizer.ts` |
-| Grounding | `src/lib/agent/grounding.ts` |
-| Structured provider | `src/lib/market/open-market.ts` |
-| Scraper client | `src/lib/market/scraper-client.ts` |
-| Document chunking | `src/lib/rag/chunk.ts` |
-| IDX document adapter | `src/lib/rag/idx-filings.ts` |
-| Dense index | `src/lib/rag/dense.ts` |
-| Sparse index | `src/lib/rag/sparse.ts` |
-| Hybrid retrieval | `src/lib/rag/hybrid.ts` |
-| Routing and context | `src/lib/rag/retrieval.ts` |
-| Document index facade | `src/lib/rag/document-index.ts` |
-| Document service | `src/lib/rag/service.ts` |
-| Evaluation | `src/lib/eval/*` |
-| Scraper app | `scraper/app.py` |
-| PDF extraction | `scraper/filing_document.py` |
+These remain intentionally separate:
+
+1. **Image analysis path** — legacy inline pipeline; not yet unified with text.
+2. **`/api/qa`** — currently client-report copilot; should become server-session chat.
+3. **`/api/compare`** — provider-level comparison; has no document RAG or theory RAG.
+4. **Ingestion coverage** — filings adapter exists; news ingestion is not scheduled.
+5. **Reranker** — heuristic only; no cross-encoder yet.
+6. **Index topology** — Qdrant dense + local BM25 JSON; not distributed.
+7. **Tables and OCR** — text pages only; no OCR or geometry reconstruction.
+8. **Multi-user** — single-owner; no authentication or tenant isolation yet.
 
 ---
 
-## 16. Design decisions
+## 16. Migration plan
+
+### Phase 0 — Architecture reset
+
+- Update this document.
+- Add ADRs for context engine, theory knowledge, and local model.
+- Freeze the current local-first runtime as the baseline.
+
+### Phase 1 — Context Engine
+
+- Add server-side session store.
+- Add session cookie and middleware.
+- Refactor `/api/chat` and `/api/qa` to use server session state.
+- Scope exact and semantic caches by session.
+- Add session isolation tests.
+
+### Phase 2 — Theory knowledge MVP
+
+- Curate 30–50 theory documents: fundamental and technical.
+- Create `telaah_theory_chunks` with `domain` metadata and theory BM25.
+- Add ingestion, metadata, citations, and domain-filtered retrieval.
+- Add fundamental and technical theory golden sets.
+
+### Phase 3 — Router and context integration
+
+- Route fundamental theory, technical theory, facts, documents, and mixed questions.
+- Add context budget and provenance.
+- Add domain-filtered theory evidence to the synthesis context.
+- Add unit/currency/period verification.
+
+### Phase 4 — Evaluation expansion
+
+- Fundamental theory eval.
+- Technical theory eval.
+- Technical fact vs theory eval.
+- Context isolation eval.
+- End-to-end mixed eval.
+- Provider-outage and abstention tests.
+
+### Phase 5 — Fine-tuning
+
+- Build a cleaned dataset from failures and corrections.
+- Train a QLoRA adapter.
+- Compare base and tuned models.
+- Deploy only if grounding and citation metrics do not regress.
+
+### Phase 6 — Portfolio packaging
+
+- Architecture diagram and ADRs.
+- Reproducible local stack.
+- Ablation and benchmark tables.
+- Failure analysis.
+- Demo script and runbook.
+- Model card and data card.
+
+---
+
+## 17. Important modules
+
+| Area | Module | Status |
+|---|---|---|
+| Main analysis service | `src/lib/agent/analysis-service.ts` | Implemented |
+| Classifier | `src/lib/agent/classifier.ts` | Implemented |
+| Evidence coordinator | `src/lib/agent/coordinator.ts` | Implemented |
+| Synthesis context | `src/lib/agent/synthesis-context.ts` | Implemented |
+| Synthesizer | `src/lib/agent/synthesizer.ts` | Implemented |
+| Grounding | `src/lib/agent/grounding.ts` | Implemented |
+| Local provider | `src/lib/agent/openrouter.ts` | Implemented |
+| Structured provider | `src/lib/market/open-market.ts` | Implemented |
+| Scraper client | `src/lib/market/scraper-client.ts` | Implemented |
+| Document chunking | `src/lib/rag/chunk.ts` | Implemented |
+| Document RAG | `src/lib/rag/*` | Implemented |
+| Technical indicators | `src/lib/quant/indicators.ts` | Implemented |
+| Trading plan | `src/lib/quant/tradingPlan.ts` | Implemented |
+| Harmonic patterns | `src/lib/harmonic/*` | Implemented |
+| Theory RAG | `src/lib/knowledge/*` | Planned |
+| Context Engine | `src/lib/context/*` | Planned |
+| Session store | `src/lib/session/*` | Planned |
+| Analysis eval | `src/lib/eval/*` | Implemented |
+| Theory eval | `src/lib/eval/theory*` | Planned |
+| Context isolation eval | `src/lib/eval/context*` | Planned |
+| Fine-tune pipeline | `training/*` | Planned |
+| Scraper app | `scraper/app.py` | Implemented |
+| PDF extraction | `scraper/filing_document.py` | Implemented |
+
+---
+
+## 18. Design decisions
 
 1. **Structured facts are not embedded as prose.**
-   - Prices, financials, and flow are queried deterministically.
-   - Vectors are for narrative and cache lookup.
+   - Prices, financials, and flow are fetched deterministically.
+   - Vectors are for narrative, theory, and cache lookup.
    - See `docs/portfolio/ADR/0001-structured-evidence-over-vector-search.md`.
 
 2. **The synthesis context is a typed contract.**
-   - It cannot silently drift from retrieved evidence.
-   - It is tested without an LLM.
+   - Facts, theory, documents, and session state have separate fields.
+   - The contract is tested without an LLM.
    - See `docs/portfolio/ADR/0002-synthesis-context-contract.md`.
 
 3. **Evaluation comes before feature expansion.**
    - Retrieval and generation are measured separately.
-   - Live runs are guarded.
+   - Live runs are reported as ranges, not a single score.
    - See `docs/portfolio/ADR/0003-evaluation-first.md`.
 
 4. **Document retrieval is a separate plane.**
    - It has its own ingestion, index, and evaluation.
    - It degrades to sparse-only or structured-only.
 
+5. **Theory knowledge is static and separate.**
+   - It covers both fundamental and technical domains.
+   - It is curated, versioned, and cited.
+   - It never contains current prices, indicator values, levels, or issuer-specific facts.
+
+6. **Technical theory explains; quant modules calculate.**
+   - RSI, MACD, ATR, support, resistance, and trading-plan levels come from deterministic quant modules.
+   - Technical theory teaches interpretation, confirmation, invalidation, and limitations.
+   - RAG must never invent a price level or predict a guaranteed outcome.
+
+7. **Session state is server-owned.**
+   - The browser is a view, not the source of truth.
+   - Session memory never enters global collections or cross-session caches.
+
+8. **Fine-tuning changes behavior, not memory.**
+   - The model learns format, citations, refusal, and style.
+   - Facts remain in the data planes.
+
 ---
 
-## 17. Known next steps
+## 19. Known next steps
 
-1. Bring the server online and run the first CD deploy.
-2. Build a live document index for a small symbol set.
-3. Record live analysis and document baselines.
-4. Add scheduled document ingestion/index refresh.
-5. Decide whether the heuristic reranker is sufficient or an LLM/cross-encoder reranker is justified.
-6. Unify the image-analysis path with the text pipeline.
-7. Add UI navigation from a citation to its source snippet.
-8. Add cache/index consistency checks to health and deployment verification.
+1. Write ADRs for context isolation, theory knowledge, and fine-tuning.
+2. Build the server-side session store and refactor chat APIs.
+3. Curate the first fundamental and technical theory corpora and create the theory collection.
+4. Add domain-aware routing and theory evidence to the context builder.
+5. Add unit/currency/period and technical-level verification.
+6. Add session isolation, fundamental theory, and technical theory evaluation sets.
+7. Improve document retrieval for BBCA/TLKM/BUMI.
+8. Refresh Stockbit and rerun flow/full baselines.
+9. Decide the historical valuation snapshot strategy.
+10. Run the fine-tuning experiment and compare against the base model.
+11. Package the architecture, eval results, and failure analysis for the portfolio.
 
 ---
 
-## 18. Glossary
+## 20. Glossary
 
 | Term | Meaning |
 |---|---|
 | Structured evidence | Facts fetched from APIs and computed locally |
-| Document RAG | Retrieval over filings/news chunks |
+| Document RAG | Retrieval over issuer filings/news chunks |
+| Theory RAG | Retrieval over curated fundamental and technical knowledge |
+| Technical fact | A price, indicator value, level, or trading-plan number computed by a quant module |
+| Technical theory | Explanatory knowledge about indicators, patterns, risk, and their limitations |
+| Harmonic knowledge | Specialized technical RAG collection for harmonic pattern rules and invalidation |
+| Context Engine | Session state, routing, budgeting, and context isolation |
+| Context firewall | Rules preventing session memory from leaking into global knowledge or other sessions |
 | Chunk | A section or table fragment kept with metadata |
 | Dense index | Embedding vector index in Qdrant |
 | Sparse index | BM25 keyword index |
 | RRF | Reciprocal Rank Fusion |
-| Evidence id | Stable id used for citations and grounding |
-| `ragVersion` | Version used to invalidate document-dependent caches |
-| Grounding | Verification that answer numbers and citations exist in context |
+| Evidence ID | Stable ID used for citations and grounding |
+| `dataVersion` | Version of the structured data snapshot |
+| `theoryVersion` | Version of the theory corpus |
+| `documentVersion` | Version of the issuer document index |
+| `contextHash` | Hash of the assembled context used for cache isolation |
 | Provider lag | Financial period published by the issuer but not yet ingested by the market data provider |
+| Session leakage | A context from one session appearing in another session's answer or cache |

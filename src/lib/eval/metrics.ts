@@ -165,10 +165,21 @@ function isMeaningfulNumber(value: number): boolean {
   return true;
 }
 
+const MONTH_PATTERN =
+  "jan(?:uari)?|feb(?:ruari)?|mar(?:et)?|apr(?:il)?|mei|jun(?:i)?|jul(?:i)?|agu(?:stus)?|sep(?:tember)?|okt(?:ober)?|nov(?:ember)?|des(?:ember)?";
+
 function stripDatePatterns(text: string): string {
   return text
     .replace(/\b\d{4}-\d{2}-\d{2}\b/g, " ")
-    .replace(/\b\d{4}\s*[-–]\s*\d{4}\b/g, " ");
+    .replace(/\b\d{4}\s*[-–]\s*\d{4}\b/g, " ")
+    .replace(
+      new RegExp(`\\b\\d{1,2}\\s+(?:${MONTH_PATTERN})\\s+\\d{4}\\b`, "gi"),
+      " "
+    )
+    .replace(
+      new RegExp(`\\b\\d{4}\\s+(?:${MONTH_PATTERN})\\s+\\d{1,2}\\b`, "gi"),
+      " "
+    );
 }
 
 export function extractNumericTokens(text: string): NumericToken[] {

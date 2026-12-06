@@ -95,6 +95,15 @@ describe("numeric grounding", () => {
     expect(result.ratio).toBe(1);
   });
 
+  it("ignores Indonesian calendar dates in flow answers", () => {
+    const result = numericGrounding(
+      "Periode 25 Des 2026 - 04 Jan 2027, inflow Rp 549,78M.",
+      "inflow: Rp 549.78 M"
+    );
+    expect(result.ratio).toBe(1);
+    expect(result.ungrounded).toEqual([]);
+  });
+
   it("reads ratio suffixes without truncating the number", () => {
     const result = numericGrounding(
       "PER 11,95x dan PBV 2,64x.",

@@ -129,7 +129,7 @@ BM25 snapshots · market file cache · optional durable session DB
 | Session store | Partial: server store, signed cookie, QA history isolation, text/image active-report ownership, cache scoping, CAS, server-issued IDs, and server-owned list/history implemented; rich-card persistence pending |
 | Fine-tuning | Planned; base model is used today |
 | Deployment | Podman pod: app, Redis, Qdrant, scraper, Cloudflare Tunnel |
-| Tests | 444 passing in 88 files |
+| Tests | 454 passing in 88 files |
 | Live eval | 30/37 latest full run; 33/37 and 32/37 in prior runs |
 
 ---
@@ -413,6 +413,8 @@ Current and planned endpoints:
 POST   /api/sessions/current     create or return the owner-scoped session   implemented
 GET    /api/sessions/current     read the owner-scoped session               implemented
 DELETE /api/sessions/current     delete the owner-scoped session             implemented
+GET    /api/sessions             list owner-scoped summaries                 implemented
+DELETE /api/sessions             delete all owner-scoped sessions            implemented
 POST   /api/chat                 server-owned chat endpoint                  planned
 ```
 
@@ -902,7 +904,7 @@ Evaluation is offline and separate from the request path.
 
 The current implementation has:
 
-- 444 passing tests in 88 files;
+- 454 passing tests in 88 files;
 - clean typecheck;
 - zero lint errors;
 - theory corpus/chunking/store/retrieval/CLI foundation;
@@ -1059,7 +1061,7 @@ These remain intentionally separate:
 | Conceptual analysis route | `src/lib/agent/analysis-service.ts` | Partial |
 | Context Engine | `src/lib/context/*` | Partial |
 | Session store | `src/lib/session/*` | Implemented |
-| Session API | `src/app/api/sessions/current/route.ts` | Implemented |
+| Session API | `src/app/api/sessions/current/route.ts`, `src/app/api/sessions/route.ts` | Implemented |
 | QA session history + theory pass-through | `src/app/api/qa/route.ts` | Partial |
 | Analysis eval | `src/lib/eval/*` | Implemented |
 | Theory eval | `src/lib/eval/theory*` | Planned |

@@ -246,6 +246,8 @@ interface SessionContext {
 POST   /api/sessions/current     create/return owner-scoped session   implemented
 GET    /api/sessions/current     read owner-scoped session             implemented
 DELETE /api/sessions/current     delete owner-scoped session           implemented
+GET    /api/sessions             list owner-scoped summaries           implemented
+DELETE /api/sessions             delete all owner-scoped sessions      implemented
 POST   /api/chat                 fully server-owned chat               planned
 ```
 
@@ -523,7 +525,7 @@ retrieval coverage, context coverage, numeric grounding, unit/currency/period co
 
 ### 19.3 Current baseline
 
-- 444 tests / 88 files at the server-owned-history slice;
+- 454 tests / 88 files at the server-owned-history slice;
 - clean typecheck and lint;
 - 37-question analysis eval: 30–33/37 across live runs;
 - document retrieval: 6/12;

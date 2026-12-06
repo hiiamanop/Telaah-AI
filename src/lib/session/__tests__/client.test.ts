@@ -1,5 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
-import { createServerSessionId, fetchServerSessions } from "../client";
+import {
+  createServerSessionId,
+  deleteAllServerSessions,
+  deleteServerSession,
+  fetchServerSessions,
+} from "../client";
 
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -97,5 +102,39 @@ describe("fetchServerSessions", () => {
         throw new Error("offline");
       })
     ).resolves.toEqual([]);
+  });
+});
+
+describe("deleteServerSession", () => {
+  it("encodes the session id and reports success", async () => {
+    const fetcher = vi.fn(async () => jsonResponse({ success: true }));
+    await expect(
+      deleteServerSession("chat_a/b", fetcher)
+    ).resolves.toBe(true);
+    expect(fetcher).toHaveBeenCalledWith(
+      "/api/sessions/current?sessionId=chat_a%2Fb",
+      { method: "DELETE" }
+    );
+  });
+
+  it("returns false on HTTP or network failure", async () => {
+    await expect(
+      deleteServerSession("chat_a", async () => jsonResponse({}, 500))
+    ).resolves.toBe(false);
+    await expect(
+      deleteServerSession("chat_a", async () => {
+        throw new Error("offline");
+      })
+    ).resolves.toBe(false);
+  });
+});
+
+describe("deleteAllServerSessions", () => {
+  it("calls the bulk delete route", async () => {
+    const fetcher = vi.fn(async () => jsonResponse({ deleted: 3 }));
+    await expect(deleteAllServerSessions(fetcher)).resolves.toBe(true);
+    expect(fetcher).toHaveBeenCalledWith("/api/sessions", {
+      method: "DELETE",
+    });
   });
 });

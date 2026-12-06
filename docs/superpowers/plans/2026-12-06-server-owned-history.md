@@ -26,17 +26,19 @@
 ### Task 2: List API
 
 - [x] Add `GET /api/sessions`.
+- [x] Add bulk `DELETE /api/sessions` and wire single/bulk UI deletion.
 - [x] Return safe summaries; empty list without an owner cookie.
-- [x] Add route tests for owner isolation and safe fields.
+- [x] Add route tests for owner isolation, safe fields, and bulk delete.
 - [x] Run focused tests.
 
 ### Task 3: UI hydration
 
 - [x] Add a client fetcher for `/api/sessions` with shape validation.
+- [x] Add client delete helpers for single and bulk deletion.
 - [x] On load, merge server summaries with local sessions by ID.
 - [x] Convert server-only text messages into display messages.
 - [x] Keep rich local transcripts and reports when present.
-- [x] Add helper tests for fetch validation and merge behavior.
+- [x] Add helper tests for fetch validation, merge, and hydration decisions.
 - [x] Run focused tests.
 
 ### Task 4: Docs and verification

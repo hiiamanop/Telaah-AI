@@ -34,7 +34,7 @@ vi.mock("@/lib/storage/json-cache", () => ({
   },
 }));
 
-import { GET } from "../sessions/route";
+import { DELETE, GET } from "../sessions/route";
 
 const OWNER = "55555555-5555-4555-8555-555555555555";
 const OTHER_OWNER = "66666666-6666-4666-8666-666666666666";
@@ -44,6 +44,15 @@ process.env.SESSION_SECRET = SECRET;
 function request(owner?: string): NextRequest {
   return new NextRequest("http://localhost/api/sessions", {
     method: "GET",
+    headers: owner
+      ? { cookie: `${SESSION_COOKIE_NAME}=${signOwnerCookie(owner, SECRET)}` }
+      : undefined,
+  });
+}
+
+function deleteRequest(owner?: string): NextRequest {
+  return new NextRequest("http://localhost/api/sessions", {
+    method: "DELETE",
     headers: owner
       ? { cookie: `${SESSION_COOKIE_NAME}=${signOwnerCookie(owner, SECRET)}` }
       : undefined,
@@ -86,5 +95,22 @@ describe("GET /api/sessions", () => {
     const body = await response.json();
     expect(response.status).toBe(200);
     expect(body.sessions).toEqual([]);
+  });
+
+  it("deletes all sessions for one owner without touching another", async () => {
+    await createSession(OWNER, "chat_a");
+    await createSession(OTHER_OWNER, "chat_a");
+
+    const response = await DELETE(deleteRequest(OWNER));
+    const body = await response.json();
+    expect(response.status).toBe(200);
+    expect(body.deleted).toBe(1);
+    expect((await GET(request(OWNER))).status).toBe(200);
+    expect((await (await GET(request(OWNER))).json()).sessions).toEqual([]);
+    expect(
+      (await (await GET(request(OTHER_OWNER))).json()).sessions.map(
+        (session: { id: string }) => session.id
+      )
+    ).toEqual(["chat_a"]);
   });
 });

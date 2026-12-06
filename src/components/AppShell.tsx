@@ -5,6 +5,10 @@ import { usePathname, useRouter } from "next/navigation";
 import { MinimalSidebar } from "@/components/chat/MinimalSidebar";
 import { ChatSession } from "@/components/chat/types";
 import { getWatchlistSymbols } from "@/lib/storage/history";
+import {
+  deleteAllServerSessions,
+  deleteServerSession,
+} from "@/lib/session/client";
 
 const SESSIONS_KEY = "telaah_chat_sessions";
 
@@ -67,11 +71,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         activeSessionId={activeSessionId}
         onSelectSession={(id) => goHome(`session=${encodeURIComponent(id)}`)}
         onTogglePinSession={(id) => persist(sessions.map((s) => s.id === id ? { ...s, isPinned: !s.isPinned } : s))}
-        onDeleteSession={(id) => persist(sessions.filter((s) => s.id !== id))}
+        onDeleteSession={async (id) => {
+          if (await deleteServerSession(id)) {
+            persist(sessions.filter((s) => s.id !== id));
+          }
+        }}
         watchlistSymbols={watchlist}
         onSelectSymbol={(symbol) => goHome(`symbol=${encodeURIComponent(symbol)}`)}
-        onClearAllSessions={() => {
-          if (confirm("Apakah Anda yakin ingin menghapus seluruh riwayat obrolan?")) persist([]);
+        onClearAllSessions={async () => {
+          if (
+            confirm("Apakah Anda yakin ingin menghapus seluruh riwayat obrolan?") &&
+            (await deleteAllServerSessions())
+          ) {
+            persist([]);
+          }
         }}
       />
       <div className="flex-1 min-w-0">{children}</div>

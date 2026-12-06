@@ -16,6 +16,7 @@ import {
 import { getOwnerId, setOwnerCookie } from "@/lib/session/cookie";
 import {
   SessionConflictError,
+  appendSessionMessages,
   applyActiveSymbol,
   createSession,
   getSession,
@@ -24,18 +25,72 @@ import {
   newSessionId,
 } from "@/lib/session/store";
 import { storeSessionReport } from "@/lib/session/report";
+import type { SessionMessage } from "@/lib/session/types";
 
-async function persistActiveReport(
+interface AnalysisTurn {
+  userText?: string;
+  assistantText?: string;
+}
+
+async function ensureAnalysisSession(
   req: NextRequest,
-  requestedSessionId: string | undefined,
-  report: CompanyIntelligenceReport
-): Promise<NextResponse> {
+  requestedSessionId: string | undefined
+): Promise<{ ownerId: string; sessionId: string }> {
   const ownerId = getOwnerId(req) ?? newOwnerId();
   const sessionId = requestedSessionId ?? newSessionId();
   const existing = await getSession(ownerId, sessionId);
   if (!existing) {
     await createSession(ownerId, sessionId);
   }
+  return { ownerId, sessionId };
+}
+
+async function appendAnalysisTurn(
+  ownerId: string,
+  sessionId: string,
+  turn: AnalysisTurn
+): Promise<void> {
+  const now = new Date().toISOString();
+  const messages: SessionMessage[] = [];
+  if (turn.userText?.trim()) {
+    messages.push({
+      role: "user",
+      text: turn.userText.slice(0, 4000),
+      at: now,
+    });
+  }
+  if (turn.assistantText?.trim()) {
+    messages.push({
+      role: "assistant",
+      text: turn.assistantText.slice(0, 4000),
+      at: now,
+    });
+  }
+  if (messages.length > 0) {
+    await appendSessionMessages(ownerId, sessionId, messages);
+  }
+}
+
+async function persistConversationTurn(
+  req: NextRequest,
+  requestedSessionId: string | undefined,
+  turn: AnalysisTurn
+): Promise<{ ownerId: string; sessionId: string }> {
+  const session = await ensureAnalysisSession(req, requestedSessionId);
+  await appendAnalysisTurn(session.ownerId, session.sessionId, turn);
+  return session;
+}
+
+async function persistActiveReport(
+  req: NextRequest,
+  requestedSessionId: string | undefined,
+  report: CompanyIntelligenceReport,
+  turn?: AnalysisTurn
+): Promise<NextResponse> {
+  const { ownerId, sessionId } = await ensureAnalysisSession(
+    req,
+    requestedSessionId
+  );
   const symbol = report.symbol.toUpperCase().replace(/\.JK$/, "");
   const normalizedReport =
     report.symbol === symbol ? report : { ...report, symbol };
@@ -51,6 +106,10 @@ async function persistActiveReport(
   }));
   if (!session) {
     throw new SessionConflictError(sessionId);
+  }
+
+  if (turn) {
+    await appendAnalysisTurn(ownerId, sessionId, turn);
   }
 
   const response = NextResponse.json({
@@ -107,22 +166,41 @@ export async function POST(req: NextRequest) {
         );
       }
       if (result.type === "message") {
-        return NextResponse.json({
+        const turn = await persistConversationTurn(
+          req,
+          requestedSessionId,
+          { userText: prompt, assistantText: result.message }
+        );
+        const response = NextResponse.json({
           success: true,
           assistantMessage: result.message,
           conversation: true,
+          sessionId: turn.sessionId,
         });
+        setOwnerCookie(response, turn.ownerId);
+        return response;
       }
       if (result.type === "confirmation") {
-        return NextResponse.json({
+        const turn = await persistConversationTurn(
+          req,
+          requestedSessionId,
+          { userText: prompt, assistantText: result.message }
+        );
+        const response = NextResponse.json({
           success: true,
           needsConfirmation: true,
           candidateSymbol: result.candidateSymbol,
           message: result.message,
           classification: result.classification,
+          sessionId: turn.sessionId,
         });
+        setOwnerCookie(response, turn.ownerId);
+        return response;
       }
-      return await persistActiveReport(req, requestedSessionId, result.report);
+      return await persistActiveReport(req, requestedSessionId, result.report, {
+        userText: prompt,
+        assistantText: result.report.directAnswer,
+      });
     }
 
     // Step 0: Stage 1 Pipeline (Vision Extraction with Multimodal Claude 3.7 Sonnet)
@@ -148,12 +226,17 @@ export async function POST(req: NextRequest) {
         requestedSessionId
       );
       if (cacheCheck.isMatch && cacheCheck.isFresh && cacheCheck.payload?.report) {
-        return await persistActiveReport(req, requestedSessionId, {
-          ...cacheCheck.payload.report,
-          fromVectorCache: true,
-          cacheScore: Number(cacheCheck.score.toFixed(3)),
-          cacheDate: cacheCheck.payload.capturedDate,
-        });
+        return await persistActiveReport(
+          req,
+          requestedSessionId,
+          {
+            ...cacheCheck.payload.report,
+            fromVectorCache: true,
+            cacheScore: Number(cacheCheck.score.toFixed(3)),
+            cacheDate: cacheCheck.payload.capturedDate,
+          },
+          { userText: prompt, assistantText: cacheCheck.payload.report.directAnswer }
+        );
       }
     }
 
@@ -190,22 +273,38 @@ DILARANG memberikan rekomendasi beli/jual ilegal (selalu sertakan disclaimer edu
           temperature: 0.3,
         });
 
-        return NextResponse.json({
+        const turn = await persistConversationTurn(
+          req,
+          requestedSessionId,
+          { userText: prompt, assistantText: conversationalReply }
+        );
+        const response = NextResponse.json({
           success: true,
           conversationalReply,
+          sessionId: turn.sessionId,
         });
+        setOwnerCookie(response, turn.ownerId);
+        return response;
       }
 
-      return NextResponse.json(
+      const confirmationMessage =
+        "Tidak dapat mendeteksi kode saham IDX 4 huruf secara pasti. Silakan konfirmasi kode saham.";
+      const turn = await persistConversationTurn(req, requestedSessionId, {
+        userText: prompt,
+        assistantText: confirmationMessage,
+      });
+      const response = NextResponse.json(
         {
           needsConfirmation: true,
           candidateSymbol: classification.symbol || "",
-          message:
-            "Tidak dapat mendeteksi kode saham IDX 4 huruf secara pasti. Silakan konfirmasi kode saham.",
+          message: confirmationMessage,
           classification,
+          sessionId: turn.sessionId,
         },
         { status: 200 }
       );
+      setOwnerCookie(response, turn.ownerId);
+      return response;
     }
 
     // Step 1b: Semantic Vector Cache Check with targetSymbol
@@ -225,12 +324,17 @@ DILARANG memberikan rekomendasi beli/jual ilegal (selalu sertakan disclaimer edu
       // ignore cache check errors
     }
     if (cacheHit?.isMatch && cacheHit.isFresh && cacheHit.payload?.report) {
-      return await persistActiveReport(req, requestedSessionId, {
-        ...cacheHit.payload.report,
-        fromVectorCache: true,
-        cacheScore: Number(cacheHit.score.toFixed(3)),
-        cacheDate: cacheHit.payload.capturedDate,
-      });
+      return await persistActiveReport(
+        req,
+        requestedSessionId,
+        {
+          ...cacheHit.payload.report,
+          fromVectorCache: true,
+          cacheScore: Number(cacheHit.score.toFixed(3)),
+          cacheDate: cacheHit.payload.capturedDate,
+        },
+        { userText: prompt, assistantText: cacheHit.payload.report.directAnswer }
+      );
     }
 
     // Step 2: Coordinator & Evidence Collection (Cache Miss / Stale Day)
@@ -262,10 +366,18 @@ BAHAS DENGAN MENDALAM:
           temperature: 0.3,
         });
 
-        return NextResponse.json({
+        const turn = await persistConversationTurn(
+          req,
+          requestedSessionId,
+          { userText: prompt, assistantText: conversationalReply }
+        );
+        const response = NextResponse.json({
           success: true,
           conversationalReply,
+          sessionId: turn.sessionId,
         });
+        setOwnerCookie(response, turn.ownerId);
+        return response;
       }
       throw coordErr;
     }
@@ -291,7 +403,10 @@ BAHAS DENGAN MENDALAM:
       console.warn("Failed to async upsert report to Qdrant:", err);
     });
 
-    return await persistActiveReport(req, requestedSessionId, report);
+    return await persistActiveReport(req, requestedSessionId, report, {
+      userText: prompt,
+      assistantText: report.directAnswer,
+    });
   } catch (error: any) {
     if (error instanceof SessionConflictError) {
       return NextResponse.json(

@@ -59,33 +59,37 @@ async function touchSessionIndex(
   ownerId: string,
   sessionId: string
 ): Promise<void> {
-  const key = sessionIndexKey(ownerId);
-  for (
-    let attempt = 0;
-    attempt < MAX_SESSION_WRITE_ATTEMPTS;
-    attempt += 1
-  ) {
-    const current = await cacheGet<SessionIndex>(key);
-    const ids = [
-      sessionId,
-      ...(current?.ids ?? []).filter((id) => id !== sessionId),
-    ].slice(0, MAX_SESSION_INDEX_ENTRIES);
-    const next: SessionIndex = { ids };
-
-    if (!current) {
-      if (await cacheSetIfAbsent(key, next, SESSION_TTL_SECONDS)) return;
-      continue;
-    }
-    if (
-      (await cacheCompareAndSet(
-        key,
-        current,
-        next,
-        SESSION_TTL_SECONDS
-      )) === "ok"
+  try {
+    const key = sessionIndexKey(ownerId);
+    for (
+      let attempt = 0;
+      attempt < MAX_SESSION_WRITE_ATTEMPTS;
+      attempt += 1
     ) {
-      return;
+      const current = await cacheGet<SessionIndex>(key);
+      const ids = [
+        sessionId,
+        ...(current?.ids ?? []).filter((id) => id !== sessionId),
+      ].slice(0, MAX_SESSION_INDEX_ENTRIES);
+      const next: SessionIndex = { ids };
+
+      if (!current) {
+        if (await cacheSetIfAbsent(key, next, SESSION_TTL_SECONDS)) return;
+        continue;
+      }
+      if (
+        (await cacheCompareAndSet(
+          key,
+          current,
+          next,
+          SESSION_TTL_SECONDS
+        )) === "ok"
+      ) {
+        return;
+      }
     }
+  } catch {
+    // Discovery is best-effort; the session write already succeeded.
   }
 }
 
@@ -93,28 +97,32 @@ async function removeSessionIndexEntry(
   ownerId: string,
   sessionId: string
 ): Promise<void> {
-  const key = sessionIndexKey(ownerId);
-  for (
-    let attempt = 0;
-    attempt < MAX_SESSION_WRITE_ATTEMPTS;
-    attempt += 1
-  ) {
-    const current = await cacheGet<SessionIndex>(key);
-    if (!current) return;
-    if (!current.ids.includes(sessionId)) return;
-    const next: SessionIndex = {
-      ids: current.ids.filter((id) => id !== sessionId),
-    };
-    if (
-      (await cacheCompareAndSet(
-        key,
-        current,
-        next,
-        SESSION_TTL_SECONDS
-      )) === "ok"
+  try {
+    const key = sessionIndexKey(ownerId);
+    for (
+      let attempt = 0;
+      attempt < MAX_SESSION_WRITE_ATTEMPTS;
+      attempt += 1
     ) {
-      return;
+      const current = await cacheGet<SessionIndex>(key);
+      if (!current) return;
+      if (!current.ids.includes(sessionId)) return;
+      const next: SessionIndex = {
+        ids: current.ids.filter((id) => id !== sessionId),
+      };
+      if (
+        (await cacheCompareAndSet(
+          key,
+          current,
+          next,
+          SESSION_TTL_SECONDS
+        )) === "ok"
+      ) {
+        return;
+      }
     }
+  } catch {
+    // Deletion already removed the session content.
   }
 }
 
@@ -314,4 +322,14 @@ export async function deleteSession(
 ): Promise<void> {
   await cacheDel(sessionKey(ownerId, sessionId));
   await removeSessionIndexEntry(ownerId, sessionId);
+}
+
+export async function deleteAllSessions(ownerId: string): Promise<string[]> {
+  const index = await cacheGet<SessionIndex>(sessionIndexKey(ownerId));
+  const ids = index?.ids ?? [];
+  await Promise.all(
+    ids.map((sessionId) => cacheDel(sessionKey(ownerId, sessionId)))
+  );
+  await cacheDel(sessionIndexKey(ownerId));
+  return ids;
 }

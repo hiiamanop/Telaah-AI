@@ -67,12 +67,16 @@
 - [x] `GET /api/sessions` returns safe summaries without owner/expiry/claims/preferences.
 - [x] UI hydrates from the server and merges by ID with the local rich display cache.
 - [x] Server-only sessions render text-only; local rich cards/reports/pins survive the merge.
+- [x] Report and conversational analysis turns append user/assistant text to the server session.
+- [x] UI delete calls `DELETE /api/sessions/current`; clear-all calls bulk `DELETE /api/sessions`.
+- [x] Index tests inspect the stored index directly for save reorder, delete removal, and cap.
+- [x] Hydration decision helper covers empty, active-present, and missing-active cases.
 
 ## Verification
 
 | Check | Result |
 |---|---|
-| `npm test` | 444 passing / 88 files |
+| `npm test` | 454 passing / 88 files |
 | `npx tsc --noEmit` | clean |
 | `npm run lint` | 0 errors; existing warnings only |
 | `npm run build` | succeeds |
@@ -107,7 +111,7 @@
 - On a `409`, the report blob may already be stored while the session still points at the previous report. The next `/api/qa` deletes the orphan; a follow-up can clean it up eagerly.
 - Clearing or deleting the active chat while an analysis/QA/compare request is in flight can let the late response re-add that chat locally. The server session remains valid; request cancellation is a follow-up.
 - Copilot and main chat share one server session. A symbol switch can reset the shared message history, which is the chosen Context Engine trade-off.
-- Rich cards and images are still a local display cache. Server history contains text only, so a new device restores the transcript without rich cards.
+- Rich cards and images are still a local display cache. A browser with the same signed owner cookie restores the text transcript without rich cards; a brand-new browser without that cookie sees an empty server list.
 
 ## Remaining Context Engine work
 

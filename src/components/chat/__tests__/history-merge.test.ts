@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { SessionSummary } from "@/lib/session/types";
-import { mergeServerSessions, toChatMessages } from "../history-merge";
+import {
+  mergeServerSessions,
+  pickHydratedActiveSession,
+  toChatMessages,
+} from "../history-merge";
 import type { ChatSession } from "../types";
 
 function summary(overrides: Partial<SessionSummary> = {}): SessionSummary {
@@ -97,6 +101,29 @@ describe("mergeServerSessions", () => {
     ]);
     expect(merged[0].messages[0].text).toBe("Halo");
     expect(merged[0].messages[0].stockCard).toBeUndefined();
+  });
+});
+
+describe("pickHydratedActiveSession", () => {
+  it("selects the first server session when none is active", () => {
+    const sessions = [local(), local({ id: "chat_second" })];
+    expect(pickHydratedActiveSession(sessions, null)?.id).toBe("chat_server");
+  });
+
+  it("keeps an existing active session", () => {
+    const sessions = [local(), local({ id: "chat_second" })];
+    expect(pickHydratedActiveSession(sessions, "chat_second")).toBeNull();
+  });
+
+  it("falls back to the first session when the active id is missing", () => {
+    const sessions = [local()];
+    expect(
+      pickHydratedActiveSession(sessions, "chat_missing")?.id
+    ).toBe("chat_server");
+  });
+
+  it("returns null for an empty list", () => {
+    expect(pickHydratedActiveSession([], null)).toBeNull();
   });
 });
 

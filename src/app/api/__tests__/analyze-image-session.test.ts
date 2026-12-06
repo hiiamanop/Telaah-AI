@@ -153,6 +153,10 @@ describe("/api/analyze image report ownership", () => {
     const stored = await getSessionReport(owner as string, SESSION);
     expect(stored).toEqual(mocks.report);
     expect(session?.activeReportId).toBe(reportIdFor(stored!));
+    expect(session?.messages.map((message) => message.text)).toEqual([
+      "Analisis gambar ini",
+      "Ringkasan",
+    ]);
   });
 
   it("stores an early cache-hit report under the owner session", async () => {

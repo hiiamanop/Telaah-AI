@@ -25,9 +25,14 @@ import { TradingPlanModal } from "@/components/retail/TradingPlanModal";
 import { ChatMessage, ChatSession } from "@/components/chat/types";
 import {
   createServerSessionId,
+  deleteAllServerSessions,
+  deleteServerSession,
   fetchServerSessions,
 } from "@/lib/session/client";
-import { mergeServerSessions } from "@/components/chat/history-merge";
+import {
+  mergeServerSessions,
+  pickHydratedActiveSession,
+} from "@/components/chat/history-merge";
 import { AnalysisMode, CompanyIntelligenceReport } from "@/lib/agent/types";
 import { extractValuationMultiples } from "@/lib/sectors/types";
 import { searchEmiten, IDXCompany } from "@/lib/sectors/companies";
@@ -281,8 +286,11 @@ export default function Home() {
         sessionsRef.current
       );
       persistSessions(merged);
-      if (!activeSessionIdRef.current && merged[0]) {
-        const first = merged[0];
+      const first = pickHydratedActiveSession(
+        merged,
+        activeSessionIdRef.current
+      );
+      if (first) {
         setActiveChatSession(first.id);
         setMessages(first.messages);
         setReport(first.report ?? null);
@@ -469,7 +477,8 @@ export default function Home() {
     }
   };
 
-  const handleDeleteSession = (sessionId: string) => {
+  const handleDeleteSession = async (sessionId: string) => {
+    if (!(await deleteServerSession(sessionId))) return;
     const updated = sessionsRef.current.filter((s) => s.id !== sessionId);
     persistSessions(updated);
     if (activeSessionIdRef.current === sessionId) {
@@ -490,10 +499,13 @@ export default function Home() {
     persistSessions(updated);
   };
 
-  const handleClearAllSessions = () => {
-    if (confirm("Apakah Anda yakin ingin menghapus seluruh riwayat obrolan?")) {
+  const handleClearAllSessions = async () => {
+    if (
+      confirm("Apakah Anda yakin ingin menghapus seluruh riwayat obrolan?") &&
+      (await deleteAllServerSessions())
+    ) {
       persistSessions([]);
-      void handleNewChat();
+      await handleNewChat();
     }
   };
 

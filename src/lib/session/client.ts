@@ -62,6 +62,32 @@ export async function createServerSessionId(
  * Read the owner-scoped session list. Invalid entries are dropped rather than
  * failing the whole list.
  */
+export async function deleteServerSession(
+  sessionId: string,
+  fetcher: SessionFetch = fetch
+): Promise<boolean> {
+  try {
+    const response = await fetcher(
+      `/api/sessions/current?sessionId=${encodeURIComponent(sessionId)}`,
+      { method: "DELETE" }
+    );
+    return response.ok;
+  } catch {
+    return false;
+  }
+}
+
+export async function deleteAllServerSessions(
+  fetcher: SessionFetch = fetch
+): Promise<boolean> {
+  try {
+    const response = await fetcher("/api/sessions", { method: "DELETE" });
+    return response.ok;
+  } catch {
+    return false;
+  }
+}
+
 export async function fetchServerSessions(
   fetcher: SessionFetch = fetch
 ): Promise<SessionSummary[]> {

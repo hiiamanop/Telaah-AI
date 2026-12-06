@@ -262,7 +262,12 @@ export default function Home() {
       const qaRes = await fetch("/api/qa", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question: userText, report, history: historyPayload }),
+        body: JSON.stringify({
+          question: userText,
+          report,
+          history: historyPayload,
+          sessionId: activeSessionId ? `${activeSessionId}_copilot` : undefined,
+        }),
       });
       const qaData = await qaRes.json();
       if (!qaRes.ok) {
@@ -584,7 +589,13 @@ export default function Home() {
         const qaRes = await fetch("/api/qa", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ question: userText, report, history: historyPayload, images }),
+          body: JSON.stringify({
+            question: userText,
+            report,
+            history: historyPayload,
+            images,
+            sessionId: activeSessionId || undefined,
+          }),
         });
         const qaData = await qaRes.json();
 

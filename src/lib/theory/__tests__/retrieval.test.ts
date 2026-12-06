@@ -38,6 +38,17 @@ describe("theory routing", () => {
     expect(routeTheoryQuery("Harga BBCA sekarang?").useTheory).toBe(false);
   });
 
+  it("does not treat technical acronyms as issuer tickers", () => {
+    expect(routeTheoryQuery("Apa itu MACD?").useTheory).toBe(true);
+    expect(routeTheoryQuery("Apa itu CASA?").useTheory).toBe(true);
+    expect(routeTheoryQuery("Apa itu VWAP?").useTheory).toBe(true);
+  });
+
+  it("allows interpretation of an issuer's technical value", () => {
+    expect(routeTheoryQuery("RSI BBCA 72, apa artinya?").useTheory).toBe(true);
+    expect(routeTheoryQuery("Apa itu nilai buku?").useTheory).toBe(true);
+  });
+
   it("infers mixed domains for a mixed conceptual question", () => {
     expect(inferTheoryDomains("Jelaskan valuasi dan RSI")).toEqual([
       "fundamental",
@@ -62,6 +73,18 @@ describe("theory lexical retrieval", () => {
 
   it("returns an empty list for an empty corpus", () => {
     expect(searchTheoryLexically("Apa itu RSI?", [], 5)).toEqual([]);
+  });
+
+  it("keeps a canonical stop-loss question in the risk domain", () => {
+    const hits = searchTheoryLexically("Bagaimana menentukan stop loss?", chunks);
+    expect(hits.length).toBeGreaterThan(0);
+    expect(hits[0].chunk.domain).toBe("risk");
+  });
+
+  it("does not let a substring such as cara select the ARA/ARB market chunk", () => {
+    const hits = searchTheoryLexically("Bagaimana cara backtest?", chunks);
+    expect(hits.length).toBeGreaterThan(0);
+    expect(hits[0].chunk.domain).not.toBe("market");
   });
 });
 
@@ -139,5 +162,33 @@ describe("theory retrieval orchestration", () => {
       limit: 5,
     });
     expect(hits[0].chunk.domain).toBe("technical");
+  });
+
+  it("enforces an explicit domain when dense search fails", async () => {
+    const store = {
+      upsert: vi.fn(async () => 0),
+      search: vi.fn(async () => {
+        throw new Error("Qdrant offline");
+      }),
+    };
+    const embed = vi.fn(async () => [0.1]);
+    const hits = await retrieveTheoryKnowledge("Apa itu RSI?", {
+      store,
+      embed,
+      domain: "technical",
+      limit: 5,
+    });
+    expect(hits.length).toBeGreaterThan(0);
+    expect(hits.every((hit) => hit.chunk.domain === "technical")).toBe(true);
+
+    const wrongDomainQuery = await retrieveTheoryKnowledge("Apa itu PER?", {
+      store,
+      embed,
+      domain: "technical",
+      limit: 5,
+    });
+    expect(
+      wrongDomainQuery.every((hit) => hit.chunk.domain === "technical")
+    ).toBe(true);
   });
 });

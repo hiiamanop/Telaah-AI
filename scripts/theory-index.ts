@@ -98,10 +98,14 @@ async function main(): Promise<void> {
 
   const indexed = await store.upsert(validChunks, vectors);
   const skipped = chunks.length - indexed;
-  console.log(`Indexed ${indexed} theory chunks; skipped ${skipped}.`);
   if (indexed === 0) {
+    console.error(
+      "Theory indexing failed: no chunks were written. Check embeddings, QDRANT_URL, and the collection dimensions."
+    );
     process.exitCode = 1;
+    return;
   }
+  console.log(`Indexed ${indexed} theory chunks; skipped ${skipped}.`);
 }
 
 withEvalLock("theory-cli", main)

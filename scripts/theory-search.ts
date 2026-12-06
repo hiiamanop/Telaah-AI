@@ -25,7 +25,7 @@ interface CliOptions {
 }
 
 function parseArgs(argv: string[]): CliOptions {
-  const options: CliOptions = { limit: 5 };
+  const options: CliOptions = { limit: 3 };
   for (const arg of argv) {
     if (arg.startsWith("--query=")) {
       options.query = arg.split("=").slice(1).join("=");
@@ -51,7 +51,7 @@ Usage:
 Options:
   --query=<text>       Theory question (required)
   --domain=<domain>    fundamental | technical | risk | market
-  --limit=<n>          Number of chunks (default 5)
+  --limit=<n>          Number of chunks (default 3)
   --help               Show this help
 
 Run scripts/theory-index.ts first to populate telaah_theory_chunks.`);

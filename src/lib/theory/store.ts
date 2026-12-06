@@ -6,7 +6,7 @@ import type {
 } from "./types";
 
 export const THEORY_COLLECTION = "telaah_theory_chunks";
-export const THEORY_DEFAULT_VECTOR_SIZE = 1536;
+export const THEORY_DEFAULT_VECTOR_SIZE = 4096;
 
 const DOMAINS: TheoryDomain[] = [
   "fundamental",
@@ -261,6 +261,7 @@ export class QdrantTheoryStore implements TheoryStore {
       };
       return (data.result ?? [])
         .map((hit) => {
+          if (!hit || typeof hit !== "object") return null;
           const chunk = payloadToChunk(hit.payload);
           if (!chunk || typeof hit.score !== "number" || !Number.isFinite(hit.score)) {
             return null;

@@ -126,7 +126,7 @@ BM25 snapshots · market file cache · optional durable session DB
 | Session store | Partial: server store, signed owner cookie, and QA history isolation implemented; active-report ownership and analysis-cache scoping pending |
 | Fine-tuning | Planned; base model is used today |
 | Deployment | Podman pod: app, Redis, Qdrant, scraper, Cloudflare Tunnel |
-| Tests | 365 passing in 75 files |
+| Tests | 370 passing in 75 files |
 | Live eval | 30/37 latest full run; 33/37 and 32/37 in prior runs |
 
 ---
@@ -526,7 +526,7 @@ The collection is currently empty after the Qdrant migration; it must be re-inge
 ```text
 Qdrant collection: telaah_theory_chunks
 Vector size: 4096
-Sparse index: data/theory_index/bm25.json
+Sparse index: data/theory_index/bm25.json (planned)
 Payload indexes: domain, topic, version, language
 ```
 
@@ -563,7 +563,7 @@ curated source
   → content hash
   → embeddings
   → Qdrant theory collection
-  → BM25 theory snapshot
+  → BM25 theory snapshot (planned)
 ```
 
 The corpus is curated. Scraping can collect candidate sources, but unreviewed internet pages must not be silently promoted into the theory collection.
@@ -578,7 +578,7 @@ Technical sources require an extra review step:
 
 ### 7.6 Retrieval
 
-- hybrid dense + BM25;
+- dense retrieval plus an in-process lexical fallback; persistent BM25 is planned;
 - mandatory domain filter for single-domain questions;
 - mixed questions retrieve separately from each required domain;
 - topic and version filters;
@@ -897,7 +897,7 @@ Evaluation is offline and separate from the request path.
 
 The current implementation has:
 
-- 365 passing tests in 75 files;
+- 370 passing tests in 75 files;
 - clean typecheck;
 - zero lint errors;
 - theory corpus/chunking/store/retrieval/CLI foundation;

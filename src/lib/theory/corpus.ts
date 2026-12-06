@@ -172,7 +172,7 @@ False breakout terjadi ketika harga menembus level penting lalu kembali ke dalam
     version: VERSION,
     language: "id",
     text: `## Risiko per posisi
-Risiko per posisi adalah selisih harga masuk dan level invalidasi dikalikan jumlah unit. Batas risiko biasanya ditetapkan sebagai persentase kecil dari modal, bukan sebagai keyakinan pada arah harga. Ukuran posisi dihitung dari risiko yang diterima, bukan dari target keuntungan. Jika jarak invalidasi melebar karena volatilitas, ukuran posisi harus mengecil.
+Position sizing adalah proses menentukan ukuran posisi dari risiko yang diterima, bukan dari keyakinan pada arah harga. Risiko per posisi adalah selisih harga masuk dan level stop loss atau invalidasi dikalikan jumlah unit. Batas risiko biasanya ditetapkan sebagai persentase kecil dari modal. Jika jarak stop loss melebar karena volatilitas, ukuran posisi harus mengecil.
 
 ## Invalidasi
 Invalidasi adalah kondisi yang membuktikan tesis salah. Untuk analisis teknikal, invalidasi dapat berupa close di luar struktur atau level yang telah ditentukan. Untuk analisis fundamental, invalidasi dapat berupa memburuknya arus kas, utang, atau tata kelola. Tanpa invalidasi, risiko tidak terukur dan posisi cenderung dipertahankan karena emosi.

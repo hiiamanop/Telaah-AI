@@ -10,9 +10,28 @@ import type {
 } from "./types";
 
 const CONCEPTUAL_PATTERN =
-  /\b(apa itu|pengertian|definisi|jelaskan|cara|bagaimana|kenapa|mengapa|aturan|framework)\b/i;
-const ISSUER_FACT_PATTERN =
-  /\b(berapa|harga|sekarang|hari ini|nilai|level|target)\b/i;
+  /\b(apa itu|apa artinya|arti|apakah|pengertian|definisi|jelaskan|cara|bagaimana|kenapa|mengapa|aturan|framework)\b/i;
+const INTERPRETATION_PATTERN = /\b(apa artinya|arti|maksud|interpretasi)\b/i;
+const ISSUER_FACT_PATTERN = /\b(berapa|harga|sekarang|hari ini)\b/i;
+const THEORY_ACRONYMS = new Set([
+  "ATR",
+  "ARA",
+  "ARB",
+  "CASA",
+  "DCF",
+  "EMA",
+  "EPS",
+  "MACD",
+  "NIM",
+  "NPL",
+  "PBV",
+  "PER",
+  "ROA",
+  "ROE",
+  "RSI",
+  "SMA",
+  "VWAP",
+]);
 
 const DOMAIN_PATTERNS: Array<{
   domain: TheoryDomain;
@@ -60,13 +79,20 @@ export function routeTheoryQuery(question: string): {
   const text = normalize(question);
   const domains = inferTheoryDomains(question);
   const conceptual = CONCEPTUAL_PATTERN.test(text);
-  const issuerFact =
-    ISSUER_FACT_PATTERN.test(text) || /\b[A-Z]{4}\b/.test(question);
+  const interpretation = INTERPRETATION_PATTERN.test(text);
+  const factRequest = ISSUER_FACT_PATTERN.test(text);
+  const tickers = question.match(/\b[A-Z]{4}\b/g) ?? [];
+  const hasIssuerTicker = tickers.some(
+    (ticker) => !THEORY_ACRONYMS.has(ticker)
+  );
 
   if (!conceptual) {
     return { useTheory: false, domains, reason: "not_conceptual" };
   }
-  if (issuerFact) {
+  if (hasIssuerTicker && !interpretation) {
+    return { useTheory: false, domains, reason: "issuer_fact" };
+  }
+  if (factRequest && !interpretation) {
     return { useTheory: false, domains, reason: "issuer_fact" };
   }
   return { useTheory: true, domains, reason: "theory_conceptual" };
@@ -98,20 +124,20 @@ const KEY_CONCEPTS = [
   "drawdown",
 ];
 
-function theoryQueryTerms(question: string): Set<string> {
-  const terms = new Set(tokenize(question));
-  const lower = normalize(question);
-  for (const term of KEY_CONCEPTS) {
-    if (lower.includes(term)) terms.add(term);
-  }
-  return terms;
-}
-
 function hasTerm(haystack: string, term: string): boolean {
   if (term.includes(" ")) return haystack.includes(term);
   return new RegExp(`\\b${term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`).test(
     haystack
   );
+}
+
+function theoryQueryTerms(question: string): Set<string> {
+  const terms = new Set(tokenize(question));
+  const lower = normalize(question);
+  for (const term of KEY_CONCEPTS) {
+    if (hasTerm(lower, term)) terms.add(term);
+  }
+  return terms;
 }
 
 function lexicalScore(
@@ -138,12 +164,35 @@ function lexicalScore(
   );
 }
 
+function capTheoryHits(
+  hits: TheorySearchHit[],
+  limit: number,
+  domains: TheoryDomain[]
+): TheorySearchHit[] {
+  const maxPerDomain = domains.length > 1 ? 2 : limit;
+  const counts = new Map<TheoryDomain, number>();
+  const capped: TheorySearchHit[] = [];
+  for (const hit of hits) {
+    const count = counts.get(hit.chunk.domain) ?? 0;
+    if (count >= maxPerDomain) continue;
+    capped.push(hit);
+    counts.set(hit.chunk.domain, count + 1);
+    if (capped.length >= limit) break;
+  }
+  return capped;
+}
+
 export function searchTheoryLexically(
   question: string,
   chunks: TheoryChunk[] = [],
-  limit = 5
+  limit = 3,
+  domains: TheoryDomain[] = []
 ): TheorySearchHit[] {
-  return chunks
+  const scoped =
+    domains.length > 0
+      ? chunks.filter((chunk) => domains.includes(chunk.domain))
+      : chunks;
+  const scored = scoped
     .map((chunk) => {
       const score = lexicalScore(question, chunk);
       return { chunk, score, lexicalScore: score };
@@ -154,8 +203,8 @@ export function searchTheoryLexically(
         right.score - left.score ||
         left.chunk.ordinal - right.chunk.ordinal ||
         left.chunk.id.localeCompare(right.chunk.id)
-    )
-    .slice(0, Math.max(1, limit));
+    );
+  return capTheoryHits(scored, Math.max(1, limit), domains);
 }
 
 export interface RetrieveTheoryOptions {
@@ -169,12 +218,13 @@ export async function retrieveTheoryKnowledge(
   question: string,
   options: RetrieveTheoryOptions = {}
 ): Promise<TheorySearchHit[]> {
-  const limit = Math.max(1, Math.min(options.limit ?? 5, 10));
+  const limit = Math.max(1, Math.min(options.limit ?? 3, 10));
   const domains = options.domain
     ? [options.domain]
     : inferTheoryDomains(question);
   const chunks = chunkTheoryCorpus(THEORY_DOCUMENTS);
-  const lexicalFallback = () => searchTheoryLexically(question, chunks, limit);
+  const lexicalFallback = () =>
+    searchTheoryLexically(question, chunks, limit, domains);
 
   const embed = options.embed ?? getEmbedding;
   const store = options.store ?? new QdrantTheoryStore();
@@ -190,7 +240,9 @@ export async function retrieveTheoryKnowledge(
           domain,
           limit: Math.max(limit, 3),
         });
-        denseHits.push(...hits);
+        denseHits.push(
+          ...hits.filter((hit) => domains.includes(hit.chunk.domain))
+        );
       } catch {
         // Try the next domain; lexical fallback handles a total outage.
       }
@@ -203,9 +255,10 @@ export async function retrieveTheoryKnowledge(
       const existing = unique.get(hit.chunk.id);
       if (!existing || hit.score > existing.score) unique.set(hit.chunk.id, hit);
     }
-    return [...unique.values()]
-      .sort((left, right) => right.score - left.score)
-      .slice(0, limit);
+    const sorted = [...unique.values()].sort(
+      (left, right) => right.score - left.score
+    );
+    return capTheoryHits(sorted, limit, domains);
   } catch {
     return lexicalFallback();
   }

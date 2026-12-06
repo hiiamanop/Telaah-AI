@@ -14,6 +14,7 @@ import { RATE_LIMIT_RULES, guardRateLimit } from "@/lib/security/rate-limit";
 import { CompanyIntelligenceReport } from "@/lib/agent/types";
 import { extractValuationMultiples } from "@/lib/sectors/types";
 import { getOwnerId, setOwnerCookie } from "@/lib/session/cookie";
+import { getSessionReport, storeSessionReport } from "@/lib/session/report";
 import { answerTheoryQuestion } from "@/lib/theory/answer";
 import {
   appendSessionMessages,
@@ -25,6 +26,19 @@ import {
   saveSession,
 } from "@/lib/session/store";
 
+function isReportEnvelope(
+  value: unknown
+): value is CompanyIntelligenceReport {
+  const report = value as CompanyIntelligenceReport | null;
+  return Boolean(
+    report &&
+      report.symbol &&
+      report.technical &&
+      report.financials &&
+      report.flowLens
+  );
+}
+
 export async function POST(req: NextRequest) {
   const limited = await guardRateLimit(req, "qa", RATE_LIMIT_RULES.qa);
   if (limited) return limited;
@@ -32,18 +46,11 @@ export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
     const { text: question } = sanitizeUserPrompt(body.question);
-    const report = body.report as CompanyIntelligenceReport | null;
+    let report = body.report as CompanyIntelligenceReport | null;
     const history: Array<{ role: "user" | "assistant"; text: string }> = Array.isArray(body.history) ? body.history : [];
     const images: string[] = Array.isArray(body.images) ? body.images : [];
 
-    if (
-      (!question && images.length === 0) ||
-      !report ||
-      !report.symbol ||
-      !report.technical ||
-      !report.financials ||
-      !report.flowLens
-    ) {
+    if (!question && images.length === 0) {
       return NextResponse.json(
         {
           error:
@@ -74,16 +81,54 @@ export async function POST(req: NextRequest) {
 
     const ownerId = getOwnerId(req) ?? newOwnerId();
     const sessionId = requestedSessionId ?? newSessionId();
-    const symbol = report.symbol.toUpperCase();
     const storedSession = await getSession(ownerId, sessionId);
     let session = storedSession ?? (await createSession(ownerId, sessionId));
 
+    const storedReport = await getSessionReport(ownerId, sessionId);
+    const clientReport = isReportEnvelope(report) ? report : null;
+    if (
+      storedReport &&
+      (!clientReport || clientReport.symbol === storedReport.symbol)
+    ) {
+      report = storedReport;
+    } else if (clientReport) {
+      report = clientReport;
+    }
+
+    if (!isReportEnvelope(report)) {
+      return NextResponse.json(
+        {
+          error:
+            "Pertanyaan dan laporan lengkap harus disertakan. Laporan mungkin kedaluwarsa; muat ulang emiten.",
+        },
+        { status: 400 }
+      );
+    }
+
+    const symbol = report.symbol.toUpperCase();
     if (session.activeSymbol && session.activeSymbol !== symbol) {
       session = await resetSession(ownerId, sessionId, symbol);
     } else if (!session.activeSymbol) {
       session = await saveSession({
         ...session,
         activeSymbol: symbol,
+      });
+    }
+
+    if (
+      !storedReport ||
+      storedReport.symbol !== symbol ||
+      session.activeReportId === null
+    ) {
+      const activeReportId = await storeSessionReport(
+        ownerId,
+        sessionId,
+        report
+      );
+      session = await saveSession({
+        ...session,
+        activeSymbol: symbol,
+        activeReportId,
       });
     }
 

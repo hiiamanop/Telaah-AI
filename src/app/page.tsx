@@ -457,6 +457,7 @@ export default function Home() {
           prompt: `Analisis komprehensif emiten ${clean}`,
           mode: "full",
           confirmedSymbol: clean,
+          sessionId: ensureChatSessionId(),
         }),
       });
 
@@ -570,7 +571,7 @@ export default function Home() {
     // 3b. If user provided image(s), ALWAYS run executeAnalysis so Vision can inspect the image,
     // detect its ticker (e.g. ANII, BBCA) or extract the visual chart/table data, and synthesize with reasoning model!
     if (images && images.length > 0) {
-      await executeAnalysis(userText, mode, undefined, newMessages, images);
+      await executeAnalysis(userText, mode, undefined, newMessages, images, chatSessionId);
       return;
     }
 
@@ -585,7 +586,7 @@ export default function Home() {
        /(?:analisis|telaah|buka|bedah|ganti|pindah|fokus|pilih|cek emiten)\s+/i.test(userText));
 
     if (newTarget && isExplicitSwitch) {
-      await executeAnalysis(userText, mode, newTarget, newMessages, images);
+      await executeAnalysis(userText, mode, newTarget, newMessages, images, chatSessionId);
       return;
     }
 
@@ -651,7 +652,7 @@ export default function Home() {
     }
 
     // Otherwise run full or quick analysis
-    await executeAnalysis(userText, mode, undefined, newMessages, images);
+    await executeAnalysis(userText, mode, undefined, newMessages, images, chatSessionId);
   };
 
   const updateActiveSession = (
@@ -703,8 +704,10 @@ export default function Home() {
     mode: AnalysisMode,
     confirmedSymbol?: string,
     existingMessages?: ChatMessage[],
-    images?: string[]
+    images?: string[],
+    sessionId?: string
   ) => {
+    const analysisSessionId = sessionId ?? ensureChatSessionId();
     setIsLoading(true);
     setErrorMessage(null);
     setNeedsConfirmation(false);
@@ -736,6 +739,7 @@ export default function Home() {
           mode,
           confirmedSymbol,
           images,
+          sessionId: analysisSessionId,
         }),
       });
 

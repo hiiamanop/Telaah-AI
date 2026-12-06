@@ -523,7 +523,7 @@ retrieval coverage, context coverage, numeric grounding, unit/currency/period co
 
 ### 19.3 Current baseline
 
-- 388 tests / 78 files at the Theory QA slice;
+- 399 tests / 81 files at the active-report slice;
 - clean typecheck and lint;
 - 37-question analysis eval: 30–33/37 across live runs;
 - document retrieval: 6/12;
@@ -579,7 +579,7 @@ Operational gaps:
 ## 22. Architectural boundaries
 
 1. Image analysis path is a legacy inline pipeline; unify later.
-2. `/api/qa` is client-report + server-session history + pure-theory passthrough; full server-session chat later.
+2. `/api/qa` prefers the server-session active report, with a client-report compatibility fallback; pure theory and server-owned chat are integrated incrementally.
 3. `/api/compare` has its own provider-level pipeline; no document/theory RAG.
 4. Ingestion coverage: IDX filings adapter exists; news/scheduled refresh incomplete.
 5. Reranker: heuristic only; no cross-encoder.
@@ -597,7 +597,8 @@ Operational gaps:
 ### Phase 1 — Context Engine
 - server session store and API (implemented);
 - QA history isolation (implemented);
-- active-report ownership, analysis-cache scoping, concurrency CAS (planned).
+- active-report ownership for the text path (implemented);
+- image/legacy path, analysis-cache scoping, concurrency CAS (planned).
 
 ### Phase 2 — Theory knowledge
 - corpus/chunking/store/retrieval/CLI (implemented);

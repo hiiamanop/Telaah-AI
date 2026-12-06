@@ -10,6 +10,7 @@ export interface SessionContext {
   id: string;
   ownerId: string;
   activeSymbol: string | null;
+  activeReportId: string | null;
   summary: string;
   messages: SessionMessage[];
   claims: string[];

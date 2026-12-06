@@ -30,6 +30,7 @@ export async function createSession(
     id: sessionId,
     ownerId,
     activeSymbol: null,
+    activeReportId: null,
     summary: "",
     messages: [],
     claims: [],
@@ -100,11 +101,13 @@ export async function resetSession(
     return saveSession({
       ...created,
       activeSymbol: activeSymbol.toUpperCase(),
+      activeReportId: null,
     });
   }
   return saveSession({
     ...session,
     activeSymbol: activeSymbol.toUpperCase(),
+    activeReportId: null,
     summary: "",
     messages: [],
     claims: [],

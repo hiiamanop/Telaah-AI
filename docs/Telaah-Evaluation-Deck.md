@@ -151,7 +151,7 @@ Empat pemeriksaan:
 **Bottom:** Sistem harus berani bilang "tidak tersedia".
 
 **Speaker notes:**
-Contoh DCF bagus karena di sini sistem berani mengatakan tidak tersedia. BBCA adalah bank, jadi DCF FCFF tidak cocok. Guard-nya sempat gagal karena Yahoo tidak mengirim sector. Saya perbaiki dengan mengecek nama emiten. Ini contoh kegagalan nyata yang saya temukan dan perbaiki.
+Contoh DCF bagus karena di sini sistem berani mengatakan tidak tersedia. BBCA adalah bank, jadi DCF FCFF tidak cocok. Guard-nya sempat gagal karena Yahoo tidak mengirim sector. Saya perbaiki dengan mengecek nama emiten. Satu catatan penting: sitasi internal ada, tetapi report UI belum menampilkannya per angka. Itu gap berikutnya.
 
 ---
 
@@ -204,6 +204,7 @@ Saya tidak ingin menjual "semua sudah beres". Yang berubah adalah saya bisa menu
 **Title:** Yang belum selesai.
 
 - Pemeriksaan satuan, mata uang, dan periode belum otomatis sepenuhnya.
+- Sitasi per angka di report belum tampil; yang ada baru label sumber per modul.
 - Dokumen BBCA MD&A belum lengkap.
 - Embedding masih dari layanan pihak ketiga; belum sepenuhnya offline.
 - Belum pelatihan ulang model; belum banyak pengguna.

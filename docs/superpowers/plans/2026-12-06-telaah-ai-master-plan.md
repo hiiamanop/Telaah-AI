@@ -279,7 +279,7 @@ Active and completed slice plans:
 
 ## Current Execution
 
-Active branch: `feat/context-session-history`
+Active branch: `main`
 
 Completed:
 - theory QA merged (PR #14) and theory index live (PR #15);
@@ -289,11 +289,11 @@ Completed:
 - image final-report and cache-hit paths persist active reports (PR #19);
 - `main` at `edea541` rebuilt and deployed on `webos`; health and theory/QA smoke tests passed;
 - new UI chats use server-issued session IDs; copilot shares the active session (PR #21);
-- server session index, `GET /api/sessions`, and UI history hydration implemented;
+- server session index, `GET /api/sessions`, and UI history hydration implemented (PR #22);
+- `main` at `2e2551d` redeployed on `webos`; live Playwright acceptance passed;
 - 457 tests / 88 files, tsc clean, lint clean, build passing.
 
 Remaining:
-- fresh review/PR for server-owned history;
 - rich card/image persistence for cross-device restore;
 - client report payload removal;
 - context-isolation evaluation.

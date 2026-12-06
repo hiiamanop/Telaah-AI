@@ -1,0 +1,94 @@
+import { describe, expect, it, vi } from "vitest";
+import { chunkTheoryCorpus } from "../chunk";
+import { THEORY_DOCUMENTS } from "../corpus";
+import { answerTheoryQuestion } from "../answer";
+import type { TheoryStore } from "../store";
+import type { TheoryChunk } from "../types";
+
+const chunks = chunkTheoryCorpus(THEORY_DOCUMENTS);
+const technical = chunks.find(
+  (chunk) => chunk.domain === "technical" && /RSI/.test(chunk.text)
+) as TheoryChunk;
+const fundamental = chunks.find(
+  (chunk) => chunk.domain === "fundamental" && /valuasi/i.test(chunk.title)
+) as TheoryChunk;
+
+function storeFor(chunk: TheoryChunk): TheoryStore {
+  return {
+    upsert: async () => 0,
+    search: async () => [{ chunk, score: 0.92 }],
+  };
+}
+
+const embed = async () => [0.1, 0.2];
+
+describe("theory answer service", () => {
+  it("does not answer issuer fact questions", async () => {
+    const generate = vi.fn(async () => "should not run");
+    const result = await answerTheoryQuestion("Harga BBCA sekarang?", {
+      store: storeFor(fundamental),
+      embed,
+      generate,
+    });
+    expect(result).toBeNull();
+    expect(generate).not.toHaveBeenCalled();
+  });
+
+  it("answers a technical concept with retrieved citations", async () => {
+    const generate = vi.fn(async () => "RSI mengukur momentum harga.");
+    const result = await answerTheoryQuestion("Apa itu RSI?", {
+      store: storeFor(technical),
+      embed,
+      generate,
+    });
+
+    expect(result).not.toBeNull();
+    expect(result?.answer).toContain("RSI");
+    expect(result?.citations).toContain(technical.evidenceId);
+    expect(result?.answer).toContain(technical.evidenceId);
+    expect(result?.usedFallback).toBe(true);
+  });
+
+  it("does not send issuer prices or tickers to the model", async () => {
+    let captured = "";
+    const generate = vi.fn(async ({ userPrompt }: { userPrompt: string }) => {
+      captured = userPrompt;
+      return `Penjelasan [${technical.evidenceId}]`;
+    });
+    await answerTheoryQuestion("Apa itu RSI?", {
+      store: storeFor(technical),
+      embed,
+      generate,
+    });
+    expect(captured).not.toMatch(/\bRp\b|\bBBCA\b|\bIHSG\b/);
+  });
+
+  it("falls back to a deterministic cited summary when the model fails", async () => {
+    const generate = vi.fn(async () => {
+      throw new Error("model down");
+    });
+    const result = await answerTheoryQuestion("Apa itu RSI?", {
+      store: storeFor(technical),
+      embed,
+      generate,
+    });
+    expect(result?.usedFallback).toBe(true);
+    expect(result?.answer).toContain(technical.title);
+    expect(result?.answer).toContain(technical.evidenceId);
+  });
+
+  it("returns a safe message for an empty theory result", async () => {
+    const generate = vi.fn(async () => "should not run");
+    const result = await answerTheoryQuestion("Apa itu VWAP?", {
+      store: {
+        upsert: async () => 0,
+        search: async () => [],
+      },
+      embed,
+      generate,
+    });
+    expect(result?.answer).toMatch(/belum tersedia/i);
+    expect(result?.citations).toEqual([]);
+    expect(generate).not.toHaveBeenCalled();
+  });
+});

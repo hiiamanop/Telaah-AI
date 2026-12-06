@@ -1,0 +1,146 @@
+import { callOpenRouter } from "@/lib/agent/openrouter";
+import type { EmbeddingFn } from "@/lib/vector/embeddings";
+import {
+  retrieveTheoryKnowledge,
+  routeTheoryQuery,
+} from "./retrieval";
+import type { TheoryStore } from "./store";
+import type { TheorySearchHit } from "./types";
+
+export interface TheoryAnswer {
+  answer: string;
+  citations: string[];
+  hits: TheorySearchHit[];
+  usedFallback: boolean;
+}
+
+export interface TheoryAnswerOptions {
+  limit?: number;
+  store?: TheoryStore;
+  embed?: EmbeddingFn;
+  generate?: (input: {
+    systemPrompt: string;
+    userPrompt: string;
+  }) => Promise<string>;
+}
+
+const SYSTEM_PROMPT = `Anda adalah pengajar riset pasar modal untuk Telaah 360.
+Jawab pertanyaan konsep secara formal, ringkas, dan edukatif dalam bahasa Indonesia.
+Gunakan HANYA sumber teori yang diberikan.
+Setiap klaim utama harus menyertakan sitasi [theory_...] dari sumber.
+Jangan menyebut harga terkini, ticker emiten, flow, atau level trading yang tidak ada di sumber.
+Jangan memberikan rekomendasi beli/jual atau target harga.
+Jelaskan asumsi, batas, dan risiko penyalahgunaan konsep bila relevan.
+Jika sumber tidak cukup, katakan bagian yang belum tersedia.`;
+
+function sourcesFor(hits: TheorySearchHit[]): string {
+  return hits
+    .map(
+      (hit) =>
+        `[${hit.chunk.evidenceId}] ${hit.chunk.title} — ${hit.chunk.section}\n` +
+        `${hit.chunk.text}\nSumber: ${hit.chunk.source}`
+    )
+    .join("\n\n");
+}
+
+function fallbackAnswer(hits: TheorySearchHit[]): string {
+  return [
+    "Materi teori yang relevan:",
+    ...hits.slice(0, 2).map(
+      (hit) =>
+        `**${hit.chunk.title} — ${hit.chunk.section}**\n` +
+        `${hit.chunk.text.slice(0, 700)}\n` +
+        `[${hit.chunk.evidenceId}]`
+    ),
+  ].join("\n\n");
+}
+
+function ensureCitations(
+  answer: string,
+  citations: string[]
+): { answer: string; added: boolean } {
+  const missing = citations.filter(
+    (citation) => !answer.includes(`[${citation}]`)
+  );
+  if (missing.length === 0) return { answer, added: false };
+  return {
+    answer: `${answer.trim()}\n\nSumber teori: ${missing
+      .map((citation) => `[${citation}]`)
+      .join(", ")}`,
+    added: true,
+  };
+}
+
+export async function answerTheoryQuestion(
+  question: string,
+  options: TheoryAnswerOptions = {}
+): Promise<TheoryAnswer | null> {
+  const route = routeTheoryQuery(question);
+  if (!route.useTheory) return null;
+
+  const hits = await retrieveTheoryKnowledge(question, {
+    limit: options.limit ?? 3,
+    store: options.store,
+    embed: options.embed,
+  });
+
+  if (hits.length === 0) {
+    return {
+      answer:
+        "Materi teori untuk pertanyaan ini belum tersedia di knowledge base. Saya belum bisa menjawab tanpa sumber yang bisa dikutip.",
+      citations: [],
+      hits: [],
+      usedFallback: true,
+    };
+  }
+
+  const citations = hits.map((hit) => hit.chunk.evidenceId);
+  const generate =
+    options.generate ??
+    ((input: { systemPrompt: string; userPrompt: string }) =>
+      callOpenRouter<string>({
+        systemPrompt: input.systemPrompt,
+        userPrompt: input.userPrompt,
+        responseFormat: "text",
+        temperature: 0.2,
+      }));
+
+  const userPrompt = [
+    `Pertanyaan: ${question}`,
+    "",
+    "Sumber teori:",
+    sourcesFor(hits),
+    "",
+    "Jawab hanya berdasarkan sumber di atas dan sertakan sitasi.",
+  ].join("\n");
+
+  try {
+    const generated = await generate({
+      systemPrompt: SYSTEM_PROMPT,
+      userPrompt,
+    });
+    const answer = generated.trim();
+    if (!answer) {
+      return {
+        answer: fallbackAnswer(hits),
+        citations,
+        hits,
+        usedFallback: true,
+      };
+    }
+    const cited = ensureCitations(answer, citations);
+    return {
+      answer: cited.answer,
+      citations,
+      hits,
+      usedFallback: cited.added,
+    };
+  } catch {
+    return {
+      answer: fallbackAnswer(hits),
+      citations,
+      hits,
+      usedFallback: true,
+    };
+  }
+}

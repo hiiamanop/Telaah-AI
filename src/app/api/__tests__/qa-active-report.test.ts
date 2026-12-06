@@ -212,7 +212,7 @@ describe("/api/qa active report", () => {
     const body = await response.json();
     expect(response.status).toBe(200);
     expect(body.sessionReset).toBe(true);
-    expect(body.displayEpoch).toBe(1);
+    expect(body.displayEpoch).toBe(0);
     const session = await getSession(OWNER, SESSION);
     const active = await getSessionReport(OWNER, SESSION);
     expect(session?.activeSymbol).toBe("BBRI");

@@ -180,6 +180,7 @@ export async function POST(req: NextRequest) {
         role: message.role,
         text: message.text.slice(0, 4000),
         at: new Date().toISOString(),
+        symbol,
       }));
 
     if (!sessionReset && session.messages.length === 0 && safeHistory.length > 0) {
@@ -200,8 +201,9 @@ export async function POST(req: NextRequest) {
             role: "user",
             text: question || "Pertanyaan teori",
             at: now,
+            symbol,
           },
-          { role: "assistant", text: theoryAnswer.answer, at: now },
+          { role: "assistant", text: theoryAnswer.answer, at: now, symbol },
         ]);
         const response = NextResponse.json({
           success: true,
@@ -241,8 +243,8 @@ export async function POST(req: NextRequest) {
           `Buka laporan ${foreign ?? "emiten tersebut"} terlebih dahulu agar fakta emiten dan teori tidak tercampur.`;
         const now = new Date().toISOString();
         await appendSessionMessages(ownerId, sessionId, [
-          { role: "user", text: question, at: now },
-          { role: "assistant", text: answer, at: now },
+          { role: "user", text: question, at: now, symbol },
+          { role: "assistant", text: answer, at: now, symbol },
         ]);
         const response = NextResponse.json({
           success: true,
@@ -270,8 +272,8 @@ export async function POST(req: NextRequest) {
         });
         const now = new Date().toISOString();
         await appendSessionMessages(ownerId, sessionId, [
-          { role: "user", text: question, at: now },
-          { role: "assistant", text: mixed.answer, at: now },
+          { role: "user", text: question, at: now, symbol },
+          { role: "assistant", text: mixed.answer, at: now, symbol },
         ]);
         const response = NextResponse.json({
           success: true,
@@ -310,6 +312,7 @@ KEPRIBADIAN & CARA MENJAWAB:
 
     const multiples = extractValuationMultiples(report.valuation);
     const recentHistoryText = session.messages
+      .filter((message) => message.symbol === symbol)
       .slice(-6)
       .map((message) => `${message.role === "user" ? "Pengguna" : "Copilot"}: ${message.text}`)
       .join("\n");
@@ -350,8 +353,9 @@ ${visionContext}${recentHistoryText ? `Riwayat Percakapan Sebelumnya:\n${recentH
         role: "user",
         text: question || "Tolong analisis terkait emiten ini.",
         at: now,
+        symbol,
       },
-      { role: "assistant", text: answer, at: now },
+      { role: "assistant", text: answer, at: now, symbol },
     ]);
 
     const response = NextResponse.json({

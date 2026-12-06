@@ -486,7 +486,9 @@ export async function appendSessionMessages(
 /**
  * Apply a symbol transition against the latest session snapshot. A repeated
  * request for the same symbol must not clear messages appended by a concurrent
- * request; only a real symbol change resets issuer-scoped state.
+ * request; only a real symbol change resets issuer-scoped state. The visible
+ * transcript and rich display are user history, so they are preserved; the
+ * active report, summary, and claims are cleared to avoid cross-issuer context.
  */
 export function applyActiveSymbol(
   session: SessionContext,
@@ -502,10 +504,6 @@ export function applyActiveSymbol(
     activeSymbol: symbol,
     activeReportId: null,
     summary: "",
-    title: "Obrolan Baru",
-    messages: [],
-    displayMessages: [],
-    displayEpoch: (session.displayEpoch ?? 0) + 1,
     claims: [],
   };
 }

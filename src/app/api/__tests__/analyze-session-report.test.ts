@@ -237,7 +237,7 @@ describe("/api/analyze active report", () => {
     expect(body.code).toBe("session_conflict");
   });
 
-  it("resets old-symbol messages and display on a symbol switch", async () => {
+  it("keeps the transcript and display while clearing issuer state on a symbol switch", async () => {
     const created = await createSession(OWNER, SESSION);
     await saveSession({
       ...created,
@@ -273,14 +273,17 @@ describe("/api/analyze active report", () => {
     const body = await response.json();
     expect(response.status).toBe(200);
     expect(body.sessionReset).toBe(true);
-    expect(body.displayEpoch).toBe(1);
+    expect(body.displayEpoch).toBe(0);
 
     const owner = ownerFrom(response);
     const session = await getSession(owner as string, SESSION);
     expect(session?.activeSymbol).toBe("BBRI");
-    expect(session?.displayMessages).toEqual([]);
-    expect(session?.displayEpoch).toBe(1);
+    expect(session?.displayMessages).toHaveLength(1);
+    expect(session?.displayMessages?.[0].stockCard?.symbol).toBe("BBCA");
+    expect(session?.displayEpoch).toBe(0);
     expect(session?.messages.map((message) => message.text)).toEqual([
+      "Analisis BBCA",
+      "Ringkasan BBCA",
       "Analisis BBRI",
       "Ringkasan BBRI",
     ]);

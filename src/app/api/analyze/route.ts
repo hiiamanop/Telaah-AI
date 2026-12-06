@@ -50,7 +50,8 @@ async function ensureAnalysisSession(
 async function appendAnalysisTurn(
   ownerId: string,
   sessionId: string,
-  turn: AnalysisTurn
+  turn: AnalysisTurn,
+  symbol?: string
 ): Promise<void> {
   const now = new Date().toISOString();
   const messages: SessionMessage[] = [];
@@ -59,6 +60,7 @@ async function appendAnalysisTurn(
       role: "user",
       text: turn.userText.slice(0, 4000),
       at: now,
+      symbol: symbol ?? null,
     });
   }
   if (turn.assistantText?.trim()) {
@@ -66,6 +68,7 @@ async function appendAnalysisTurn(
       role: "assistant",
       text: turn.assistantText.slice(0, 4000),
       at: now,
+      symbol: symbol ?? null,
     });
   }
   if (messages.length > 0) {
@@ -117,7 +120,7 @@ async function persistActiveReport(
   }
 
   if (turn) {
-    await appendAnalysisTurn(ownerId, sessionId, turn);
+    await appendAnalysisTurn(ownerId, sessionId, turn, symbol);
   }
 
   const response = NextResponse.json({

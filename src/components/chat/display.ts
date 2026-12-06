@@ -58,14 +58,15 @@ export function fromDisplayMessages(
 }
 
 /**
- * Treat text history as the source of truth. Display can only enrich the tail
- * that corresponds to existing local turns; it must never add older turns.
+ * Keep the visible transcript when the active issuer changes. The old
+ * `reset` flag is retained for callers, but symbol changes now clear the
+ * active report and summary instead of erasing chat history.
  */
 export function selectReportTurn(
   messages: ChatMessage[],
-  reset: boolean
+  _reset: boolean
 ): ChatMessage[] {
-  return reset ? messages.slice(-1) : messages;
+  return messages;
 }
 
 export function mergeDisplayOverlay(

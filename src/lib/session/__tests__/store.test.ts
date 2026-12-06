@@ -259,9 +259,9 @@ describe("session store", () => {
 
     const changed = applyActiveSymbol(populated, "BBRI");
     expect(changed.activeSymbol).toBe("BBRI");
-    expect(changed.messages).toEqual([]);
-    expect(changed.displayMessages).toEqual([]);
-    expect(changed.displayEpoch).toBe(3);
+    expect(changed.messages).toEqual(populated.messages);
+    expect(changed.displayMessages).toEqual(populated.displayMessages);
+    expect(changed.displayEpoch).toBe(2);
     expect(changed.summary).toBe("");
     expect(changed.claims).toEqual([]);
     expect(changed.activeReportId).toBeNull();

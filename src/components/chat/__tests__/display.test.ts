@@ -132,9 +132,12 @@ describe("display mapping", () => {
 });
 
 describe("selectReportTurn", () => {
-  it("keeps only the current turn on reset", () => {
+  it("keeps the transcript on a symbol reset", () => {
     const messages = [message({ id: "old" }), message({ id: "new" })];
-    expect(selectReportTurn(messages, true).map((m) => m.id)).toEqual(["new"]);
+    expect(selectReportTurn(messages, true).map((m) => m.id)).toEqual([
+      "old",
+      "new",
+    ]);
   });
 
   it("keeps the full transcript without a reset", () => {

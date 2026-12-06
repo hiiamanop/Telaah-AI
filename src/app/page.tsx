@@ -818,10 +818,21 @@ export default function Home() {
       setLoadingStage(`Menjawab pertanyaan berbasis data ${activeReport.symbol}...`);
 
       try {
-        const historyPayload = messages.slice(-6).map((m) => ({
-          role: m.sender === "user" ? ("user" as const) : ("assistant" as const),
-          text: m.text,
-        }));
+        const lastActiveReportIndex = (() => {
+          for (let index = messages.length - 1; index >= 0; index -= 1) {
+            if (messages[index].stockCard?.symbol === activeReport.symbol) {
+              return index;
+            }
+          }
+          return Math.max(0, messages.length - 6);
+        })();
+        const historyPayload = messages
+          .slice(lastActiveReportIndex)
+          .slice(-6)
+          .map((m) => ({
+            role: m.sender === "user" ? ("user" as const) : ("assistant" as const),
+            text: m.text,
+          }));
 
         const qaRes = await fetch("/api/qa", {
           method: "POST",

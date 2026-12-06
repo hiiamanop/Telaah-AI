@@ -4,6 +4,8 @@ export interface SessionMessage {
   role: SessionRole;
   text: string;
   at: string;
+  /** Active issuer when the message was recorded; used to keep history scoped. */
+  symbol?: string | null;
 }
 
 export interface DisplayMessage {

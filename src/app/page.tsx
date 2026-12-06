@@ -266,6 +266,13 @@ export default function Home() {
           setActiveChatSession(null);
           setMessages([]);
           setReport(null);
+          if (typeof window !== "undefined") {
+            const url = new URL(window.location.href);
+            if (url.searchParams.get("session") === currentId) {
+              url.searchParams.delete("session");
+              window.history.replaceState(null, "", url.toString());
+            }
+          }
         }
       } catch {
         // Keep the current view if storage is malformed.

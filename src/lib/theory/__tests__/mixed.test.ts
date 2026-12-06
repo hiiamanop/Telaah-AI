@@ -134,6 +134,20 @@ describe("mixed answer", () => {
     expect(result.factCitations).toEqual(["ev_mixed_technical"]);
   });
 
+  it("does not parse digits inside theory ids as numbers", async () => {
+    const numericTheory = hit();
+    numericTheory.chunk.evidenceId = "theory_de8e7446457a";
+    const result = await answerMixedQuestion({
+      question: "RSI BBCA 61,9 apa artinya?",
+      report: report(),
+      theoryHits: [numericTheory],
+      generate: async () =>
+        "RSI BBCA 61,9 menunjukkan momentum [ev_mixed_technical]. " +
+        "RSI mengukur momentum [theory_de8e7446457a].",
+    });
+    expect(result.usedFallback).toBe(false);
+  });
+
   it("falls back when the answer has an unknown citation", async () => {
     const result = await answerMixedQuestion({
       question: "RSI BBCA 61,9 apa artinya?",

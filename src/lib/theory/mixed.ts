@@ -352,8 +352,11 @@ export async function answerMixedQuestion(
     );
     const citedTheory = used.filter((id) => theoryIds.has(id));
     const citedFacts = used.filter((id) => factIds.has(id));
-    const hasNumbers = extractNumericTokens(generated).length > 0;
-    const grounding = numericGrounding(generated, factText);
+    // Evidence ids are alphanumeric and must not be parsed as financial
+    // numbers (e.g. theory_de8e7446457a).
+    const answerText = generated.replace(/\[[^\]]+\]/g, " ");
+    const hasNumbers = extractNumericTokens(answerText).length > 0;
+    const grounding = numericGrounding(answerText, factText);
     const advice =
       /\b(?:beli|jual)\s+sekarang\b|\btarget harga\b|\brekomendasi\s+(?:beli|jual)\b|\bpasti\s+untung\b/i.test(
         generated

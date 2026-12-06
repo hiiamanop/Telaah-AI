@@ -751,7 +751,11 @@ export default function Home() {
 
     persistSessions(currentList);
 
-    if (typeof window !== "undefined" && currentId) {
+    if (
+      typeof window !== "undefined" &&
+      currentId &&
+      activeSessionIdRef.current === currentId
+    ) {
       const url = new URL(window.location.href);
       if (url.searchParams.get("session") !== currentId) {
         url.searchParams.set("session", currentId);
@@ -869,7 +873,9 @@ export default function Home() {
 
       if (data.report) {
         const rep: CompanyIntelligenceReport = data.report;
-        setReport(rep);
+        if (activeSessionIdRef.current === analysisSessionId) {
+          setReport(rep);
+        }
         saveReportToHistory(rep);
 
         // Build friendly retail text & rich card

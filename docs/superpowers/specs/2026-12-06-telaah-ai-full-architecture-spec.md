@@ -2,7 +2,8 @@
 
 **Date:** 2026-12-06
 **Status:** Binding design spec for the full Telaah-AI architecture
-**Runtime reference:** `docs/ARCHITECTURE.md`
+**Runtime reference:** `docs/ARCHITECTURE.md`  
+**Master plan:** `docs/superpowers/plans/2026-12-06-telaah-ai-master-plan.md`  
 **Current slice plan:** `docs/superpowers/plans/2026-12-06-theory-qa-integration.md`
 **Current slice spec:** `docs/superpowers/specs/2026-12-06-theory-qa-slice-design.md`
 

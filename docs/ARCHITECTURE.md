@@ -14,6 +14,7 @@ Related documents:
 - `docs/portfolio/EVAL_RUBRIC.md` — golden sets, metrics, and interpretation.
 - `docs/portfolio/CASE_STUDY_TELAAH_AI.md` — engineering case study.
 - `docs/superpowers/specs/2026-12-06-telaah-ai-full-architecture-spec.md` — binding full architecture design spec.
+- `docs/superpowers/plans/2026-12-06-telaah-ai-master-plan.md` — master delivery plan.
 - `docs/superpowers/specs/2026-12-06-theory-qa-slice-design.md` — Theory QA slice spec.
 - `docs/portfolio/ADR/` — architecture decision records.
 - `docs/CD_SELF_HOSTED.md` — delivery and rollback.

@@ -27,14 +27,15 @@ import {
   createServerSessionId,
   deleteAllServerSessions,
   deleteServerSession,
+  fetchServerSession,
   fetchServerSessions,
-  fetchSessionDisplay,
   saveSessionDisplay,
 } from "@/lib/session/client";
 import {
+  chooseInitialSession,
   mergeServerSessions,
-  pickHydratedActiveSession,
   removeChatSession,
+  toChatMessages,
 } from "@/components/chat/history-merge";
 import {
   fromDisplayMessages,
@@ -231,6 +232,16 @@ export default function Home() {
                 : null,
           }));
           const requestedId = new URLSearchParams(window.location.search).get("session");
+          if (
+            requestedId &&
+            !parsed.some((session: ChatSession) => session.id === requestedId)
+          ) {
+            // Let server hydration resolve the deep link instead of rewriting
+            // it to an unrelated local chat.
+            sessionsRef.current = parsed;
+            setSessions(parsed);
+            return;
+          }
           const selected = (requestedId && parsed.find((session: ChatSession) => session.id === requestedId)) || parsed[0];
           sessionsRef.current = parsed;
           setSessions(parsed);
@@ -302,9 +313,13 @@ export default function Home() {
         sessionsRef.current
       );
       persistSessions(merged);
-      const first = pickHydratedActiveSession(
+      const requestedId = new URLSearchParams(window.location.search).get(
+        "session"
+      );
+      const first = chooseInitialSession(
         merged,
-        activeSessionIdRef.current
+        activeSessionIdRef.current,
+        requestedId
       );
       if (first) {
         setActiveChatSession(first.id);
@@ -322,12 +337,12 @@ export default function Home() {
           }
         }
       }
-      const activeId = activeSessionIdRef.current;
-      const activeSession = activeId
-        ? merged.find((session) => session.id === activeId)
+      const hydratedActiveId = activeSessionIdRef.current;
+      const activeSession = hydratedActiveId
+        ? merged.find((session) => session.id === hydratedActiveId)
         : null;
       if (activeSession) {
-        void hydrateSessionDisplay(
+        void hydrateSession(
           activeSession.id,
           activeSession.messages
         );
@@ -388,20 +403,26 @@ export default function Home() {
     return createChatSession();
   };
 
-  const hydrateSessionDisplay = async (
+  const hydrateSession = async (
     sessionId: string,
     fallbackMessages: ChatMessage[]
   ) => {
-    const snapshot = await fetchSessionDisplay(sessionId);
-    const richMessages = fromDisplayMessages(snapshot.messages);
-    const merged = mergeDisplayOverlay(fallbackMessages, richMessages);
+    const snapshot = await fetchServerSession(sessionId);
+    const serverMessages = snapshot
+      ? toChatMessages(snapshot.messages)
+      : [];
+    const richMessages = snapshot
+      ? fromDisplayMessages(snapshot.displayMessages)
+      : [];
+    const baseMessages = snapshot ? serverMessages : fallbackMessages;
+    const merged = mergeDisplayOverlay(baseMessages, richMessages);
 
     const updated = sessionsRef.current.map((session) =>
       session.id === sessionId
         ? {
             ...session,
             messages: merged,
-            displayEpoch: snapshot.epoch ?? session.displayEpoch,
+            displayEpoch: snapshot?.displayEpoch ?? session.displayEpoch,
           }
         : session
     );
@@ -512,7 +533,7 @@ export default function Home() {
     if (session) {
       setActiveChatSession(session.id);
       setMessages(session.messages);
-      void hydrateSessionDisplay(session.id, session.messages);
+      void hydrateSession(session.id, session.messages);
       setReport(
         session.report && isReportCacheCompatible(session.report)
           ? session.report
@@ -537,6 +558,7 @@ export default function Home() {
         setActiveChatSession(updated[0].id);
         setMessages(updated[0].messages);
         if (updated[0].report) setReport(updated[0].report);
+        void hydrateSession(updated[0].id, updated[0].messages);
       } else {
         void handleNewChat();
       }
@@ -900,7 +922,7 @@ export default function Home() {
         { expectedEpoch: updatedSession.displayEpoch }
       ).then((saved) => {
         if (!saved) {
-          void hydrateSessionDisplay(currentId, updatedSession.messages);
+          void hydrateSession(currentId, updatedSession.messages);
         }
       });
     }

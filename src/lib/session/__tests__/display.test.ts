@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  MAX_DISPLAY_IMAGE_CHARS,
+  MAX_DISPLAY_IMAGES,
   MAX_DISPLAY_TEXT,
   sanitizeDisplayMessages,
 } from "../display";
@@ -49,6 +51,15 @@ describe("sanitizeDisplayMessages", () => {
     expect(result.messages[0].images).toBeUndefined();
   });
 
+  it("drops an image above the per-image cap", () => {
+    const result = sanitizeDisplayMessages([
+      message({ images: [image(MAX_DISPLAY_IMAGE_CHARS + 1)] }),
+    ]);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.messages[0].images).toBeUndefined();
+  });
+
   it("caps messages, images, and text length", () => {
     const messages = Array.from({ length: 25 }, (_, index) =>
       message({
@@ -62,7 +73,7 @@ describe("sanitizeDisplayMessages", () => {
     if (!result.ok) return;
     expect(result.messages).toHaveLength(20);
     expect(result.messages[0].text).toHaveLength(MAX_DISPLAY_TEXT);
-    expect(result.messages[0].images).toHaveLength(4);
+    expect(result.messages[0].images).toHaveLength(MAX_DISPLAY_IMAGES);
   });
 
   it("drops an oversized rich field but keeps the message", () => {

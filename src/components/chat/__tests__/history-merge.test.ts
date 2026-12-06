@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { SessionSummary } from "@/lib/session/types";
 import {
   mergeServerSessions,
-  pickHydratedActiveSession,
+  chooseInitialSession,
   removeChatSession,
   toChatMessages,
 } from "../history-merge";
@@ -15,14 +15,7 @@ function summary(overrides: Partial<SessionSummary> = {}): SessionSummary {
     createdAt: "2026-12-06T00:00:00.000Z",
     updatedAt: "2026-12-06T00:02:00.000Z",
     title: "Server title",
-    messages: [
-      { role: "user", text: "Halo", at: "2026-12-06T00:00:00.000Z" },
-      {
-        role: "assistant",
-        text: "Hai",
-        at: "2026-12-06T00:01:00.000Z",
-      },
-    ],
+    displayEpoch: 0,
     ...overrides,
   };
 }
@@ -81,35 +74,22 @@ describe("mergeServerSessions", () => {
     expect(merged.title).toBe("Server title");
   });
 
-  it("uses a longer server transcript over a shorter local one", () => {
-    const [merged] = mergeServerSessions(
-      [
-        summary({
-          messages: [
-            { role: "user", text: "one", at: "2026-12-06T00:00:00.000Z" },
-            { role: "assistant", text: "two", at: "2026-12-06T00:01:00.000Z" },
-            { role: "user", text: "three", at: "2026-12-06T00:02:00.000Z" },
-          ],
-        }),
-      ],
-      [local({ messages: local().messages.slice(0, 1) })]
-    );
+  it("keeps the local transcript because summaries carry metadata only", () => {
+    const [merged] = mergeServerSessions([summary()], [local()]);
     expect(merged.messages.map((message) => message.text)).toEqual([
-      "one",
-      "two",
-      "three",
+      "Halo",
+      "Hai",
     ]);
   });
 
-  it("converts server-only sessions and keeps local-only sessions", () => {
+  it("keeps server-only and local-only sessions", () => {
     const localOnly = local({ id: "chat_local", title: "Local only" });
     const merged = mergeServerSessions([summary()], [localOnly]);
     expect(merged.map((session) => session.id)).toEqual([
       "chat_server",
       "chat_local",
     ]);
-    expect(merged[0].messages[0].text).toBe("Halo");
-    expect(merged[0].messages[0].stockCard).toBeUndefined();
+    expect(merged[0].messages).toEqual([]);
   });
 });
 
@@ -122,26 +102,29 @@ describe("removeChatSession", () => {
   });
 });
 
-describe("pickHydratedActiveSession", () => {
+describe("chooseInitialSession", () => {
   it("selects the first server session when none is active", () => {
     const sessions = [local(), local({ id: "chat_second" })];
-    expect(pickHydratedActiveSession(sessions, null)?.id).toBe("chat_server");
+    expect(chooseInitialSession(sessions, null, null)?.id).toBe("chat_server");
   });
 
   it("keeps an existing active session", () => {
     const sessions = [local(), local({ id: "chat_second" })];
-    expect(pickHydratedActiveSession(sessions, "chat_second")).toBeNull();
+    expect(chooseInitialSession(sessions, "chat_second", null)).toBeNull();
   });
 
-  it("falls back to the first session when the active id is missing", () => {
+  it("prefers a requested deep link over the newest session", () => {
+    const sessions = [local(), local({ id: "chat_second" })];
+    expect(chooseInitialSession(sessions, null, "chat_second")?.id).toBe(
+      "chat_second"
+    );
+  });
+
+  it("falls back to the first session when the requested id is missing", () => {
     const sessions = [local()];
-    expect(
-      pickHydratedActiveSession(sessions, "chat_missing")?.id
-    ).toBe("chat_server");
-  });
-
-  it("returns null for an empty list", () => {
-    expect(pickHydratedActiveSession([], null)).toBeNull();
+    expect(chooseInitialSession(sessions, null, "chat_missing")?.id).toBe(
+      "chat_server"
+    );
   });
 });
 

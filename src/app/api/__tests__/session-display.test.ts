@@ -1,7 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { SESSION_COOKIE_NAME, signOwnerCookie } from "@/lib/session/cookie";
-import { createSession, deleteSession, getSession } from "@/lib/session/store";
+import {
+  createSession,
+  deleteSession,
+  getSession,
+  resetSession,
+} from "@/lib/session/store";
 
 const memoryCache = vi.hoisted(() => new Map<string, unknown>());
 const casState = vi.hoisted(() => ({ conflicts: 0 }));
@@ -31,6 +36,44 @@ vi.mock("@/lib/storage/json-cache", () => ({
     if (current === undefined) return "missing";
     if (JSON.stringify(current) !== JSON.stringify(expected)) return "conflict";
     memoryCache.set(key, next);
+    return "ok";
+  },
+  cacheSetManyIfAbsent: async (
+    writes: Array<{ key: string; value: unknown }>
+  ) => {
+    if (writes.length === 0 || memoryCache.has(writes[0].key)) return false;
+    for (const write of writes) memoryCache.set(write.key, write.value);
+    return true;
+  },
+  cacheCompareAndSetAndDelete: async (
+    baseKey: string,
+    expected: unknown,
+    writes: Array<{ key: string; value: unknown }>
+  ) => {
+    if (casState.conflicts > 0) {
+      casState.conflicts -= 1;
+      return "conflict";
+    }
+            const current = memoryCache.get(baseKey);
+    if (current === undefined) return "missing";
+    if (JSON.stringify(current) !== JSON.stringify(expected)) return "conflict";
+    memoryCache.delete(baseKey);
+    for (const write of writes) memoryCache.set(write.key, write.value);
+    return "ok";
+  },
+  cacheCompareAndSetMany: async (
+    baseKey: string,
+    expected: unknown,
+    writes: Array<{ key: string; value: unknown }>
+  ) => {
+    if (casState.conflicts > 0) {
+      casState.conflicts -= 1;
+      return "conflict";
+    }
+        const current = memoryCache.get(baseKey);
+    if (current === undefined) return "missing";
+    if (JSON.stringify(current) !== JSON.stringify(expected)) return "conflict";
+    for (const write of writes) memoryCache.set(write.key, write.value);
     return "ok";
   },
 }));
@@ -138,6 +181,20 @@ describe("/api/sessions/current/display", () => {
     expect(response.status).toBe(409);
     const body = await response.json();
     expect(body.code).toBe("display_conflict");
+  });
+
+  it("rejects the pre-reset epoch after a symbol change", async () => {
+    expect((await PUT(putRequest(OWNER, [display()]))).status).toBe(200);
+    expect((await getSession(OWNER, SESSION))?.displayEpoch ?? 0).toBe(0);
+
+    await resetSession(OWNER, SESSION, "BBRI");
+    expect((await getSession(OWNER, SESSION))?.displayEpoch).toBe(1);
+
+    const stale = await PUT(putRequest(OWNER, [display("stale")], 0));
+    expect(stale.status).toBe(409);
+    expect((await stale.json()).code).toBe("display_conflict");
+    const body = await (await GET(getRequest(OWNER))).json();
+    expect(body.displayMessages).toEqual([]);
   });
 
   it("maps exhausted CAS conflicts to 409", async () => {

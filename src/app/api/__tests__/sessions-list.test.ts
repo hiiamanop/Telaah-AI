@@ -32,6 +32,36 @@ vi.mock("@/lib/storage/json-cache", () => ({
     memoryCache.set(key, next);
     return "ok";
   },
+  cacheSetManyIfAbsent: async (
+    writes: Array<{ key: string; value: unknown }>
+  ) => {
+    if (writes.length === 0 || memoryCache.has(writes[0].key)) return false;
+    for (const write of writes) memoryCache.set(write.key, write.value);
+    return true;
+  },
+  cacheCompareAndSetAndDelete: async (
+    baseKey: string,
+    expected: unknown,
+    writes: Array<{ key: string; value: unknown }>
+  ) => {
+    const current = memoryCache.get(baseKey);
+    if (current === undefined) return "missing";
+    if (JSON.stringify(current) !== JSON.stringify(expected)) return "conflict";
+    memoryCache.delete(baseKey);
+    for (const write of writes) memoryCache.set(write.key, write.value);
+    return "ok";
+  },
+  cacheCompareAndSetMany: async (
+    baseKey: string,
+    expected: unknown,
+    writes: Array<{ key: string; value: unknown }>
+  ) => {
+    const current = memoryCache.get(baseKey);
+    if (current === undefined) return "missing";
+    if (JSON.stringify(current) !== JSON.stringify(expected)) return "conflict";
+    for (const write of writes) memoryCache.set(write.key, write.value);
+    return "ok";
+  },
 }));
 
 import { DELETE, GET } from "../sessions/route";
@@ -83,6 +113,8 @@ describe("GET /api/sessions", () => {
       "chat_a",
     ]);
     expect(body.sessions[1].title).toBe("Analisis BBCA");
+    expect(body.sessions[0]).not.toHaveProperty("messages");
+    expect(body.sessions[0]).not.toHaveProperty("displayMessages");
     expect(body.sessions[0]).not.toHaveProperty("ownerId");
     expect(body.sessions[0]).not.toHaveProperty("expiresAt");
     expect(body.sessions[0]).not.toHaveProperty("claims");

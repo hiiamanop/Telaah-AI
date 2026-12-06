@@ -195,8 +195,12 @@ interface SessionContext {
   id: string;
   ownerId: string;
   activeSymbol: string | null;
+  activeReportId: string | null;
   summary: string;
+  title: string;
+  displayEpoch: number;
   messages: SessionMessage[];
+  displayMessages?: DisplayMessage[];
   claims: string[];
   preferences: Record<string, string>;
   version: number;
@@ -213,7 +217,7 @@ interface SessionContext {
 3. A new session starts with no active symbol and no report.
 4. Changing the active symbol clears issuer-specific working memory.
 5. Old messages are summarized per session; summaries never cross sessions.
-6. Session writes use version checks where the storage adapter supports them.
+6. Session writes use one atomic version check across metadata, messages, and display keys.
 7. Deleting/expiring a session deletes its session-scoped cache.
 8. Raw session data is not used for fine-tuning without consent and anonymization.
 
@@ -462,7 +466,9 @@ Failure behavior: repair once, remove unsupported claims, add limitations, or ma
 
 | Store | Contents | Key / invalidation |
 |---|---|---|
-| Redis session | session state, messages | `session:{owner}:{id}`, TTL |
+| Redis session | metadata, messages, display | `session:meta\|messages\|display:{owner}:{id}`, TTL |
+| Redis session index | ordered metadata entries | `session-index:{owner}`, 50-entry cap |
+| Redis session report | full report blob | `session-report:{owner}:{id}`, TTL |
 | Redis exact cache | full report | session + versions, 18h |
 | Qdrant report cache | semantic report cache | session/context hash, 7 days |
 | Qdrant document collection | issuer chunks | `documentVersion` |
@@ -525,7 +531,7 @@ retrieval coverage, context coverage, numeric grounding, unit/currency/period co
 
 ### 19.3 Current baseline
 
-- 515 tests / 96 files at the context-isolation slice;
+- 530 tests / 96 files at the session storage split slice;
 - clean typecheck and lint;
 - 37-question analysis eval: 30–33/37 across live runs;
 - document retrieval: 6/12;

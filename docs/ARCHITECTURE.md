@@ -126,10 +126,10 @@ BM25 snapshots · market file cache · optional durable session DB
 | BM25 | `data/rag_index/bm25.json`, 2,529 chunks |
 | Theory collection | Partial: `telaah_theory_chunks`, corpus/chunking/store/retrieval/answer/CLI, and pure-theory QA implemented; 41 chunks populated; mixed/UI/eval pending |
 | Harmonic knowledge | Specialized technical RAG collection; empty after migration and requires re-ingest |
-| Session store | Partial: server store, signed cookie, QA history isolation, text/image active-report ownership, cache scoping, CAS, server-issued IDs, server-owned list/history, and bounded rich-display persistence implemented; binary image storage pending |
+| Session store | Partial: owner/session store split into meta, messages, and display keys with atomic multi-key CAS, metadata-only list, bounded display, lazy legacy migration; binary image storage pending |
 | Fine-tuning | Planned; base model is used today |
 | Deployment | Podman pod: app, Redis, Qdrant, scraper, Cloudflare Tunnel |
-| Tests | 515 passing in 96 files |
+| Tests | 530 passing in 96 files |
 | Live eval | 30/37 latest full run; 33/37 and 32/37 in prior runs |
 
 ---
@@ -303,25 +303,26 @@ A cache entry created with one session's claims must never be returned to anothe
 
 ## 6. Context Engine
 
-The Context Engine is the component that prevents one session from contaminating another. Implemented: a server-side session store, signed owner cookie, session API, server-owned list/history, active-report ownership, cache scoping, CAS, server-issued IDs, and bounded rich-display persistence. Large image attachments still need object storage.
+The Context Engine is the component that prevents one session from contaminating another. Implemented: a server-side session store split into metadata, messages, and display keys; signed owner cookie; session API; metadata-only list with on-demand transcripts; active-report ownership; cache scoping; atomic multi-key CAS; server-issued IDs; bounded rich display; and lazy legacy migration. Large image attachments still need object storage.
 
 ### 6.1 Current implementation
 
 Implemented in the first Context Engine slice:
 
-- `src/lib/session/types.ts` and `src/lib/session/store.ts` provide owner-scoped, conversation-scoped session state with a 7-day TTL and a 20-message cap.
+- `src/lib/session/types.ts` and `src/lib/session/store.ts` provide owner-scoped, conversation-scoped session state with a 7-day TTL, a 20-message cap, and a 512 KB display cap. Metadata, messages, and display live in separate keys.
 - `src/lib/session/cookie.ts` signs the owner cookie with HMAC-SHA256 and uses an HttpOnly, SameSite=Lax cookie.
 - `/api/sessions/current` supports create, read, and delete for the owner-scoped conversation.
-- `/api/sessions/current/display` stores bounded rich-card/image snapshots for cross-device restore.
+- `/api/sessions/current/display` stores bounded rich-card/image snapshots for cross-device restore; large base64 images are rejected and the client retries without them.
 - `/api/qa` loads history from the server session instead of using client history as authority, resets issuer-specific history on symbol change, and appends both sides of the exchange.
+- `GET /api/sessions` returns metadata only. The full transcript and display are fetched when a conversation is opened, including after clearing `localStorage` on another device.
 
 Still open:
 
-- Session list, text history, and bounded display snapshots come from the server; `localStorage` remains a fallback/offline cache. The server treats any conversation ID as a selector, not as an identity.
+- The server list is metadata-only; transcripts and display snapshots are read on demand. `localStorage` remains a fallback/rich-display cache. The server treats any conversation ID as a selector, not as an identity.
 - `/api/qa` prefers the server-session active report but still accepts a client report as compatibility fallback; text and image analysis paths both persist the active report.
 - Exact and semantic report caches are session-scoped when a session is present; session-agnostic callers keep global cache.
 - There is no multi-user authentication or tenant isolation.
-- Cache isolation and session CAS tests cover same-scope reuse, stale writes, and concurrent appends; distributed locks remain out of scope.
+- Session writes use one atomic compare-and-set across meta, messages, and display; legacy single-key sessions migrate on first read. Cache isolation and CAS tests cover same-scope reuse, stale writes, and concurrent appends; distributed locks remain out of scope.
 
 This is acceptable for the current single-owner deployment, but not a complete multi-tenant Context Engine.
 
@@ -330,17 +331,20 @@ This is acceptable for the current single-owner deployment, but not a complete m
 ```ts
 interface SessionContext {
   id: string;
-  userId?: string;
+  ownerId: string;
   createdAt: string;
   updatedAt: string;
   activeSymbol: string | null;
   activeReportId: string | null;
   summary: string;
+  title: string;
+  displayEpoch: number;
   messages: Array<{
     role: "user" | "assistant";
     text: string;
     at: string;
   }>;
+  displayMessages?: DisplayMessage[];
   claims: string[];
   preferences: Record<string, string>;
   version: number;
@@ -351,12 +355,14 @@ interface SessionContext {
 Redis keys:
 
 ```text
-session:{sessionId}:meta
-session:{sessionId}:messages
-session:{sessionId}:active
+session:meta:{owner}:{id}       metadata, title, version, expiry, displayEpoch
+session:messages:{owner}:{id}   20-message transcript
+session:display:{owner}:{id}    bounded rich display
+session-report:{owner}:{id}     report blob
+session-index:{owner}           ordered metadata entries
 ```
 
-Recommended TTL: 24 hours for hot sessions; 7 days for explicitly pinned sessions. A durable database can replace Redis later without changing the API contract.
+The meta key is the CAS anchor. A save checks it and writes meta/messages/display in one Lua script, so a stale writer cannot partially overwrite a newer session. TTL is 7 days for all keys. Redis remains a hot cache; a durable database can replace it later without changing the API contract.
 
 ### 6.3 Context layers
 
@@ -906,7 +912,7 @@ Evaluation is offline and separate from the request path.
 
 The current implementation has:
 
-- 515 passing tests in 96 files;
+- 530 passing tests in 96 files;
 - clean typecheck;
 - zero lint errors;
 - theory corpus/chunking/store/retrieval/CLI foundation;
@@ -923,8 +929,8 @@ Known limitations:
 - BUMI document cash flow is in USD and 9M, while the structured period is Q2; the model must not convert or relabel it.
 - Some technical answers derive percentages not present in context.
 - Document retrieval is 6/12. Theory retrieval, no-symbol theory answers, pure-theory QA, and a 41-chunk theory index are implemented; mixed theory+fact QA/UI integration is pending.
-- QA history isolation, text/image active-report ownership, session-aware exact/semantic cache scoping, session-write CAS, server-issued IDs, server-owned list/history, and bounded rich-display persistence are implemented; binary image storage and multi-user isolation remain pending.
-- Rich cards/images are stored inline within strict caps; oversized images are omitted, and `localStorage` remains a fallback cache.
+- QA history isolation, text/image active-report ownership, session-aware exact/semantic cache scoping, atomic session-write CAS, server-issued IDs, metadata-only list, on-demand transcripts, and bounded rich display are implemented; durable history and binary image storage remain pending.
+- Rich cards are stored in a separate display key with a 512 KB cap; large base64 images are omitted, and `localStorage` remains a fallback cache.
 - Theory evaluation is live (27 questions; 100% route/retrieval/citation/safety); 1/21 theory answers still uses the deterministic fallback (`cash-flow`).
 - `telaah_harmonic_knowledge` is empty after the migration and must be re-ingested.
 

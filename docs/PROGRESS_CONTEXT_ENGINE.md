@@ -1,8 +1,8 @@
 # Context Engine Progress Tracker
 
 **Last updated:** 2026-12-06  
-**Branch:** `feat/context-isolation-eval`  
-**Status:** Context Engine implemented with server-owned history, rich display, and context-isolation evaluation; localStorage remains a fallback cache.
+**Branch:** `feat/session-storage-split`  
+**Status:** Context Engine implemented with split server storage (meta/messages/display), metadata-only list, on-demand hydration, atomic CAS, bounded rich display, and context-isolation evaluation; localStorage remains a fallback cache.
 
 ## Source of truth
 
@@ -20,6 +20,8 @@
 - Rich-display plan: `docs/superpowers/plans/2026-12-06-rich-display-persistence.md`
 - Context-isolation spec: `docs/superpowers/specs/2026-12-06-context-isolation-eval-design.md`
 - Context-isolation plan: `docs/superpowers/plans/2026-12-06-context-isolation-eval.md`
+- Storage-split spec: `docs/superpowers/specs/2026-12-06-session-storage-split-design.md`
+- Storage-split plan: `docs/superpowers/plans/2026-12-06-session-storage-split.md`
 - Runtime reference: `docs/ARCHITECTURE.md`
 
 ## Completed
@@ -90,12 +92,27 @@
 - [x] `409` mapping for exhausted display CAS conflicts.
 - [x] Context isolation eval: 13 offline + 5 live scenarios (18/18).
 - [x] Submitted context eval reports: `latest-context-offline.*`, `latest-context-live.*`.
+- [x] Context isolation evaluation merged (PR #27).
+- [x] Session keys split: `session:meta`, `session:messages`, `session:display`; report key unchanged.
+- [x] `session-index:{owner}` stores metadata entries; list no longer reads transcripts or display.
+- [x] `cacheCompareAndSetMany` writes meta/messages/display in one Redis Lua script.
+- [x] Display caps lowered to 512 KB total, 2 images, 120 KB per image.
+- [x] Legacy single-key sessions migrate on first read and stay discoverable meanwhile.
+- [x] Client fetches the full session on open; summaries are metadata-only.
+- [x] Store/API/client tests for split keys, metadata-only list, migration, CAS, and display caps.
+- [x] Review fix: CAS Lua writes the meta anchor; a regression test checks the script body.
+- [x] Review fix: legacy migration is one compare-write-delete script.
+- [x] Review fix: session creation is one insert-many-if-absent script.
+- [x] Review fix: index entries carry `expiresAt` and expired entries are hidden.
+- [x] Review fix: an empty server snapshot is authoritative, not a hydration failure.
+- [x] Review fix: `?session=` wins on a fresh browser and when localStorage has unrelated chats.
+- [x] Review fix: display epoch test covers a real symbol reset; stale pre-reset epoch returns 409.
 
 ## Verification
 
 | Check | Result |
 |---|---|
-| `npm test` | 514 passing / 96 files |
+| `npm test` | 530 passing / 96 files |
 | `npx tsc --noEmit` | clean |
 | `npm run lint` | 0 errors; existing warnings only |
 | `npm run build` | succeeds |
@@ -108,6 +125,9 @@
 - [x] Session API returns `activeReportId`, confirming active-report ownership is live.
 - [x] Theory smoke: "Apa itu PER?" returns cited theory material from the no-symbol `/api/analyze` path.
 - [x] QA smoke: report + `/api/qa` stores `activeReportId` and appends user/assistant messages.
+- [x] Storage-split branch `3daae3e` rebuilt and deployed on `webos`.
+- [x] Real Redis/API smoke: three split keys, metadata-only list, display key, legacy migration, owner-scoped cleanup.
+- [x] Live context eval after deploy: 5/5.
 - Note: the deploy script recreates Redis without persistence, so session/cache entries were reset; Qdrant data was preserved.
 
 ## Live UI acceptance (Playwright)
@@ -135,6 +155,20 @@ Run against `https://telaah.hiiamanop.my.id` on the feature branch:
 - QA symbol switches also return `sessionReset` + `displayEpoch`: BBCA→BBRI produced reset `true`, epoch `1`, active BBRI, display `0`, text `2`.
 - Oversized snapshots are pre-shrunk client-side; a 413 still retries without images/rich cards.
 
+## Storage split acceptance (Playwright)
+
+- [x] Created a server session, seeded a two-turn transcript and a BBCA stock card.
+- [x] Cleared `localStorage` and reloaded with `?session=...`.
+- [x] `GET /api/sessions` returned metadata only; `GET /api/sessions/current` returned the transcript/display.
+- [x] Page rendered both turns once and the rich card ("Hydrated from server").
+- [x] Real Redis: display PUT advanced meta `version` 1→2 and changed `updatedAt`, proving the Lua CAS writes the anchor.
+- [x] Legacy migration on Redis: version 4 and display epoch 2 preserved; legacy key deleted.
+- [x] Fresh browser with two sessions: `?session=` opened the requested older session, not the newest.
+- [x] Browser with an unrelated local chat: the deep link still opened the requested server session and did not rewrite to the local one.
+- [x] Stale local messages were cleared when the server snapshot was empty.
+- [x] Console had only the pre-existing favicon/quote-stream errors; session requests were 200.
+- [x] Cleanup deleted the test sessions.
+
 ## Review fixes
 
 - [x] Normalize symbols (`.JK`, case) before session/client comparison.
@@ -153,20 +187,21 @@ Run against `https://telaah.hiiamanop.my.id` on the feature branch:
 - Existing Qdrant collections may not have the new `sessionId` payload index until recreated; filtering still works, but index creation should become idempotent in a follow-up.
 - Redis and the in-process cache can diverge while Redis is unavailable. Redis remains authoritative when ready; the memory CAS is the documented degraded mode.
 - On a `409`, the report blob may already be stored while the session still points at the previous report. The next `/api/qa` deletes the orphan; a follow-up can clean it up eagerly.
-- Display snapshots live inline on the session. A worst-case 50-session list read can parse a large amount of display data; a separate display key is the follow-up.
+- Session content is split across meta/messages/display keys. The list reads only index metadata, so it never parses transcripts or display payloads. Redis is still non-persistent; durable history is the follow-up.
 - Rich card fields are size-checked but only shallowly validated; a malformed envelope could still break a restore on another device.
 - Clearing or deleting the active chat while an analysis/QA/compare request is in flight can let the late response re-add that chat locally. The server session remains valid; request cancellation is a follow-up.
 - Copilot and main chat share one server session. A symbol switch can reset the shared message history, which is the chosen Context Engine trade-off.
-- Rich cards/images are stored inline on the session within strict caps. A browser with the same signed owner cookie restores them; oversized images are omitted, and a brand-new browser without the cookie sees an empty server list.
+- Rich cards are stored in the display key with a 512 KB cap. Small images restore across devices; large images are omitted and stay client-local. A brand-new browser without the owner cookie sees an empty server list.
 
 ## Remaining Context Engine work
 
-- [ ] Add binary/object storage for images beyond the inline caps.
+- [ ] Add binary/object storage for images beyond the 512 KB display cap.
 - [ ] Remove the client report payload after the compatibility window.
 - [ ] Make Qdrant payload-index creation idempotent for existing collections.
 
 ## Next
 
-1. Fresh review/PR for context isolation eval.
-2. Add binary image storage for large attachments.
-3. Make Qdrant payload indexing idempotent.
+1. Fresh review/PR for session storage split.
+2. Add binary/object storage for large attachments.
+3. Add durable history (SQLite/Postgres) so Redis restarts do not lose chats.
+4. Make Qdrant payload indexing idempotent.

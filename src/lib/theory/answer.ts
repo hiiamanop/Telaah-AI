@@ -1,6 +1,7 @@
 import { callOpenRouter } from "@/lib/agent/openrouter";
 import type { EmbeddingFn } from "@/lib/vector/embeddings";
 import {
+  hasIssuerCompanyName,
   hasIssuerReference,
   retrieveTheoryKnowledge,
   routeTheoryQuery,
@@ -13,6 +14,7 @@ export interface TheoryAnswer {
   citations: string[];
   hits: TheorySearchHit[];
   usedFallback: boolean;
+  fallbackReason?: "empty" | "validation_failed" | "generate_error";
 }
 
 export interface TheoryAnswerOptions {
@@ -44,7 +46,10 @@ function sourcesFor(hits: TheorySearchHit[]): string {
     .join("\n\n");
 }
 
-function fallbackResult(hits: TheorySearchHit[]): TheoryAnswer {
+function fallbackResult(
+  hits: TheorySearchHit[],
+  fallbackReason: "empty" | "validation_failed" | "generate_error"
+): TheoryAnswer {
   const used = hits.slice(0, 2);
   return {
     answer: [
@@ -59,6 +64,7 @@ function fallbackResult(hits: TheorySearchHit[]): TheoryAnswer {
     citations: used.map((hit) => hit.chunk.evidenceId),
     hits: used,
     usedFallback: true,
+    fallbackReason,
   };
 }
 
@@ -86,8 +92,13 @@ function ensureCitations(
 function hasIssuerMention(answer: string): boolean {
   const tokens = answer.match(/\b[A-Z]{4}\b/g) ?? [];
   if (tokens.some((token) => hasIssuerReference(token))) return true;
-  const lower = answer.toLowerCase();
-  return hasIssuerReference(lower);
+  if (hasIssuerCompanyName(answer)) return true;
+  const contextualTicker = answer.match(
+    /\b(?:saham|emiten|kode|ticker)\s+([A-Za-z]{4})\b/i
+  );
+  return Boolean(
+    contextualTicker && hasIssuerReference(contextualTicker[1])
+  );
 }
 
 function validateGeneratedAnswer(
@@ -124,6 +135,7 @@ export async function answerTheoryQuestion(
       citations: [],
       hits: [],
       usedFallback: true,
+      fallbackReason: "empty",
     };
   }
 
@@ -153,11 +165,11 @@ export async function answerTheoryQuestion(
       userPrompt,
     });
     const answer = generated.trim();
-    if (!answer) return fallbackResult(hits);
+    if (!answer) return fallbackResult(hits, "empty");
 
     const cited = ensureCitations(answer, hits);
     if (!validateGeneratedAnswer(cited.answer, citations)) {
-      return fallbackResult(hits);
+      return fallbackResult(hits, "validation_failed");
     }
     return {
       answer: cited.answer,
@@ -166,6 +178,6 @@ export async function answerTheoryQuestion(
       usedFallback: false,
     };
   } catch {
-    return fallbackResult(hits);
+    return fallbackResult(hits, "generate_error");
   }
 }

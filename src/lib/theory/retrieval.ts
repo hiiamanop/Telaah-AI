@@ -11,7 +11,7 @@ import type {
 } from "./types";
 
 const CONCEPTUAL_PATTERN =
-  /\b(apa itu|apa artinya|arti|apakah|pengertian|definisi|jelaskan|cara|bagaimana|kenapa|mengapa|aturan|framework)\b/i;
+  /\b(apa itu|apa artinya|arti|apakah|pengertian|definisi|jelaskan|cara|bagaimana|kapan|kenapa|mengapa|aturan|framework)\b/i;
 const ISSUER_FACT_PATTERN = /\b(berapa|sekarang|hari ini)\b/i;
 const REPORT_CONTEXT_PATTERN =
   /\b(perseroan|emiten|laporan ini|saham ini|kuartal|terakhir|peer|yoy|q[1-4])\b/i;
@@ -66,12 +66,25 @@ const COMMON_WORDS = new Set([
   "karya",
   "kota",
   "laba",
+  "pada",
+  "area",
+  "satu",
+  "kuat",
   "mega",
   "media",
+  "cash",
+  "flow",
+  "naik",
+  "uang",
+  "unit",
+  "baik",
+  "pola",
+  "real",
+  "good",
+  "mark",
   "mitra",
   "multi",
   "sari",
-  "satu",
   "sumber",
   "surya",
   "tech",
@@ -91,14 +104,20 @@ const IDX_NAMES = IDX_COMPANIES.map((company) =>
     .trim()
 ).filter((name) => name.length >= 8 && name.split(" ").length >= 2);
 
+export function hasIssuerCompanyName(text: string): boolean {
+  const lower = normalize(text);
+  return IDX_NAMES.some((name) => lower.includes(name));
+}
+
 export function hasIssuerReference(text: string): boolean {
   const tokens = text.match(/\b[A-Za-z]{4}\b/g) ?? [];
   if (
     tokens.some((token) => {
+      const lower = token.toLowerCase();
+      if (COMMON_WORDS.has(lower)) return false;
       const upper = token.toUpperCase();
       if (!IDX_SYMBOLS.has(upper) || THEORY_ACRONYMS.has(upper)) return false;
-      if (token === upper) return true;
-      return !COMMON_WORDS.has(token.toLowerCase());
+      return true;
     })
   ) {
     return true;
@@ -114,12 +133,12 @@ const DOMAIN_PATTERNS: Array<{
   {
     domain: "fundamental",
     pattern:
-      /\b(per|pbv|valuasi|dcf|ev|ebitda|laporan keuangan|nilai buku|book value|harga wajar|nilai intrinsik|laba|margin|roe|roa|der|rasio|arus kas|dividen|bank|nim|npl|car|casa)\b/i,
+      /\b(per|pbv|valuasi|dcf|ev|ebitda|laporan keuangan|cash flow|nilai buku|book value|harga wajar|nilai intrinsik|laba|margin|roe|roa|der|rasio|arus kas|dividen|bank|nim|npl|car|casa)\b/i,
   },
   {
     domain: "technical",
     pattern:
-      /\b(rsi|macd|sma|ema|bollinger|atr|support|resistance|trend|breakout|volume|candlestick|chart|pola|fibonacci|harmonic|timeframe|momentum|vwap)\b/i,
+      /\b(rsi|macd|sma|ema|moving average|bollinger|atr|support|resistance|trend|breakout|volume|candlestick|chart|pola|fibonacci|harmonic|timeframe|momentum|vwap|slippage)\b/i,
   },
   {
     domain: "risk",

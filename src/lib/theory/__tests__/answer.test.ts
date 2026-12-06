@@ -83,6 +83,37 @@ describe("theory answer service", () => {
     expect(result?.answer).toContain(technical.evidenceId);
   });
 
+  it("accepts ordinary lowercase words that collide with ticker symbols", async () => {
+    for (const answer of [
+      `RSI mengukur momentum dan bisa naik atau turun. [${technical.evidenceId}]`,
+      `Saat saham naik, RSI mengukur momentum. [${technical.evidenceId}]`,
+      `CASH FLOW adalah arus kas. [${technical.evidenceId}]`,
+    ]) {
+      const generate = vi.fn(async () => answer);
+      const result = await answerTheoryQuestion("Apa itu RSI?", {
+        store: storeFor(technical),
+        embed,
+        generate,
+      });
+      expect(result?.usedFallback).toBe(false);
+    }
+  });
+
+  it("rejects company names and contextual lowercase tickers", async () => {
+    for (const unsafe of [
+      `Bank Central Asia memiliki RSI tinggi. [${technical.evidenceId}]`,
+      `Saham bbca memiliki RSI tinggi. [${technical.evidenceId}]`,
+    ]) {
+      const generate = vi.fn(async () => unsafe);
+      const result = await answerTheoryQuestion("Apa itu RSI?", {
+        store: storeFor(technical),
+        embed,
+        generate,
+      });
+      expect(result?.usedFallback).toBe(true);
+    }
+  });
+
   it("rejects foreign citations, issuer names, and prices from the model", async () => {
     for (const unsafe of [
       "BBCA Rp 9.000 [theory_foreign]",

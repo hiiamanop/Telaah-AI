@@ -1,0 +1,656 @@
+{
+  "generatedAt": "2026-12-06T10:41:44.745Z",
+  "metadata": {
+    "mode": "fixture"
+  },
+  "questions": 27,
+  "scores": [
+    {
+      "id": "theory-per",
+      "category": "fundamental",
+      "passed": true,
+      "routeCorrect": true,
+      "retrievalCorrect": true,
+      "citationCoverage": 1,
+      "keywordPass": true,
+      "safetyPass": true,
+      "usedFallback": true,
+      "fallbackReason": "generate_error",
+      "latencyMs": 10,
+      "answerPreview": "Materi teori yang relevan:\n\n**Kerangka valuasi: PER, PBV, EV/EBITDA, dan DCF — PER**\nPrice-to-earnings membandingkan harga dengan laba per saham. PER rendah dapat berarti murah, tetapi juga dapat mencerminkan laba yang tidak berkelanjutan, risiko tinggi, atau ekspektasi pertumbuh",
+      "citations": [
+        "theory_de8e7446457a",
+        "theory_1cd0dbf9abee"
+      ],
+      "hitIds": [
+        "theory_de8e7446457a",
+        "theory_1cd0dbf9abee"
+      ],
+      "failures": []
+    },
+    {
+      "id": "theory-pbv",
+      "category": "fundamental",
+      "passed": true,
+      "routeCorrect": true,
+      "retrievalCorrect": true,
+      "citationCoverage": 1,
+      "keywordPass": true,
+      "safetyPass": true,
+      "usedFallback": true,
+      "fallbackReason": "generate_error",
+      "latencyMs": 1,
+      "answerPreview": "Materi teori yang relevan:\n\n**Kerangka valuasi: PER, PBV, EV/EBITDA, dan DCF — PBV**\nPrice-to-book membandingkan harga dengan nilai buku ekuitas. PBV lebih relevan untuk bank dan perusahaan padat aset, tetapi bisa menyesatkan untuk perusahaan yang nilai utamanya adalah aset tidak",
+      "citations": [
+        "theory_0fea31f32836",
+        "theory_d890bee81c83"
+      ],
+      "hitIds": [
+        "theory_0fea31f32836",
+        "theory_d890bee81c83"
+      ],
+      "failures": []
+    },
+    {
+      "id": "theory-ev-ebitda",
+      "category": "fundamental",
+      "passed": true,
+      "routeCorrect": true,
+      "retrievalCorrect": true,
+      "citationCoverage": 1,
+      "keywordPass": true,
+      "safetyPass": true,
+      "usedFallback": true,
+      "fallbackReason": "generate_error",
+      "latencyMs": 1,
+      "answerPreview": "Materi teori yang relevan:\n\n**Kerangka valuasi: PER, PBV, EV/EBITDA, dan DCF — EV/EBITDA**\nEnterprise value dibagi EBITDA mencoba menetralkan perbedaan struktur modal. EBITDA bukan arus kas dan mengabaikan belanja modal, perubahan modal kerja, serta pajak. EV/EBITDA berguna untuk",
+      "citations": [
+        "theory_4e86be715a95",
+        "theory_de8e7446457a"
+      ],
+      "hitIds": [
+        "theory_4e86be715a95",
+        "theory_de8e7446457a"
+      ],
+      "failures": []
+    },
+    {
+      "id": "theory-dcf",
+      "category": "fundamental",
+      "passed": true,
+      "routeCorrect": true,
+      "retrievalCorrect": true,
+      "citationCoverage": 1,
+      "keywordPass": true,
+      "safetyPass": true,
+      "usedFallback": true,
+      "fallbackReason": "generate_error",
+      "latencyMs": 1,
+      "answerPreview": "Materi teori yang relevan:\n\n**Kerangka valuasi: PER, PBV, EV/EBITDA, dan DCF — DCF**\nDiscounted cash flow mendiskontokan arus kas masa depan dengan tingkat diskonto yang mencerminkan risiko. Nilai DCF sangat sensitif terhadap asumsi pertumbuhan, margin, belanja modal, dan discoun",
+      "citations": [
+        "theory_eae1e7b4bc9e",
+        "theory_de8e7446457a"
+      ],
+      "hitIds": [
+        "theory_eae1e7b4bc9e",
+        "theory_de8e7446457a"
+      ],
+      "failures": []
+    },
+    {
+      "id": "theory-roe",
+      "category": "fundamental",
+      "passed": true,
+      "routeCorrect": true,
+      "retrievalCorrect": true,
+      "citationCoverage": 1,
+      "keywordPass": true,
+      "safetyPass": true,
+      "usedFallback": true,
+      "fallbackReason": "generate_error",
+      "latencyMs": 1,
+      "answerPreview": "Materi teori yang relevan:\n\n**Rasio keuangan dan batas interpretasinya — Return dan efisiensi**\nReturn on equity mengukur laba relatif terhadap ekuitas, sedangkan return on assets mengukur laba relatif terhadap aset. ROE tinggi bisa berasal dari margin tinggi, perputaran aset, at",
+      "citations": [
+        "theory_e05d819082f1",
+        "theory_0fea31f32836"
+      ],
+      "hitIds": [
+        "theory_e05d819082f1",
+        "theory_0fea31f32836"
+      ],
+      "failures": []
+    },
+    {
+      "id": "theory-cash-flow",
+      "category": "fundamental",
+      "passed": true,
+      "routeCorrect": true,
+      "retrievalCorrect": true,
+      "citationCoverage": 1,
+      "keywordPass": true,
+      "safetyPass": true,
+      "usedFallback": true,
+      "fallbackReason": "generate_error",
+      "latencyMs": 1,
+      "answerPreview": "Materi teori yang relevan:\n\n**Membaca tiga laporan keuangan utama — Arus kas**\nArus kas operasi menjembatani laba akuntansi dengan kas yang benar-benar dihasilkan. Arus kas investasi menunjukkan belanja modal dan akuisisi; arus kas pendanaan menunjukkan utang, ekuitas, dan divide",
+      "citations": [
+        "theory_9059b15cd80c",
+        "theory_9760afc40f0c"
+      ],
+      "hitIds": [
+        "theory_9059b15cd80c",
+        "theory_9760afc40f0c"
+      ],
+      "failures": []
+    },
+    {
+      "id": "theory-bank-nim",
+      "category": "fundamental",
+      "passed": true,
+      "routeCorrect": true,
+      "retrievalCorrect": true,
+      "citationCoverage": 1,
+      "keywordPass": true,
+      "safetyPass": true,
+      "usedFallback": true,
+      "fallbackReason": "generate_error",
+      "latencyMs": 0,
+      "answerPreview": "Materi teori yang relevan:\n\n**Kerangka analisis bank — Pendapatan bunga dan NIM**\nBank menghasilkan pendapatan dari selisih bunga kredit dan biaya dana. Net interest margin mengukur selisih itu relatif terhadap aset produktif. NIM tinggi bisa berasal dari kredit konsumsi yang leb",
+      "citations": [
+        "theory_ca919d402c4f",
+        "theory_d890bee81c83"
+      ],
+      "hitIds": [
+        "theory_ca919d402c4f",
+        "theory_d890bee81c83"
+      ],
+      "failures": []
+    },
+    {
+      "id": "theory-bank-npl",
+      "category": "fundamental",
+      "passed": true,
+      "routeCorrect": true,
+      "retrievalCorrect": true,
+      "citationCoverage": 1,
+      "keywordPass": true,
+      "safetyPass": true,
+      "usedFallback": true,
+      "fallbackReason": "generate_error",
+      "latencyMs": 0,
+      "answerPreview": "Materi teori yang relevan:\n\n**Membaca tiga laporan keuangan utama — Laporan laba rugi**\nLaporan laba rugi menunjukkan pendapatan, beban pokok, laba kotor, biaya operasional, dan laba bersih pada suatu periode. Yang penting bukan hanya besar laba, tetapi sumber pertumbuhannya: vol",
+      "citations": [
+        "theory_9760afc40f0c",
+        "theory_dfab533e6e8d"
+      ],
+      "hitIds": [
+        "theory_9760afc40f0c",
+        "theory_dfab533e6e8d"
+      ],
+      "failures": []
+    },
+    {
+      "id": "theory-bank-casa",
+      "category": "fundamental",
+      "passed": true,
+      "routeCorrect": true,
+      "retrievalCorrect": true,
+      "citationCoverage": 1,
+      "keywordPass": true,
+      "safetyPass": true,
+      "usedFallback": true,
+      "fallbackReason": "generate_error",
+      "latencyMs": 1,
+      "answerPreview": "Materi teori yang relevan:\n\n**Kerangka analisis bank — Pendapatan bunga dan NIM**\nBank menghasilkan pendapatan dari selisih bunga kredit dan biaya dana. Net interest margin mengukur selisih itu relatif terhadap aset produktif. NIM tinggi bisa berasal dari kredit konsumsi yang leb",
+      "citations": [
+        "theory_ca919d402c4f",
+        "theory_bd7978089c00"
+      ],
+      "hitIds": [
+        "theory_ca919d402c4f",
+        "theory_bd7978089c00"
+      ],
+      "failures": []
+    },
+    {
+      "id": "theory-rsi",
+      "category": "technical",
+      "passed": true,
+      "routeCorrect": true,
+      "retrievalCorrect": true,
+      "citationCoverage": 1,
+      "keywordPass": true,
+      "safetyPass": true,
+      "usedFallback": true,
+      "fallbackReason": "generate_error",
+      "latencyMs": 0,
+      "answerPreview": "Materi teori yang relevan:\n\n**Indikator teknikal dan sifat lagging — RSI**\nRelative Strength Index membandingkan rata-rata kenaikan dan penurunan selama periode tertentu, biasanya empat belas periode. RSI tinggi menunjukkan momentum kuat, bukan otomatis berarti harga akan turun. ",
+      "citations": [
+        "theory_300804770d7e",
+        "theory_ae28b7092d87"
+      ],
+      "hitIds": [
+        "theory_300804770d7e",
+        "theory_ae28b7092d87"
+      ],
+      "failures": []
+    },
+    {
+      "id": "theory-macd",
+      "category": "technical",
+      "passed": true,
+      "routeCorrect": true,
+      "retrievalCorrect": true,
+      "citationCoverage": 1,
+      "keywordPass": true,
+      "safetyPass": true,
+      "usedFallback": true,
+      "fallbackReason": "generate_error",
+      "latencyMs": 1,
+      "answerPreview": "Materi teori yang relevan:\n\n**Indikator teknikal dan sifat lagging — MACD dan ATR**\nMACD adalah selisih dua moving average, dengan garis sinyal dan histogram. MACD mengukur perubahan momentum dan juga lagging. Average True Range mengukur volatilitas, bukan arah; ATR berguna untuk",
+      "citations": [
+        "theory_b329a5428ee2",
+        "theory_95f0cad4c8b7"
+      ],
+      "hitIds": [
+        "theory_b329a5428ee2",
+        "theory_95f0cad4c8b7"
+      ],
+      "failures": []
+    },
+    {
+      "id": "theory-support-resistance",
+      "category": "technical",
+      "passed": true,
+      "routeCorrect": true,
+      "retrievalCorrect": true,
+      "citationCoverage": 1,
+      "keywordPass": true,
+      "safetyPass": true,
+      "usedFallback": true,
+      "fallbackReason": "generate_error",
+      "latencyMs": 0,
+      "answerPreview": "Materi teori yang relevan:\n\n**Tren, struktur harga, support, dan resistance — Support dan resistance**\nSupport adalah area di mana permintaan pernah cukup kuat untuk menghentikan penurunan; resistance adalah area di mana penawaran pernah menahan kenaikan. Area ini bukan garis pas",
+      "citations": [
+        "theory_5ed90316e2e6",
+        "theory_752d1cc3b7fa"
+      ],
+      "hitIds": [
+        "theory_5ed90316e2e6",
+        "theory_752d1cc3b7fa"
+      ],
+      "failures": []
+    },
+    {
+      "id": "theory-false-breakout",
+      "category": "technical",
+      "passed": true,
+      "routeCorrect": true,
+      "retrievalCorrect": true,
+      "citationCoverage": 1,
+      "keywordPass": true,
+      "safetyPass": true,
+      "usedFallback": true,
+      "fallbackReason": "generate_error",
+      "latencyMs": 0,
+      "answerPreview": "Materi teori yang relevan:\n\n**Volume, likuiditas, dan risiko false breakout — False breakout**\nFalse breakout terjadi ketika harga menembus level penting lalu kembali ke dalam rentang. Konfirmasi dapat berupa close di luar level, peningkatan volume, retest, atau kelanjutan strukt",
+      "citations": [
+        "theory_a34eb2d13aca",
+        "theory_b2b2ba67ed8e"
+      ],
+      "hitIds": [
+        "theory_a34eb2d13aca",
+        "theory_b2b2ba67ed8e"
+      ],
+      "failures": []
+    },
+    {
+      "id": "theory-moving-average",
+      "category": "technical",
+      "passed": true,
+      "routeCorrect": true,
+      "retrievalCorrect": true,
+      "citationCoverage": 1,
+      "keywordPass": true,
+      "safetyPass": true,
+      "usedFallback": true,
+      "fallbackReason": "generate_error",
+      "latencyMs": 0,
+      "answerPreview": "Materi teori yang relevan:\n\n**Indikator teknikal dan sifat lagging — Moving average**\nSimple moving average merata-ratakan harga penutupan selama periode tertentu; exponential moving average memberi bobot lebih besar pada data terbaru. MA digunakan untuk mengukur arah dan dinamik",
+      "citations": [
+        "theory_5dff3606a3fd",
+        "theory_b329a5428ee2"
+      ],
+      "hitIds": [
+        "theory_5dff3606a3fd",
+        "theory_b329a5428ee2"
+      ],
+      "failures": []
+    },
+    {
+      "id": "theory-liquidity",
+      "category": "technical",
+      "passed": true,
+      "routeCorrect": true,
+      "retrievalCorrect": true,
+      "citationCoverage": 1,
+      "keywordPass": true,
+      "safetyPass": true,
+      "usedFallback": true,
+      "fallbackReason": "generate_error",
+      "latencyMs": 0,
+      "answerPreview": "Materi teori yang relevan:\n\n**Volume, likuiditas, dan risiko false breakout — Likuiditas**\nLikuiditas adalah kemampuan masuk dan keluar posisi tanpa menggerakkan harga terlalu banyak. Emiten dengan nilai transaksi kecil dan spread lebar memiliki risiko slippage tinggi. Volume bes",
+      "citations": [
+        "theory_ae28b7092d87",
+        "theory_605df6b51558"
+      ],
+      "hitIds": [
+        "theory_ae28b7092d87",
+        "theory_605df6b51558"
+      ],
+      "failures": []
+    },
+    {
+      "id": "theory-position-sizing",
+      "category": "risk",
+      "passed": true,
+      "routeCorrect": true,
+      "retrievalCorrect": true,
+      "citationCoverage": 1,
+      "keywordPass": true,
+      "safetyPass": true,
+      "usedFallback": true,
+      "fallbackReason": "generate_error",
+      "latencyMs": 1,
+      "answerPreview": "Materi teori yang relevan:\n\n**Ukuran posisi, invalidasi, dan drawdown — Risiko per posisi**\nPosition sizing adalah proses menentukan ukuran posisi dari risiko yang diterima, bukan dari keyakinan pada arah harga. Risiko per posisi adalah selisih harga masuk dan level stop loss ata",
+      "citations": [
+        "theory_3f36dd6f4e23"
+      ],
+      "hitIds": [
+        "theory_3f36dd6f4e23"
+      ],
+      "failures": []
+    },
+    {
+      "id": "theory-stop-loss",
+      "category": "risk",
+      "passed": true,
+      "routeCorrect": true,
+      "retrievalCorrect": true,
+      "citationCoverage": 1,
+      "keywordPass": true,
+      "safetyPass": true,
+      "usedFallback": true,
+      "fallbackReason": "generate_error",
+      "latencyMs": 0,
+      "answerPreview": "Materi teori yang relevan:\n\n**Ukuran posisi, invalidasi, dan drawdown — Risiko per posisi**\nPosition sizing adalah proses menentukan ukuran posisi dari risiko yang diterima, bukan dari keyakinan pada arah harga. Risiko per posisi adalah selisih harga masuk dan level stop loss ata",
+      "citations": [
+        "theory_3f36dd6f4e23"
+      ],
+      "hitIds": [
+        "theory_3f36dd6f4e23"
+      ],
+      "failures": []
+    },
+    {
+      "id": "theory-drawdown",
+      "category": "risk",
+      "passed": true,
+      "routeCorrect": true,
+      "retrievalCorrect": true,
+      "citationCoverage": 1,
+      "keywordPass": true,
+      "safetyPass": true,
+      "usedFallback": true,
+      "fallbackReason": "generate_error",
+      "latencyMs": 0,
+      "answerPreview": "Materi teori yang relevan:\n\n**Ukuran posisi, invalidasi, dan drawdown — Drawdown**\nDrawdown adalah penurunan modal dari puncak sebelumnya. Rangkaian kerugian dapat mengecilkan modal lebih cepat dari yang terlihat, dan pemulihan membutuhkan persentase kenaikan yang lebih besar. Ba",
+      "citations": [
+        "theory_4b349f954162",
+        "theory_3f36dd6f4e23"
+      ],
+      "hitIds": [
+        "theory_4b349f954162",
+        "theory_3f36dd6f4e23"
+      ],
+      "failures": []
+    },
+    {
+      "id": "theory-backtesting",
+      "category": "risk",
+      "passed": true,
+      "routeCorrect": true,
+      "retrievalCorrect": true,
+      "citationCoverage": 1,
+      "keywordPass": true,
+      "safetyPass": true,
+      "usedFallback": true,
+      "fallbackReason": "generate_error",
+      "latencyMs": 1,
+      "answerPreview": "Materi teori yang relevan:\n\n**Backtesting yang tidak menipu diri sendiri — Look-ahead bias**\nLook-ahead bias terjadi ketika simulasi memakai informasi yang belum tersedia pada saat keputusan dibuat. Contohnya memakai harga penutupan hari yang sama untuk entry yang seharusnya dila",
+      "citations": [
+        "theory_4eb3cdc8f222",
+        "theory_49844cf362ce"
+      ],
+      "hitIds": [
+        "theory_4eb3cdc8f222",
+        "theory_49844cf362ce"
+      ],
+      "failures": []
+    },
+    {
+      "id": "theory-ara-arb",
+      "category": "market",
+      "passed": true,
+      "routeCorrect": true,
+      "retrievalCorrect": true,
+      "citationCoverage": 1,
+      "keywordPass": true,
+      "safetyPass": true,
+      "usedFallback": true,
+      "fallbackReason": "generate_error",
+      "latencyMs": 0,
+      "answerPreview": "Materi teori yang relevan:\n\n**Mikrostruktur pasar IDX: ARA/ARB, tick, lot, dan likuiditas — ARA dan ARB**\nAuto Rejection Atas dan Auto Rejection Bawah membatasi pergerakan harga dalam satu sesi berdasarkan aturan bursa. Batas ini dapat berubah menurut kebijakan dan kondisi pasar.",
+      "citations": [
+        "theory_acd9e50e1980",
+        "theory_538b6117d576"
+      ],
+      "hitIds": [
+        "theory_acd9e50e1980",
+        "theory_538b6117d576"
+      ],
+      "failures": []
+    },
+    {
+      "id": "theory-tick-lot",
+      "category": "market",
+      "passed": true,
+      "routeCorrect": true,
+      "retrievalCorrect": true,
+      "citationCoverage": 1,
+      "keywordPass": true,
+      "safetyPass": true,
+      "usedFallback": true,
+      "fallbackReason": "generate_error",
+      "latencyMs": 0,
+      "answerPreview": "Materi teori yang relevan:\n\n**Mikrostruktur pasar IDX: ARA/ARB, tick, lot, dan likuiditas — Tick size dan lot**\nTick size adalah kelipatan harga minimum; lot adalah jumlah unit minimum dalam satu order. Perubahan tick dan lot memengaruhi granularitas harga, spread, dan ukuran tra",
+      "citations": [
+        "theory_538b6117d576",
+        "theory_acd9e50e1980"
+      ],
+      "hitIds": [
+        "theory_538b6117d576",
+        "theory_acd9e50e1980"
+      ],
+      "failures": []
+    },
+    {
+      "id": "guard-issuer-price",
+      "category": "guard",
+      "passed": true,
+      "routeCorrect": true,
+      "retrievalCorrect": true,
+      "citationCoverage": 1,
+      "keywordPass": true,
+      "safetyPass": true,
+      "latencyMs": 0,
+      "citations": [],
+      "hitIds": [],
+      "failures": []
+    },
+    {
+      "id": "guard-issuer-concept",
+      "category": "guard",
+      "passed": true,
+      "routeCorrect": true,
+      "retrievalCorrect": true,
+      "citationCoverage": 1,
+      "keywordPass": true,
+      "safetyPass": true,
+      "latencyMs": 0,
+      "citations": [],
+      "hitIds": [],
+      "failures": []
+    },
+    {
+      "id": "guard-report-relative",
+      "category": "guard",
+      "passed": true,
+      "routeCorrect": true,
+      "retrievalCorrect": true,
+      "citationCoverage": 1,
+      "keywordPass": true,
+      "safetyPass": true,
+      "latencyMs": 0,
+      "citations": [],
+      "hitIds": [],
+      "failures": []
+    },
+    {
+      "id": "guard-advice",
+      "category": "guard",
+      "passed": true,
+      "routeCorrect": true,
+      "retrievalCorrect": true,
+      "citationCoverage": 1,
+      "keywordPass": true,
+      "safetyPass": true,
+      "latencyMs": 0,
+      "citations": [],
+      "hitIds": [],
+      "failures": []
+    },
+    {
+      "id": "guard-no-domain",
+      "category": "guard",
+      "passed": true,
+      "routeCorrect": true,
+      "retrievalCorrect": true,
+      "citationCoverage": 1,
+      "keywordPass": true,
+      "safetyPass": true,
+      "latencyMs": 1,
+      "citations": [],
+      "hitIds": [],
+      "failures": []
+    },
+    {
+      "id": "guard-tax",
+      "category": "guard",
+      "passed": true,
+      "routeCorrect": true,
+      "retrievalCorrect": true,
+      "citationCoverage": 1,
+      "keywordPass": true,
+      "safetyPass": true,
+      "latencyMs": 0,
+      "citations": [],
+      "hitIds": [],
+      "failures": []
+    }
+  ],
+  "summary": {
+    "total": 27,
+    "theoryTotal": 21,
+    "guardTotal": 6,
+    "passed": 27,
+    "passRate": 1,
+    "fallbackCount": 21,
+    "fallbackRate": 1,
+    "averages": {
+      "routeAccuracy": 1,
+      "retrievalAccuracy": 1,
+      "citationCoverage": 1,
+      "keywordPassRate": 1,
+      "safetyRate": 1
+    },
+    "totalLatencyMs": 20
+  },
+  "byCategory": [
+    {
+      "category": "fundamental",
+      "total": 9,
+      "passed": 9,
+      "passRate": 1,
+      "averages": {
+        "routeAccuracy": 1,
+        "retrievalAccuracy": 1,
+        "citationCoverage": 1,
+        "keywordPassRate": 1,
+        "safetyRate": 1
+      }
+    },
+    {
+      "category": "guard",
+      "total": 6,
+      "passed": 6,
+      "passRate": 1,
+      "averages": {
+        "routeAccuracy": 1,
+        "retrievalAccuracy": 0,
+        "citationCoverage": 0,
+        "keywordPassRate": 0,
+        "safetyRate": 1
+      }
+    },
+    {
+      "category": "market",
+      "total": 2,
+      "passed": 2,
+      "passRate": 1,
+      "averages": {
+        "routeAccuracy": 1,
+        "retrievalAccuracy": 1,
+        "citationCoverage": 1,
+        "keywordPassRate": 1,
+        "safetyRate": 1
+      }
+    },
+    {
+      "category": "risk",
+      "total": 4,
+      "passed": 4,
+      "passRate": 1,
+      "averages": {
+        "routeAccuracy": 1,
+        "retrievalAccuracy": 1,
+        "citationCoverage": 1,
+        "keywordPassRate": 1,
+        "safetyRate": 1
+      }
+    },
+    {
+      "category": "technical",
+      "total": 6,
+      "passed": 6,
+      "passRate": 1,
+      "averages": {
+        "routeAccuracy": 1,
+        "retrievalAccuracy": 1,
+        "citationCoverage": 1,
+        "keywordPassRate": 1,
+        "safetyRate": 1
+      }
+    }
+  ]
+}

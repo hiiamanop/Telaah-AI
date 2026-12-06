@@ -342,7 +342,7 @@ Historical valuation should be stored as daily snapshots (price + fundamentals),
 - cited theory answer service;
 - pure-theory `/api/qa` and no-symbol `/api/analyze`;
 - live theory index populated: 41 chunks, 4096 dimensions, four domains;
-- theory eval and mixed answers deferred.
+- mixed theory+facts deferred; pure-theory evaluation implemented.
 
 ---
 
@@ -525,12 +525,12 @@ retrieval coverage, context coverage, numeric grounding, unit/currency/period co
 
 ### 19.3 Current baseline
 
-- 495 tests / 92 files at the Stockbit-health slice;
+- 509 tests / 94 files at the theory-evaluation slice;
 - clean typecheck and lint;
 - 37-question analysis eval: 30–33/37 across live runs;
 - document retrieval: 6/12;
 - theory index populated with 41 chunks (4096 dimensions);
-- theory eval planned.
+- pure-theory evaluation implemented; mixed evaluation planned.
 
 Live scores are reported as ranges and failure reasons, not a single cherry-picked score.
 
@@ -609,7 +609,7 @@ Operational gaps:
 ### Phase 2 — Theory knowledge
 - corpus/chunking/store/retrieval/CLI (implemented);
 - pure theory analysis/QA (implemented);
-- index population, theory eval, mixed theory+facts (planned).
+- index population and pure-theory evaluation (implemented); mixed theory+facts (planned).
 
 ### Phase 3 — Retrieval and data quality
 - document retrieval improvements, reranker, historical valuation snapshots, Stockbit refresh.
@@ -648,7 +648,7 @@ See `docs/superpowers/specs/2026-12-06-theory-qa-slice-design.md` for:
 - session append;
 - tests and acceptance criteria.
 
-It deliberately does not implement mixed theory+facts, theory UI, or theory eval. The live theory index is populated by the follow-up ops slice.
+It deliberately does not implement mixed theory+facts or a theory UI. The live theory index and 27-question pure-theory evaluation are implemented.
 
 ---
 

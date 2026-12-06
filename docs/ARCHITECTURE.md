@@ -1,6 +1,6 @@
 # Telaah-AI Architecture
 
-Status: revised 2026-12-06. This document describes the target runtime architecture and marks which parts are already implemented. The local-first migration is deployed. The Context Engine foundation and the theory knowledge data/retrieval/answer path are partially implemented; mixed theory+fact QA, theory evaluation, and the fine-tuning loop remain planned extensions.
+Status: revised 2026-12-06. This document describes the target runtime architecture and marks which parts are already implemented. The local-first migration is deployed. The Context Engine and theory knowledge path are implemented, including theory evaluation; mixed theory+fact QA and the fine-tuning loop remain planned extensions.
 
 Implementation legend:
 
@@ -129,7 +129,7 @@ BM25 snapshots · market file cache · optional durable session DB
 | Session store | Partial: server store, signed cookie, QA history isolation, text/image active-report ownership, cache scoping, CAS, server-issued IDs, server-owned list/history, and bounded rich-display persistence implemented; binary image storage pending |
 | Fine-tuning | Planned; base model is used today |
 | Deployment | Podman pod: app, Redis, Qdrant, scraper, Cloudflare Tunnel |
-| Tests | 495 passing in 92 files |
+| Tests | 509 passing in 94 files |
 | Live eval | 30/37 latest full run; 33/37 and 32/37 in prior runs |
 
 ---
@@ -454,7 +454,7 @@ Target expansion (not shipped yet): `userId`, `contextHash`, `theoryVersion`, an
 
 ## 7. Theory knowledge: fundamental and technical
 
-This is the extension of the existing static-knowledge plane. The corpus, chunker, Qdrant store, lexical fallback, domain router, CLI, and cited theory answer service are implemented. `/api/analyze` uses it for no-symbol conceptual questions and `/api/qa` uses it for pure theory questions with an active report; mixed theory+fact QA, a theory UI, and theory evaluation are follow-ups.
+This is the extension of the existing static-knowledge plane. The corpus, chunker, Qdrant store, lexical fallback, domain router, CLI, cited theory answer service, and 27-question theory evaluation are implemented. `/api/analyze` uses it for no-symbol conceptual questions and `/api/qa` uses it for pure theory questions with an active report; mixed theory+fact QA and a theory UI remain follow-ups.
 
 ### 7.1 Purpose
 
@@ -607,7 +607,7 @@ The theory index is separate from the issuer document index.
 
 ### 7.7 Evaluation
 
-Theory evaluation has separate fundamental and technical sets.
+Theory evaluation is implemented as a 27-question fundamental/technical/risk/market/guard set with route, retrieval, citation, keyword, safety, and fallback metrics. Live baseline: 27/27, with 1/21 deterministic fallback (20/21 generated answers accepted).
 
 **Fundamental theory set**
 - definitions;
@@ -885,8 +885,7 @@ Evaluation is offline and separate from the request path.
 |---|---|
 | Analysis golden set | issuer facts, valuation, technical, flow, events, comparison, refusal, sector |
 | Document golden set | recall, MRR, nDCG, citation, grounding |
-| Fundamental theory set | conceptual accuracy, framework use, citations |
-| Technical theory set | indicator interpretation, invalidation, limitations, citations |
+| Theory golden set | conceptual accuracy, routing, retrieval, citations, safety, fallback |
 | Technical fact set | indicator values, levels, timeframe, numeric grounding |
 | Context isolation set | cross-session leakage, cache isolation, reset behavior |
 | Fine-tune set | base vs tuned behavior and grounding |
@@ -907,7 +906,7 @@ Evaluation is offline and separate from the request path.
 
 The current implementation has:
 
-- 495 passing tests in 92 files;
+- 509 passing tests in 94 files;
 - clean typecheck;
 - zero lint errors;
 - theory corpus/chunking/store/retrieval/CLI foundation;
@@ -926,7 +925,7 @@ Known limitations:
 - Document retrieval is 6/12. Theory retrieval, no-symbol theory answers, pure-theory QA, and a 41-chunk theory index are implemented; mixed theory+fact QA/UI integration is pending.
 - QA history isolation, text/image active-report ownership, session-aware exact/semantic cache scoping, session-write CAS, server-issued IDs, server-owned list/history, and bounded rich-display persistence are implemented; binary image storage and multi-user isolation remain pending.
 - Rich cards/images are stored inline within strict caps; oversized images are omitted, and `localStorage` remains a fallback cache.
-- Technical fact evaluation exists in the analysis golden set; technical theory evaluation is still planned.
+- Theory evaluation is live (27 questions; 100% route/retrieval/citation/safety); 1/21 theory answers still uses the deterministic fallback (`cash-flow`).
 - `telaah_harmonic_knowledge` is empty after the migration and must be re-ingested.
 
 ---
@@ -1005,7 +1004,7 @@ These remain intentionally separate:
 - Seed corpus, chunking, Qdrant store, domain router, lexical fallback, and CLI are implemented.
 - Populate `telaah_theory_chunks` with the seed corpus.
 - Add a persistent theory BM25 index and expand the corpus.
-- Add fundamental and technical theory golden sets.
+- Theory golden set is implemented (27 questions).
 
 ### Phase 3 — Router and context integration
 
@@ -1016,8 +1015,7 @@ These remain intentionally separate:
 
 ### Phase 4 — Evaluation expansion
 
-- Fundamental theory eval.
-- Technical theory eval.
+- Theory golden-set eval is implemented; extend it for mixed answers.
 - Technical fact vs theory eval.
 - Context isolation eval.
 - End-to-end mixed eval.
@@ -1067,7 +1065,7 @@ These remain intentionally separate:
 | Session API | `src/app/api/sessions/current/route.ts`, `src/app/api/sessions/current/display/route.ts`, `src/app/api/sessions/route.ts` | Implemented |
 | QA session history + theory pass-through | `src/app/api/qa/route.ts` | Partial |
 | Analysis eval | `src/lib/eval/*` | Implemented |
-| Theory eval | `src/lib/eval/theory*` | Planned |
+| Theory eval | `src/lib/eval/theory*` | Implemented |
 | Context isolation eval | `src/lib/eval/context*` | Planned |
 | Fine-tune pipeline | `training/*` | Planned |
 | Scraper app | `scraper/app.py` | Implemented |
@@ -1121,7 +1119,7 @@ These remain intentionally separate:
 1. Write ADRs for context isolation, theory knowledge, and fine-tuning.
 2. Add object storage for large image attachments beyond the inline caps.
 3. Add mixed theory + issuer-fact routing.
-4. Add fundamental/technical theory evaluation and context-isolation evaluation.
+4. Add mixed theory evaluation and context-isolation evaluation.
 5. Add deterministic unit/currency/period and technical-level verification.
 6. Add scheduled theory index refresh.
 7. Improve document retrieval for BBCA/TLKM/BUMI.

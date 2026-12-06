@@ -49,6 +49,21 @@ describe("theory routing", () => {
     expect(routeTheoryQuery("Apa itu data pasar?").useTheory).toBe(true);
     expect(routeTheoryQuery("Apa itu margin laba?").useTheory).toBe(true);
     expect(routeTheoryQuery("Apa itu harga wajar?").useTheory).toBe(true);
+    expect(routeTheoryQuery("Apa itu NIM pada bank?").useTheory).toBe(true);
+    expect(routeTheoryQuery("Kapan PBV lebih relevan?").useTheory).toBe(true);
+    expect(routeTheoryQuery("Apa itu cash flow?").useTheory).toBe(true);
+    expect(routeTheoryQuery("Apa itu RSI saat saham naik?").useTheory).toBe(
+      true
+    );
+  });
+
+  it("infers technical domains for moving average and slippage", () => {
+    expect(
+      inferTheoryDomains("Bagaimana memakai moving average dengan benar?")
+    ).toContain("technical");
+    expect(inferTheoryDomains("Bagaimana likuiditas mempengaruhi slippage?")).toContain(
+      "technical"
+    );
   });
 
   it("rejects report-relative questions", () => {

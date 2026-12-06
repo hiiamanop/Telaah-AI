@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { chunkTheoryCorpus } from "../chunk";
 import { THEORY_DOCUMENTS } from "../corpus";
 import {
+  extractIssuerMentions,
   extractIssuerTickers,
   inferTheoryDomains,
   retrieveTheoryKnowledge,
@@ -52,6 +53,16 @@ describe("theory routing", () => {
     ]);
     expect(extractIssuerTickers("Apa itu RSI dan MACD?")).toEqual([]);
     expect(extractIssuerTickers("Bandingkan BBCA dan TLKM")).toEqual([
+      "BBCA",
+      "TLKM",
+    ]);
+  });
+
+  it("extracts issuer company names as symbols", () => {
+    expect(extractIssuerMentions("Apakah PER Bank Mandiri murah?")).toEqual([
+      "BMRI",
+    ]);
+    expect(extractIssuerMentions("Bandingkan BBCA dan TLKM")).toEqual([
       "BBCA",
       "TLKM",
     ]);

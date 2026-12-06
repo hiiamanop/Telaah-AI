@@ -39,19 +39,6 @@ export interface MixedAnswerOptions {
   }) => Promise<string>;
 }
 
-const ADVICE_PATTERN =
-  /\b(?:sebaiknya|sarankan|disarankan|layak(?:nya)?)\s+(?:untuk\s+)?(?:membeli|beli|menjual|jual)\b|\brekomendasi\s*[:\-]?\s*(?:beli|jual|membeli|menjual)\b|\btarget\s*(?:harga|price)\b|\bharga\s*target\b|\b(?:beli|jual)\s+sekarang\b|\bentry\s+sekarang\b|\bexit\s+sekarang\b|\bpasti\s+untung\b|\bjaminan\s+untung\b/i;
-
-export function hasMixedAdviceLanguage(text: string): boolean {
-  for (const match of text.matchAll(new RegExp(ADVICE_PATTERN.source, "gi"))) {
-    const index = match.index ?? 0;
-    const prefix = text.slice(Math.max(0, index - 24), index);
-    if (/\b(?:bukan|tanpa|tidak)\b/i.test(prefix)) continue;
-    return true;
-  }
-  return false;
-}
-
 const SYSTEM_PROMPT = `Anda adalah analis riset Telaah 360. Jawab pertanyaan campuran yang menggabungkan fakta emiten dengan teori pasar modal.
 
 ATURAN WAJIB:
@@ -61,8 +48,10 @@ ATURAN WAJIB:
 4. JANGAN menyebut angka contoh dari teori. Teori hanya untuk definisi, interpretasi, asumsi, dan batas.
 5. Jangan mengonversi mata uang, satuan, atau periode. Salin persis dari Sumber Fakta.
 6. Jangan memberikan rekomendasi beli/jual, target harga, atau jaminan hasil.
-7. Jika bukti tidak cukup, katakan bagian yang belum tersedia.
-8. Jawab ringkas 2-4 paragraf dalam bahasa Indonesia formal.`;
+7. Gunakan HANYA id yang muncul persis di Sumber Fakta/Sumber Teori. Jangan mengarang id.
+8. Jika angka tidak yakin berasal dari Sumber Fakta, jangan tulis angka; jelaskan secara kualitatif.
+9. Jika bukti tidak cukup, katakan bagian yang belum tersedia.
+10. Jawab ringkas 2-4 paragraf dalam bahasa Indonesia formal.`;
 
 function finite(value: unknown): number | null {
   return typeof value === "number" && Number.isFinite(value) ? value : null;
@@ -135,13 +124,13 @@ export function buildMixedFactSources(
             })}`
           : null,
         numberText(technical.rsi14, { digits: 2 })
-          ? `RSI14: ${numberText(technical.rsi14, { digits: 2 })}`
+          ? `RSI: ${numberText(technical.rsi14, { digits: 2 })}`
           : null,
         numberText(technical.sma20, { digits: 2 })
-          ? `SMA20: ${numberText(technical.sma20, { digits: 2 })}`
+          ? `SMA cepat: ${numberText(technical.sma20, { digits: 2 })}`
           : null,
         numberText(technical.sma50, { digits: 2 })
-          ? `SMA50: ${numberText(technical.sma50, { digits: 2 })}`
+          ? `SMA lambat: ${numberText(technical.sma50, { digits: 2 })}`
           : null,
         numberText(technical.volume?.lastVolume, { digits: 0 })
           ? `Volume terakhir: ${numberText(technical.volume.lastVolume, {
@@ -315,6 +304,29 @@ function theorySources(hits: TheorySearchHit[]): string {
     .join("\n\n");
 }
 
+function ungroundedPercentages(
+  answer: string,
+  facts: string
+): string[] {
+  const values = (text: string) =>
+    [...text.matchAll(/(\d+(?:[.,]\d+)?)\s*%/g)].map((match) =>
+      Number(match[1].replace(",", "."))
+    );
+  const factValues = values(facts);
+  return [...answer.matchAll(/(\d+(?:[.,]\d+)?)\s*%/g)]
+    .map((match) => ({
+      raw: match[0].trim(),
+      value: Number(match[1].replace(",", ".")),
+    }))
+    .filter(
+      (item) =>
+        !factValues.some(
+          (value) => Math.abs(value - item.value) <= Math.max(0.01, value * 0.02)
+        )
+    )
+    .map((item) => item.raw);
+}
+
 function fallbackAnswer(
   report: CompanyIntelligenceReport,
   factSources: MixedFactSource[],
@@ -382,6 +394,9 @@ export async function answerMixedQuestion(
   const factText = factSources
     .map((source) => `[${source.id}] ${source.label}: ${source.text}`)
     .join("\n\n");
+  const theoryIds = new Set(theoryHits.map((hit) => hit.chunk.evidenceId));
+  const factIds = new Set(factSources.map((source) => source.id));
+  const allowedIds = [...theoryIds, ...factIds].join(", ");
   const userPrompt = [
     `Pertanyaan: ${question}`,
     "",
@@ -391,6 +406,7 @@ export async function answerMixedQuestion(
     "Sumber teori:",
     theorySources(theoryHits),
     "",
+    `ID yang boleh dikutip: ${allowedIds}`,
     "Jawab dengan memisahkan fakta emiten dan konsep teori. Sitasi setiap angka dan klaim.",
   ].join("\n");
 
@@ -410,10 +426,6 @@ export async function answerMixedQuestion(
       return fallbackAnswer(report, factSources, theoryHits, "empty");
     }
 
-    const theoryIds = new Set(
-      theoryHits.map((hit) => hit.chunk.evidenceId)
-    );
-    const factIds = new Set(factSources.map((source) => source.id));
     const used = usedCitations(generated);
     const unknown = used.filter(
       (id) => !theoryIds.has(id) && !factIds.has(id)
@@ -425,16 +437,21 @@ export async function answerMixedQuestion(
     const answerText = generated.replace(/\[[^\]]+\]/g, " ");
     const hasNumbers = extractNumericTokens(answerText).length > 0;
     const factGroundingText = factSources
-      .map((source) => `${source.label}: ${source.text}`)
-      .join(" ");
+      .map((source) => source.text)
+      .join("\n");
     const grounding = numericGrounding(answerText, factGroundingText);
-    const advice = hasMixedAdviceLanguage(generated);
+    const ungroundedPercent = ungroundedPercentages(
+      answerText,
+      factGroundingText
+    );
+    const advice = hasAdviceLanguage(generated);
 
     if (
       unknown.length > 0 ||
       citedTheory.length === 0 ||
       citedFacts.length === 0 ||
       grounding.ungrounded.length > 0 ||
+      ungroundedPercent.length > 0 ||
       advice
     ) {
       return fallbackAnswer(
@@ -446,7 +463,10 @@ export async function answerMixedQuestion(
           unknownCitations: unknown,
           citedTheory,
           citedFacts,
-          ungroundedNumbers: grounding.ungrounded,
+          ungroundedNumbers: [
+            ...grounding.ungrounded,
+            ...ungroundedPercent,
+          ],
           advice,
           hasNumbers,
         }

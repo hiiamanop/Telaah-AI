@@ -120,6 +120,24 @@ export function extractIssuerTickers(text: string): string[] {
   ];
 }
 
+const IDX_NAME_TO_SYMBOL = IDX_COMPANIES.map((company) => ({
+  symbol: company.symbol.toUpperCase(),
+  name: company.name
+    .toLowerCase()
+    .replace(/\b(pt|tbk|persero)\b/g, " ")
+    .replace(/[^a-z0-9 ]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim(),
+})).filter((entry) => entry.name.length >= 8 && entry.name.split(" ").length >= 2);
+
+export function extractIssuerMentions(text: string): string[] {
+  const lower = normalize(text);
+  const fromNames = IDX_NAME_TO_SYMBOL.filter((entry) =>
+    lower.includes(entry.name)
+  ).map((entry) => entry.symbol);
+  return [...new Set([...extractIssuerTickers(text), ...fromNames])];
+}
+
 export function hasIssuerCompanyName(text: string): boolean {
   const lower = normalize(text);
   return IDX_NAMES.some((name) => lower.includes(name));

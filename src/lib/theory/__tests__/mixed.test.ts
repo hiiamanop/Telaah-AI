@@ -132,7 +132,7 @@ describe("mixed fact sources", () => {
     expect(sources.some((source) => source.id === "ev_mixed_technical")).toBe(
       true
     );
-    expect(sources.some((source) => source.text.includes("RSI14: 61,9"))).toBe(
+    expect(sources.some((source) => source.text.includes("RSI: 61,9"))).toBe(
       true
     );
     expect(sources.some((source) => source.id === "doc_abc123")).toBe(true);
@@ -200,6 +200,26 @@ describe("mixed answer", () => {
         "[ev_mixed_technical] [theory_rsi].",
     });
     expect(result.usedFallback).toBe(true);
+  });
+
+  it("does not ground metric-label digits or small percentages", async () => {
+    const labelOnly = await answerMixedQuestion({
+      question: "RSI BBCA 61,9 apa artinya?",
+      report: report(),
+      theoryHits: [hit()],
+      generate: async () =>
+        "RSI 14 dan margin 5% menunjukkan momentum [ev_mixed_technical] [theory_rsi].",
+    });
+    expect(labelOnly.usedFallback).toBe(true);
+
+    const fakePercent = await answerMixedQuestion({
+      question: "Apa arti margin bersih BBCA 40%?",
+      report: report(),
+      theoryHits: [hit()],
+      generate: async () =>
+        "Margin 5% menunjukkan profitabilitas [ev_mixed_financials] [theory_rsi].",
+    });
+    expect(fakePercent.usedFallback).toBe(true);
   });
 
   it("falls back when a number is not in the fact context", async () => {

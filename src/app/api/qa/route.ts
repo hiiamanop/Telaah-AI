@@ -23,7 +23,7 @@ import {
 import { answerTheoryQuestion } from "@/lib/theory/answer";
 import { answerMixedQuestion } from "@/lib/theory/mixed";
 import {
-  extractIssuerTickers,
+  extractIssuerMentions,
   retrieveTheoryKnowledge,
   routeMixedTheoryQuery,
 } from "@/lib/theory/retrieval";
@@ -229,10 +229,11 @@ export async function POST(req: NextRequest) {
     }
 
     if (images.length === 0) {
-      const questionTickers = extractIssuerTickers(question);
+      const questionTickers = extractIssuerMentions(question);
       const mixedRoute = routeMixedTheoryQuery(question, { reportActive: true });
       const sameIssuer =
-        questionTickers.length === 0 || questionTickers.includes(symbol);
+        questionTickers.length === 0 ||
+        questionTickers.every((ticker) => ticker === symbol);
       if (mixedRoute.useTheory && !sameIssuer) {
         const foreign = questionTickers.find((ticker) => ticker !== symbol);
         const answer =

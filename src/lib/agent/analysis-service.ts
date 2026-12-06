@@ -17,7 +17,7 @@ import { buildBankShortlistMessage } from "@/lib/screener/bank-screener";
 import { answerTheoryQuestion } from "@/lib/theory/answer";
 import { THEORY_VERSION } from "@/lib/theory/corpus";
 import {
-  extractIssuerTickers,
+  extractIssuerMentions,
   retrieveTheoryKnowledge,
   routeMixedTheoryQuery,
 } from "@/lib/theory/retrieval";
@@ -332,12 +332,13 @@ export async function runAnalysis(input: AnalysisInput): Promise<AnalysisResult>
     );
   }
 
-  const questionTickers = extractIssuerTickers(prompt);
+  const questionTickers = extractIssuerMentions(prompt);
   const mixedRoute = routeMixedTheoryQuery(prompt, {
     reportActive: Boolean(targetSymbol),
   });
   const sameIssuer =
-    questionTickers.length === 0 || questionTickers.includes(targetSymbol);
+    questionTickers.length === 0 ||
+    questionTickers.every((ticker) => ticker === targetSymbol);
   const theoryHits =
     mixedRoute.useTheory && sameIssuer
       ? await retrieveTheoryKnowledge(prompt, {

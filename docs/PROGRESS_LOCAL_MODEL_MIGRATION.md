@@ -118,11 +118,12 @@ Key behavior:
 
 Verification at the latest run:
 
-- **337 tests passing in 71 files**.
+- **365 tests passing in 75 files**.
 - `npx tsc --noEmit`: clean.
 - `npm run lint`: 0 errors, existing warnings only.
 - App image build: succeeded.
 - Web smoke test: advice and prompt-injection prompts return refusal messages instead of cached reports.
+- Theory knowledge foundation: curated corpus, chunking, Qdrant store, domain routing, lexical fallback, ingestion CLI, and search CLI.
 
 ---
 

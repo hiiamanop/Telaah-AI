@@ -1,8 +1,8 @@
 # Context Engine Progress Tracker
 
 **Last updated:** 2026-12-06  
-**Branch:** `feat/context-isolation-eval`  
-**Status:** Context Engine implemented with server-owned history, rich display, and context-isolation evaluation; localStorage remains a fallback cache.
+**Branch:** `feat/session-storage-split`  
+**Status:** Context Engine implemented with split server storage (meta/messages/display), metadata-only list, on-demand hydration, atomic CAS, bounded rich display, and context-isolation evaluation; localStorage remains a fallback cache.
 
 ## Source of truth
 
@@ -20,6 +20,8 @@
 - Rich-display plan: `docs/superpowers/plans/2026-12-06-rich-display-persistence.md`
 - Context-isolation spec: `docs/superpowers/specs/2026-12-06-context-isolation-eval-design.md`
 - Context-isolation plan: `docs/superpowers/plans/2026-12-06-context-isolation-eval.md`
+- Storage-split spec: `docs/superpowers/specs/2026-12-06-session-storage-split-design.md`
+- Storage-split plan: `docs/superpowers/plans/2026-12-06-session-storage-split.md`
 - Runtime reference: `docs/ARCHITECTURE.md`
 
 ## Completed
@@ -90,12 +92,20 @@
 - [x] `409` mapping for exhausted display CAS conflicts.
 - [x] Context isolation eval: 13 offline + 5 live scenarios (18/18).
 - [x] Submitted context eval reports: `latest-context-offline.*`, `latest-context-live.*`.
+- [x] Context isolation evaluation merged (PR #27).
+- [x] Session keys split: `session:meta`, `session:messages`, `session:display`; report key unchanged.
+- [x] `session-index:{owner}` stores metadata entries; list no longer reads transcripts or display.
+- [x] `cacheCompareAndSetMany` writes meta/messages/display in one Redis Lua script.
+- [x] Display caps lowered to 512 KB total, 2 images, 120 KB per image.
+- [x] Legacy single-key sessions migrate on first read and stay discoverable meanwhile.
+- [x] Client fetches the full session on open; summaries are metadata-only.
+- [x] Store/API/client tests for split keys, metadata-only list, migration, CAS, and display caps.
 
 ## Verification
 
 | Check | Result |
 |---|---|
-| `npm test` | 514 passing / 96 files |
+| `npm test` | 523 passing / 96 files |
 | `npx tsc --noEmit` | clean |
 | `npm run lint` | 0 errors; existing warnings only |
 | `npm run build` | succeeds |
@@ -108,6 +118,9 @@
 - [x] Session API returns `activeReportId`, confirming active-report ownership is live.
 - [x] Theory smoke: "Apa itu PER?" returns cited theory material from the no-symbol `/api/analyze` path.
 - [x] QA smoke: report + `/api/qa` stores `activeReportId` and appends user/assistant messages.
+- [x] Storage-split branch `3daae3e` rebuilt and deployed on `webos`.
+- [x] Real Redis/API smoke: three split keys, metadata-only list, display key, legacy migration, owner-scoped cleanup.
+- [x] Live context eval after deploy: 5/5.
 - Note: the deploy script recreates Redis without persistence, so session/cache entries were reset; Qdrant data was preserved.
 
 ## Live UI acceptance (Playwright)
@@ -134,6 +147,15 @@ Run against `https://telaah.hiiamanop.my.id` on the feature branch:
 - A stale display PUT with `expectedEpoch: 0` returned `409 display_conflict`.
 - QA symbol switches also return `sessionReset` + `displayEpoch`: BBCA→BBRI produced reset `true`, epoch `1`, active BBRI, display `0`, text `2`.
 - Oversized snapshots are pre-shrunk client-side; a 413 still retries without images/rich cards.
+
+## Storage split acceptance (Playwright)
+
+- [x] Created a server session, seeded a two-turn transcript and a BBCA stock card.
+- [x] Cleared `localStorage` and reloaded with `?session=...`.
+- [x] `GET /api/sessions` returned metadata only; `GET /api/sessions/current` returned the transcript/display.
+- [x] Page rendered both turns once and the rich card ("Hydrated from server").
+- [x] Console had only the pre-existing favicon/quote-stream errors; session requests were 200.
+- [x] Cleanup deleted the test sessions.
 
 ## Review fixes
 
@@ -167,6 +189,7 @@ Run against `https://telaah.hiiamanop.my.id` on the feature branch:
 
 ## Next
 
-1. Fresh review/PR for context isolation eval.
-2. Add binary image storage for large attachments.
-3. Make Qdrant payload indexing idempotent.
+1. Fresh review/PR for session storage split.
+2. Add binary/object storage for large attachments.
+3. Add durable history (SQLite/Postgres) so Redis restarts do not lose chats.
+4. Make Qdrant payload indexing idempotent.

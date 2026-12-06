@@ -17,41 +17,41 @@
 
 ### Task 1: Atomic multi-key CAS
 
-- [ ] Add `cacheCompareAndSetMany` to `json-cache`.
-- [ ] Redis Lua checks the base key and writes all targets with one TTL.
-- [ ] Memory fallback compares and writes in one block.
-- [ ] Update test cache mocks.
+- [x] Add `cacheCompareAndSetMany` to `json-cache`.
+- [x] Redis Lua checks the base key and writes all targets with one TTL.
+- [x] Memory fallback compares and writes in one block.
+- [x] Update test cache mocks.
 
 ### Task 2: Split the store
 
-- [ ] Add meta/messages/display keys.
-- [ ] Add `SessionMeta`, `title`, `SessionIndexEntry`; drop messages from summaries.
-- [ ] Assemble `SessionContext` on read.
-- [ ] Save through one multi-key CAS.
-- [ ] Store metadata in the index; support legacy ids.
-- [ ] Lazy-migrate legacy single-key sessions.
-- [ ] Update delete paths.
+- [x] Add meta/messages/display keys.
+- [x] Add `SessionMeta`, `title`, `SessionIndexEntry`; drop messages from summaries.
+- [x] Assemble `SessionContext` on read.
+- [x] Save through one multi-key CAS.
+- [x] Store metadata in the index; support legacy ids.
+- [x] Lazy-migrate legacy single-key sessions.
+- [x] Update delete paths.
 
 ### Task 3: Display caps
 
-- [ ] Lower total display bytes to 512 KB.
-- [ ] Lower image count to 2 and per-image chars to 120 KB.
-- [ ] Keep client strip/retry behavior.
+- [x] Lower total display bytes to 512 KB.
+- [x] Lower image count to 2 and per-image chars to 120 KB.
+- [x] Keep client strip/retry behavior.
 
 ### Task 4: Client and UI
 
-- [ ] Remove `messages` from summary validation.
-- [ ] Add `fetchServerSession` for on-demand transcript + display.
-- [ ] Make `mergeServerSessions` use local transcripts and server metadata.
-- [ ] Hydrate the active/open conversation from the server.
-- [ ] Update client/history tests.
+- [x] Remove `messages` from summary validation.
+- [x] Add `fetchServerSession` for on-demand transcript + display.
+- [x] Make `mergeServerSessions` use local transcripts and server metadata.
+- [x] Hydrate the active/open conversation from the server.
+- [x] Update client/history tests.
 
 ### Task 5: Verification and docs
 
-- [ ] Store/API tests for split keys, list payload, legacy migration, CAS.
-- [ ] `npm test`, `tsc`, `lint`, `build`.
-- [ ] Offline context eval 13/13; live 5/5.
-- [ ] Update architecture, master plan, progress, and reports.
+- [x] Store/API tests for split keys, list payload, legacy migration, CAS.
+- [x] `npm test`, `tsc`, `lint`, `build`.
+- [x] Offline context eval 13/13; live 5/5.
+- [x] Update architecture, master plan, progress, and reports.
 - [ ] Fresh review/PR.
 
 ### Deferred

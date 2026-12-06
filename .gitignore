@@ -87,3 +87,4 @@ docs/portfolio/evals/theory-*.md
 
 docs/portfolio/evals/context-*.json
 docs/portfolio/evals/context-*.md
+.playwright-mcp/

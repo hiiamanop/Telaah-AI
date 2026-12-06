@@ -26,7 +26,7 @@ Do not run live analysis/document evaluation in CI. It uses live market data; th
 - Analysis evaluation: live baseline varies 30–33/37 across runs.
 - Document evaluation: fixture 12/12; live retrieval 11/12, Recall@5 91.7%, MRR 0.819, nDCG@5 0.844 (`latest-documents-live.md`).
 - Theory evaluation: 27/27 live; 1/21 deterministic fallback (`latest-theory-live.md`).
-- Mixed theory + facts: 9/9 fixture; 9/9 live with 0 fallback (`latest-mixed-fixture.md`, `latest-mixed-live.md`).
+- Mixed theory + facts: 12/12 fixture; 12/12 live with 0 fallback (`latest-mixed-fixture.md`, `latest-mixed-live.md`).
 - Context isolation: 13/13 offline; 5/5 live (`latest-context-offline.md`, `latest-context-live.md`).
 
 ## Reading the report

@@ -104,7 +104,7 @@ Generated theory answers are accepted on 20/21 live questions; rejected outputs 
 
 | Check | Result |
 |---|---|
-| `npm test` | 557 passing / 96 files |
+| `npm test` | 564 passing / 98 files |
 | `npx tsc --noEmit` | clean |
 | `npm run lint` | 0 errors; existing warnings only |
 | `npm run build` | succeeds |

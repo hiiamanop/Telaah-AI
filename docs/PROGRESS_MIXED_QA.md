@@ -2,7 +2,7 @@
 
 **Last updated:** 2026-12-06  
 **Branch:** `feat/mixed-theory-facts`  
-**Status:** mixed routing, retrieval, cited answers, report context, and evaluation implemented; 9/9 live with 0 fallback.
+**Status:** mixed routing, retrieval, cited answers, report context, and evaluation implemented; 12/12 live with 0 fallback.
 
 ## Source of truth
 
@@ -37,9 +37,9 @@
 
 ## Evaluation
 
-- Fixture: **9/9**, route/retrieval/fact/citation 100%, fallback 0.
-- Live: **9/9** with local `qwen3.5:9b-q4_K_M`, route/retrieval/fact/citation 100%, fallback 0. Live mode uses the live theory index and model; the fact plane is a deterministic fixture report so scoring isolates answer behavior.
-- Questions: 6 mixed + 3 guards.
+- Fixture: **12/12**, route/retrieval/fact/citation 100%, fallback 0.
+- Live: **12/12** with local `qwen3.5:9b-q4_K_M`, route/retrieval/fact/citation 100%, fallback 0. Live mode uses the live theory index and model; the fact plane is a deterministic fixture report so scoring isolates answer behavior.
+- Questions: 9 mixed + 3 guards.
 - Live report provenance includes git SHA, model, and theory collection.
 - App route smoke: `POST /api/qa` for `RSI BBCA 61,9 apa artinya?` returned 200 with `ev_mixed_technical` + `theory_...` citations and `usedFallback: false`.
 
@@ -53,12 +53,12 @@ LLM_BASE_URL=http://127.0.0.1:11434 npm run eval:mixed -- --live
 
 | Check | Result |
 |---|---|
-| `npm test` | 557 passing / 96 files |
+| `npm test` | 564 passing / 98 files |
 | `npx tsc --noEmit` | clean |
 | `npm run lint` | 0 errors; existing warnings only |
 | `npm run build` | succeeds |
-| Mixed fixture | 9/9 |
-| Mixed live | 9/9, fallback 0 |
+| Mixed fixture | 12/12 |
+| Mixed live | 12/12, fallback 0 |
 
 ## Remaining
 

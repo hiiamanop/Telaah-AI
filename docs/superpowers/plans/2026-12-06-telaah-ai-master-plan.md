@@ -80,7 +80,7 @@ Active and completed slice plans:
 | Theory answer service | Done | citations, validation, deterministic fallback |
 | Theory `/api/analyze` no-symbol path | Done | pure conceptual questions |
 | Theory `/api/qa` pure path | Done | merged in PR #14 |
-| Mixed theory + issuer facts | Done | routing, separate theory/fact citations, numeric guard, report context, 9/9 live (0 fallback) |
+| Mixed theory + issuer facts | Done | routing, separate theory/fact citations, numeric guard, report context, 12/12 live (0 fallback) |
 | Theory Qdrant population | Done | 41 chunks, 4096 dims, four domains |
 | Theory golden-set evaluation | Done | 27 questions; live route/retrieval/citation/safety 100%; 1/21 deterministic fallback |
 | Context isolation evaluation | Done | 13 offline scenarios + 5 live HTTP scenarios; 18/18 (PR #27) |
@@ -188,8 +188,8 @@ Active and completed slice plans:
 ### 2.3 Mixed theory + issuer facts
 - [x] Route `mixed` questions with explicit interpretation cues.
 - [x] Combine structured facts with domain-filtered theory.
-- [x] Preserve separate citations and numeric/period guards.
-- [x] Add mixed evaluation (9/9 live, 0 fallback).
+- [x] Preserve separate citations and numeric grounding; deterministic period/unit verifier remains a follow-up.
+- [x] Add mixed evaluation (12/12 live, 0 fallback).
 - [x] Expose `report.theory` and mixed QA citations.
 
 ### 2.4 Theory evaluation
@@ -332,7 +332,7 @@ Completed:
 - session storage split: meta/messages/display keys, atomic multi-key CAS, metadata-only list, on-demand UI hydration; live 5/5 (PR #28, merged);
 - document retrieval quality: 6/12 → 11/12; heading/index/rerank fixes; 5,871 chunks; index rebuilt on `webos` with `--all --rebuild` (PR #29, merged);
 - mixed theory + issuer facts: routing, separate citations, report theory context, 9/9 live (0 fallback);
-- 557 tests / 96 files, tsc clean, lint clean, build passing.
+- 564 tests / 98 files, tsc clean, lint clean, build passing.
 
 Remaining:
 - fresh review/PR for mixed theory + issuer facts;

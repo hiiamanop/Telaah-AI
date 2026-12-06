@@ -23,6 +23,7 @@ export interface MixedEvalSample {
   hits: TheorySearchHit[];
   factText: string;
   factIds: string[];
+  factSources: Array<{ id: string; text: string }>;
   useTheory: boolean;
   domains: TheoryDomain[];
   usedFallback?: boolean;

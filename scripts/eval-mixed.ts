@@ -109,6 +109,7 @@ function sampleFor(
     diagnostics?: MixedEvalSample["diagnostics"];
     factText: string;
     factIds: string[];
+    factSources: Array<{ id: string; text: string }>;
     latencyMs: number;
   }
 ): MixedEvalSample {
@@ -120,6 +121,7 @@ function sampleFor(
     hits: options.hits,
     factText: options.factText,
     factIds: options.factIds,
+    factSources: options.factSources,
     useTheory: options.route.useTheory,
     domains: options.route.domains,
     usedFallback: options.usedFallback,
@@ -153,6 +155,10 @@ function createFixtureGenerator() {
             : "",
         factText,
         factIds,
+        factSources: facts.map((source) => ({
+          id: source.id,
+          text: source.text,
+        })),
         latencyMs: Date.now() - started,
       });
     }
@@ -193,6 +199,10 @@ function createFixtureGenerator() {
       diagnostics: result.diagnostics,
       factText,
       factIds,
+      factSources: facts.map((source) => ({
+        id: source.id,
+        text: source.text,
+      })),
       latencyMs: Date.now() - started,
     });
   };
@@ -221,6 +231,10 @@ function createLiveGenerator() {
             : "",
         factText,
         factIds,
+        factSources: facts.map((source) => ({
+          id: source.id,
+          text: source.text,
+        })),
         latencyMs: Date.now() - started,
       });
     }
@@ -247,6 +261,10 @@ function createLiveGenerator() {
       diagnostics: result.diagnostics,
       factText,
       factIds,
+      factSources: facts.map((source) => ({
+        id: source.id,
+        text: source.text,
+      })),
       latencyMs: Date.now() - started,
     });
   };

@@ -30,6 +30,7 @@ export async function runMixedEvaluation(
         hits: [],
         factText: "",
         factIds: [],
+        factSources: [],
         useTheory: false,
         domains: [],
       };

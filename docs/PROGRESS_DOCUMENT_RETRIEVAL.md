@@ -65,7 +65,7 @@ Next options:
 
 | Check | Result |
 |---|---|
-| `npm test` | 557 passing / 96 files |
+| `npm test` | 564 passing / 98 files |
 | `npx tsc --noEmit` | clean |
 | `npm run lint` | 0 errors; existing warnings only |
 | `npm run build` | succeeds |
@@ -74,7 +74,6 @@ Next options:
 
 ## Next
 
-1. Mixed theory + issuer facts.
-2. Full annual-report ingestion for the margin gap.
+1. Full annual-report ingestion for the margin gap.
 3. Durable session history and object storage.
 4. Full annual-report ingestion for the margin gap.

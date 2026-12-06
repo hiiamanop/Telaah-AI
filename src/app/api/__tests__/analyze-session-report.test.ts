@@ -14,8 +14,15 @@ const report = {
   flowLens: { foreignFlow: { recentTrend: "Netral" } },
 } as any;
 
+const analysisMocks = vi.hoisted(() => ({
+  inputs: [] as Array<{ sessionId?: string }>,
+}));
+
 vi.mock("@/lib/agent/analysis-service", () => ({
-  runAnalysis: async () => ({ type: "report", report }),
+  runAnalysis: async (input: { sessionId?: string }) => {
+    analysisMocks.inputs.push(input);
+    return { type: "report", report };
+  },
 }));
 
 const memoryCache = vi.hoisted(() => new Map<string, unknown>());
@@ -60,6 +67,7 @@ describe("/api/analyze active report", () => {
     expect(response.status).toBe(200);
     expect(body.report.symbol).toBe("BBCA");
     expect(body.sessionId).toBe(SESSION);
+    expect(analysisMocks.inputs.at(-1)?.sessionId).toBe(SESSION);
 
     const header = response.headers.get("set-cookie") || "";
     const match = header.match(new RegExp(`${SESSION_COOKIE_NAME}=([^;]+)`));

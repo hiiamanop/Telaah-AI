@@ -25,6 +25,8 @@ Active and completed slice plans:
 - Theory QA slice spec: `docs/superpowers/specs/2026-12-06-theory-qa-slice-design.md`
 - Active-report ownership: `docs/superpowers/plans/2026-12-06-active-report-ownership.md`
 - Active-report spec: `docs/superpowers/specs/2026-12-06-active-report-ownership-design.md`
+- Analysis cache scoping: `docs/superpowers/plans/2026-12-06-analysis-cache-scoping.md`
+- Analysis cache scoping spec: `docs/superpowers/specs/2026-12-06-analysis-cache-scoping-design.md`
 
 ## Global Constraints
 
@@ -57,7 +59,7 @@ Active and completed slice plans:
 | Context Engine session store | Done | owner/session store, signed cookie, session API |
 | QA history isolation | Done | `/api/qa` server session history |
 | Active-report ownership | Partial | text `/api/analyze` stores report; `/api/qa` prefers session report; image/legacy + full UI migration pending |
-| Analysis cache scoping | Planned | exact/semantic report cache not session-scoped |
+| Analysis cache scoping | Done | exact key + Qdrant payload/filter/index session-scoped |
 | Session CAS/concurrency | Planned | last-write-wins risk on overlapping writes |
 | Theory corpus/chunking/store | Done | 10 docs, 41 chunks, Qdrant store |
 | Theory routing/lexical fallback | Done | domain filters, 3-chunk budget, 2/domain cap |
@@ -106,9 +108,10 @@ Active and completed slice plans:
 - [ ] Remove the client report payload after full UI migration.
 
 ### 1.2 Analysis cache scoping
-- [ ] Add `sessionId`/`contextHash` where report output depends on session claims.
-- [ ] Exclude session-specific reports from global semantic cache.
-- [ ] Add cache-isolation tests.
+- [x] Add `sessionId` to exact report cache keys.
+- [x] Add Qdrant `sessionId` filter/payload/index.
+- [x] Keep global cache for session-agnostic callers.
+- [x] Add exact-key and Qdrant isolation tests.
 
 ### 1.3 Concurrency
 - [ ] Add CAS/version checks for session writes.
@@ -266,17 +269,16 @@ Active and completed slice plans:
 
 ## Current Execution
 
-Active branch: `feat/context-engine-active-report`
+Active branch: `feat/context-cache-scoping`
 
 Completed:
 - theory QA merged (PR #14) and theory index live (PR #15);
-- active report store, `activeReportId`, text `/api/analyze` persistence;
-- `/api/qa` session-report resolution and compatibility fallback;
-- UI `sessionId` on both analysis fetches;
-- 399 tests / 81 files, tsc clean.
+- active-report ownership merged (PR #16);
+- analysis exact cache and Qdrant report cache session-scoped;
+- 407 tests / 82 files, tsc clean, lint clean, build passing.
 
 Remaining:
-- lint/build and review;
-- merge active-report slice;
-- analysis cache scoping and concurrency CAS;
-- full UI migration away from localStorage.
+- fresh review/PR for cache scoping;
+- concurrency CAS;
+- full UI migration away from localStorage;
+- image/legacy path unification.

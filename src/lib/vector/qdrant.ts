@@ -6,6 +6,7 @@ import {
   REPORT_DATA_VERSION,
 } from "@/lib/agent/types";
 import { getEmbedding } from "./embeddings";
+import { reportCacheScope } from "./cache-scope";
 
 const QDRANT_BASE_URL = process.env.QDRANT_URL || "http://localhost:6333";
 const COLLECTION_NAME = "telaah_intelligence_cache";
@@ -31,6 +32,7 @@ export interface VectorCachePayload {
   dataSource: string;
   dataVersion: number;
   ragVersion?: string | null;
+  sessionId?: string | null;
   embeddingVersion?: string | null;
   report: CompanyIntelligenceReport;
 }
@@ -130,6 +132,11 @@ export async function ensureCollectionExists(): Promise<boolean> {
         fetch(`${QDRANT_BASE_URL}/collections/${COLLECTION_NAME}/index`, {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ field_name: "sessionId", field_schema: "keyword" }),
+        }),
+        fetch(`${QDRANT_BASE_URL}/collections/${COLLECTION_NAME}/index`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ field_name: "embeddingVersion", field_schema: "keyword" }),
         }),
       ]).catch(() => {});
@@ -154,7 +161,8 @@ export async function searchSemanticReportCache(
   symbol?: string,
   minSimilarity: number = 0.88,
   requiredMode?: AnalysisMode,
-  ragVersion?: string
+  ragVersion?: string,
+  sessionId?: string
 ): Promise<SemanticMatchResult> {
   try {
     const collectionOk = await ensureCollectionExists();
@@ -186,6 +194,12 @@ export async function searchSemanticReportCache(
         match: { value: ragVersion },
       });
     }
+    // Always scope the search. Global callers must not read session points,
+    // and session callers must not read global or other-session points.
+    mustConditions.push({
+      key: "sessionId",
+      match: { value: reportCacheScope(sessionId) },
+    });
 
     const currentEmbeddingVersion = embeddingVersion();
     if (currentEmbeddingVersion) {
@@ -261,7 +275,8 @@ export async function upsertReportToVectorCache(
   symbol: string,
   report: CompanyIntelligenceReport,
   mode: AnalysisMode,
-  ragVersion?: string
+  ragVersion?: string,
+  sessionId?: string
 ): Promise<boolean> {
   if (report.synthesisFailed) {
     return false;
@@ -276,8 +291,9 @@ export async function upsertReportToVectorCache(
     const cleanSymbol = symbol.toUpperCase().replace(".JK", "");
     const today = getTodayWIB();
 
-    // Deterministic UUID based on symbol + prompt hash
-    const hash = crypto.createHash("md5").update(`${cleanSymbol}_${prompt.toLowerCase().trim()}`).digest("hex");
+    // Deterministic UUID based on symbol + cache scope + prompt hash.
+    const scope = reportCacheScope(sessionId);
+    const hash = crypto.createHash("md5").update(`${cleanSymbol}_${scope}_${prompt.toLowerCase().trim()}`).digest("hex");
     const pointId = `${hash.slice(0, 8)}-${hash.slice(8, 12)}-${hash.slice(12, 16)}-${hash.slice(16, 20)}-${hash.slice(20, 32)}`;
 
     const payload: VectorCachePayload = {
@@ -289,6 +305,7 @@ export async function upsertReportToVectorCache(
       dataSource: CACHE_DATA_SOURCE,
       dataVersion: CACHE_DATA_VERSION,
       ragVersion: ragVersion ?? null,
+      sessionId: scope,
       embeddingVersion: embeddingVersion() ?? null,
       report,
     };

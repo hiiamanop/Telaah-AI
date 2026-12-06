@@ -1,8 +1,8 @@
 # Context Engine Progress Tracker
 
 **Last updated:** 2026-12-06  
-**Branch:** `feat/context-engine-active-report`  
-**Status:** Active-report ownership implemented for the text path; cache scoping, CAS, and full UI migration remain.
+**Branch:** `feat/context-cache-scoping`  
+**Status:** Active-report ownership and analysis cache scoping implemented; CAS and full UI migration remain.
 
 ## Source of truth
 
@@ -25,12 +25,18 @@
 - [x] Different-symbol client report resets and rebinds the session.
 - [x] Owner isolation tests.
 - [x] Missing/invalid report still returns 400.
+- [x] Exact report cache key includes a scoped token (`session:<id>` or `global`).
+- [x] Qdrant report cache payload/filter uses the same scoped token.
+- [x] Qdrant point ID includes the scope, so sessions cannot overwrite each other.
+- [x] Global callers only read `global` entries; session callers only read their own.
+- [x] Session-agnostic callers keep global cache.
+- [x] Exact-key and Qdrant cache-scoping tests.
 
 ## Verification
 
 | Check | Result |
 |---|---|
-| `npm test` | 401 passing / 81 files |
+| `npm test` | 407 passing / 82 files |
 | `npx tsc --noEmit` | clean |
 | `npm run lint` | 0 errors; existing warnings only |
 | `npm run build` | succeeds |
@@ -43,18 +49,25 @@
 - [x] Delete the session report when `/api/sessions/current` deletes a session.
 - [x] Add lowercase/.JK same-symbol and session-delete report tests.
 - [x] Update slice spec wording for explicit symbol switching.
+- [x] Scope exact key and Qdrant point ID with the same `session:<id>`/`global` token.
+- [x] Add global-no-session and distinct-session point-ID tests.
+- [x] Prevent global callers from reading session-scoped Qdrant points.
+
+## Known risk
+
+- The cache scope uses the client-supplied conversation ID plus the signed owner cookie at the API boundary. The cache token itself does not include a `userId`; this is acceptable for the current single-owner deployment but must be bound to `userId` before multi-user or shared-cache use.
+- Existing Qdrant collections may not have the new `sessionId` payload index until recreated; filtering still works, but index creation should become idempotent in a follow-up.
 
 ## Remaining Context Engine work
 
-- [ ] Analysis exact/semantic cache scoping by session/context.
 - [ ] Optimistic CAS/version checks for concurrent session writes.
 - [ ] Full migration from localStorage session IDs to server-issued IDs.
 - [ ] Unify image/legacy analysis path with active-report ownership.
 - [ ] Remove client report payload after UI migration.
-- [ ] Add cross-session cache isolation tests.
+- [ ] Make Qdrant payload-index creation idempotent for existing collections.
 
 ## Next
 
-1. Finish lint/build and review this slice.
-2. Merge active-report ownership.
-3. Implement cache scoping and CAS in the next Context Engine slice.
+1. Fresh review and merge cache scoping.
+2. Implement CAS/concurrency checks.
+3. Complete UI migration and unify image/legacy analysis.

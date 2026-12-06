@@ -23,6 +23,7 @@ import {
   upsertReportToVectorCache,
 } from "@/lib/vector/qdrant";
 import { cacheGet, cacheSet, hashKey } from "@/lib/storage/json-cache";
+import { reportCacheScope } from "@/lib/vector/cache-scope";
 import { searchHarmonicKnowledge } from "@/lib/vector/harmonic-knowledge";
 import {
   getDocumentIndexVersion,
@@ -50,14 +51,15 @@ function harmonicKnowledgeReply(
   ].join("\n\n");
 }
 
-function exactTerminalKey(
+export function exactTerminalKey(
   prompt: string,
   mode: AnalysisMode,
   symbol: string,
-  ragVersion?: string
+  ragVersion?: string,
+  sessionId?: string
 ): string {
   return `terminal:exact:${getTodayWIB()}:${hashKey(
-    `${prompt}|${mode}|${symbol}|${ragVersion ?? "static"}`
+    `${prompt}|${mode}|${symbol}|${ragVersion ?? "static"}|${reportCacheScope(sessionId)}`
   )}`;
 }
 
@@ -84,11 +86,16 @@ export interface AnalysisInput {
   prompt: unknown;
   mode?: AnalysisMode | string;
   confirmedSymbol?: unknown;
+  sessionId?: string;
 }
 
 export async function runAnalysis(input: AnalysisInput): Promise<AnalysisResult> {
   const { text: prompt, tooLong } = sanitizeUserPrompt(input.prompt);
   const mode: AnalysisMode = input.mode === "quick" ? "quick" : "full";
+  const sessionId =
+    typeof input.sessionId === "string" && input.sessionId.trim()
+      ? input.sessionId.trim()
+      : undefined;
   const confirmedSymbol = String(input.confirmedSymbol || "")
     .trim()
     .toUpperCase()
@@ -145,7 +152,13 @@ export async function runAnalysis(input: AnalysisInput): Promise<AnalysisResult>
   // Exact prompt cache: avoids even the embedding call for a repeat prompt.
   if (confirmedSymbol && /^[A-Z]{4}$/.test(confirmedSymbol)) {
     const ragVersion = documentCacheVersion(prompt, confirmedSymbol);
-    const exactKey = exactTerminalKey(prompt, mode, confirmedSymbol, ragVersion);
+    const exactKey = exactTerminalKey(
+      prompt,
+      mode,
+      confirmedSymbol,
+      ragVersion,
+      sessionId
+    );
     const exact = await cacheGet<CompanyIntelligenceReport>(exactKey);
     if (
       exact &&
@@ -166,7 +179,8 @@ export async function runAnalysis(input: AnalysisInput): Promise<AnalysisResult>
       confirmedSymbol,
       0.88,
       mode,
-      ragVersion
+      ragVersion,
+      sessionId
     );
     if (
       cacheCheck.isMatch &&
@@ -234,7 +248,8 @@ export async function runAnalysis(input: AnalysisInput): Promise<AnalysisResult>
     prompt,
     mode,
     targetSymbol,
-    targetRagVersion
+    targetRagVersion,
+    sessionId
   );
   const exact = await cacheGet<CompanyIntelligenceReport>(exactKey);
   if (
@@ -256,7 +271,8 @@ export async function runAnalysis(input: AnalysisInput): Promise<AnalysisResult>
     targetSymbol,
     0.88,
     mode,
-    targetRagVersion
+    targetRagVersion,
+    sessionId
   );
   if (
     cacheHit.isMatch &&
@@ -316,7 +332,14 @@ export async function runAnalysis(input: AnalysisInput): Promise<AnalysisResult>
 
   // Step 5: Save the exact prompt result and asynchronously update Qdrant.
   await cacheSet(exactKey, report, 18 * 3600);
-  upsertReportToVectorCache(prompt, targetSymbol, report, mode, targetRagVersion)
+  upsertReportToVectorCache(
+    prompt,
+    targetSymbol,
+    report,
+    mode,
+    targetRagVersion,
+    sessionId
+  )
     .then((ok) => {
       if (!ok) console.warn("Qdrant vector cache upsert did not complete.");
     })

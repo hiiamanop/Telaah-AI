@@ -17,30 +17,30 @@
 
 ### Task 1: Types and offline scenarios
 
-- [ ] Add scenario/result/run types.
-- [ ] Add 12 offline scenarios.
-- [ ] Add cleanup and unique IDs.
-- [ ] Run the scenarios through the runner.
+- [x] Add scenario/result/run types.
+- [x] Add 12 offline scenarios.
+- [x] Add cleanup and unique IDs.
+- [x] Run the scenarios through the runner.
 
 ### Task 2: Live HTTP scenarios
 
-- [ ] Add cookie-jar helpers and live scenario set.
-- [ ] Cover session, list, display, stale epoch, and bulk delete isolation.
-- [ ] Keep model calls out of live mode.
+- [x] Add cookie-jar helpers and live scenario set.
+- [x] Cover session, list, display, stale epoch, and bulk delete isolation.
+- [x] Keep model calls out of live mode.
 
 ### Task 3: Runner and CLI
 
-- [ ] Add summary/by-category metrics.
-- [ ] Add `scripts/eval-context.ts` and `npm run eval:context`.
-- [ ] Inventory, `--offline`, `--live`, id/category filters.
-- [ ] Write timestamped reports and `latest-context-*` for full runs.
+- [x] Add summary/by-category metrics.
+- [x] Add `scripts/eval-context.ts` and `npm run eval:context`.
+- [x] Inventory, `--offline`, `--live`, id/category filters.
+- [x] Write timestamped reports and `latest-context-*` for full runs.
 
 ### Task 4: Tests and verification
 
-- [ ] Add runner/scenario tests.
-- [ ] Run offline eval 12/12.
-- [ ] Deploy branch and run live eval 5/5.
-- [ ] Full suite, tsc, lint, build.
+- [x] Add runner/scenario tests.
+- [x] Run offline eval 12/12.
+- [x] Deploy branch and run live eval 5/5.
+- [x] Full suite, tsc, lint, build.
 - [ ] Fresh review/PR.
 
 ### Deferred

@@ -1,0 +1,95 @@
+{
+  "generatedAt": "2026-12-06T11:33:07.530Z",
+  "mode": "live",
+  "baseUrl": "http://127.0.0.1:3000",
+  "gitSha": "41ac47d",
+  "scenarios": [
+    {
+      "id": "live-owner-session",
+      "category": "owner",
+      "description": "One owner cannot read another owner's session",
+      "passed": true,
+      "evidence": [
+        "owner session read stayed scoped"
+      ],
+      "failures": [],
+      "latencyMs": 50
+    },
+    {
+      "id": "live-session-list",
+      "category": "session",
+      "description": "Session lists do not cross owners",
+      "passed": true,
+      "evidence": [
+        "session lists stayed owner-scoped"
+      ],
+      "failures": [],
+      "latencyMs": 11
+    },
+    {
+      "id": "live-display-isolation",
+      "category": "display",
+      "description": "Rich display snapshots do not cross owners",
+      "passed": true,
+      "evidence": [
+        "display snapshot stayed owner-scoped"
+      ],
+      "failures": [],
+      "latencyMs": 15
+    },
+    {
+      "id": "live-display-epoch",
+      "category": "display",
+      "description": "A stale display epoch is rejected",
+      "passed": true,
+      "evidence": [
+        "stale display epoch rejected"
+      ],
+      "failures": [],
+      "latencyMs": 5
+    },
+    {
+      "id": "live-bulk-delete",
+      "category": "lifecycle",
+      "description": "Bulk delete is owner-scoped",
+      "passed": true,
+      "evidence": [
+        "bulk delete stayed owner-scoped"
+      ],
+      "failures": [],
+      "latencyMs": 11
+    }
+  ],
+  "summary": {
+    "total": 5,
+    "passed": 5,
+    "passRate": 1,
+    "totalLatencyMs": 92
+  },
+  "byCategory": [
+    {
+      "category": "display",
+      "total": 2,
+      "passed": 2,
+      "passRate": 1
+    },
+    {
+      "category": "lifecycle",
+      "total": 1,
+      "passed": 1,
+      "passRate": 1
+    },
+    {
+      "category": "owner",
+      "total": 1,
+      "passed": 1,
+      "passRate": 1
+    },
+    {
+      "category": "session",
+      "total": 1,
+      "passed": 1,
+      "passRate": 1
+    }
+  ]
+}

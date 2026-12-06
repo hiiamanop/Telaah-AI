@@ -52,7 +52,7 @@
 
 - [x] Update tracker, master plan, and architecture reference.
 - [x] Run full suite, tsc, lint, build.
-- [ ] Deploy the branch and run Playwright rich-card restore acceptance.
+- [x] Deploy the branch and run Playwright rich-card restore acceptance.
 - [ ] Fresh review/PR.
 
 ### Deferred

@@ -115,6 +115,13 @@ Run against `https://telaah.hiiamanop.my.id` on the feature branch:
 - Evidence screenshots: `telaah-ui-history.png`, `telaah-ui-cleared.png`.
 - Post-merge deploy: `main` at `2e2551d`; health ok (Stockbit degraded), new chat created `chat_<uuid>` and appeared in `GET /api/sessions`.
 
+## Rich display acceptance (Playwright)
+
+- [x] `PUT /api/sessions/current/display` stored a synthetic BBCA stock card.
+- [x] After clearing `localStorage` and reloading, the stock card rendered from the server display.
+- [x] A real theory turn was auto-saved to the display endpoint (user + assistant entries).
+- Evidence screenshot: `telaah-rich-restore.png`.
+
 ## Review fixes
 
 - [x] Normalize symbols (`.JK`, case) before session/client comparison.

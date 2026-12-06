@@ -126,10 +126,10 @@ BM25 snapshots · market file cache · optional durable session DB
 | BM25 | `data/rag_index/bm25.json`, 2,529 chunks |
 | Theory collection | Partial: `telaah_theory_chunks`, corpus/chunking/store/retrieval/answer/CLI, and pure-theory QA implemented; 41 chunks populated; mixed/UI/eval pending |
 | Harmonic knowledge | Specialized technical RAG collection; empty after migration and requires re-ingest |
-| Session store | Partial: server store, signed cookie, QA history isolation, text/image active-report ownership, cache scoping, and CAS implemented; UI migration pending |
+| Session store | Partial: server store, signed cookie, QA history isolation, text/image active-report ownership, cache scoping, CAS, and server-issued new-chat IDs implemented; history migration pending |
 | Fine-tuning | Planned; base model is used today |
 | Deployment | Podman pod: app, Redis, Qdrant, scraper, Cloudflare Tunnel |
-| Tests | 424 passing in 84 files |
+| Tests | 431 passing in 86 files |
 | Live eval | 30/37 latest full run; 33/37 and 32/37 in prior runs |
 
 ---
@@ -303,7 +303,7 @@ A cache entry created with one session's claims must never be returned to anothe
 
 ## 6. Context Engine
 
-The Context Engine is the component that prevents one session from contaminating another. Its first slice is implemented: a server-side session store, signed owner cookie, session API, and server-owned QA history. Active-report ownership, analysis-cache scoping, and full UI migration remain follow-ups.
+The Context Engine is the component that prevents one session from contaminating another. Implemented: a server-side session store, signed owner cookie, session API, server-owned QA history, active-report ownership, cache scoping, CAS, and server-issued IDs for new chats. Server-owned chat history remains the next migration step.
 
 ### 6.1 Current implementation
 
@@ -316,7 +316,7 @@ Implemented in the first Context Engine slice:
 
 Still open:
 
-- The UI conversation IDs are still created in `localStorage`; the server treats the client conversation ID as a selector, not as an identity.
+- New UI conversations use server-issued IDs; existing chat history is still stored in `localStorage`, and the server treats any conversation ID as a selector, not as an identity.
 - `/api/qa` prefers the server-session active report but still accepts a client report as compatibility fallback; text and image analysis paths both persist the active report.
 - Exact and semantic report caches are session-scoped when a session is present; session-agnostic callers keep global cache.
 - There is no multi-user authentication or tenant isolation.
@@ -902,7 +902,7 @@ Evaluation is offline and separate from the request path.
 
 The current implementation has:
 
-- 424 passing tests in 84 files;
+- 431 passing tests in 86 files;
 - clean typecheck;
 - zero lint errors;
 - theory corpus/chunking/store/retrieval/CLI foundation;
@@ -919,8 +919,8 @@ Known limitations:
 - BUMI document cash flow is in USD and 9M, while the structured period is Q2; the model must not convert or relabel it.
 - Some technical answers derive percentages not present in context.
 - Document retrieval is 6/12. Theory retrieval, no-symbol theory answers, pure-theory QA, and a 41-chunk theory index are implemented; mixed theory+fact QA/UI integration is pending.
-- QA history isolation, text/image active-report ownership, session-aware exact/semantic cache scoping, and session-write CAS are implemented; full server-issued UI migration and multi-user isolation remain pending.
-- Client conversation IDs still come from `localStorage`; the server treats them as selectors within a signed owner cookie.
+- QA history isolation, text/image active-report ownership, session-aware exact/semantic cache scoping, session-write CAS, and server-issued new-chat IDs are implemented; server-owned chat history and multi-user isolation remain pending.
+- Existing chat history still comes from `localStorage`; new IDs come from the server, and the server treats every conversation ID as a selector within a signed owner cookie.
 - Technical fact evaluation exists in the analysis golden set; technical theory evaluation is still planned.
 - `telaah_harmonic_knowledge` is empty after the migration and must be re-ingested.
 
@@ -1114,7 +1114,7 @@ These remain intentionally separate:
 ## 19. Known next steps
 
 1. Write ADRs for context isolation, theory knowledge, and fine-tuning.
-2. Finish the server-issued session UI migration.
+2. Add server-owned chat history/list hydration and remove localStorage as the authority.
 3. Add mixed theory + issuer-fact routing.
 4. Add fundamental/technical theory evaluation and context-isolation evaluation.
 5. Add deterministic unit/currency/period and technical-level verification.

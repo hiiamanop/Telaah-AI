@@ -12,6 +12,7 @@ import {
   Star,
 } from "lucide-react";
 import { ChatSession } from "@/components/chat/types";
+import { sortChatSessions } from "@/components/chat/session-order";
 import { CompanyLogo } from "@/components/CompanyLogo";
 import { useI18n } from "@/lib/i18n/context";
 
@@ -45,12 +46,7 @@ export const MinimalSidebar: React.FC<MinimalSidebarProps> = ({
   const { t } = useI18n();
   const [activeSubTab, setActiveSubTab] = useState<"chats" | "watchlist">("chats");
 
-  // Sort sessions: pinned first, then chronological
-  const sortedSessions = [...sessions].sort((a, b) => {
-    if (a.isPinned && !b.isPinned) return -1;
-    if (!a.isPinned && b.isPinned) return 1;
-    return (b.id > a.id ? 1 : -1);
-  });
+  const sortedSessions = sortChatSessions(sessions);
 
   return (
     <>

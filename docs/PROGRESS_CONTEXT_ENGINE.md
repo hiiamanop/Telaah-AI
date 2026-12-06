@@ -1,8 +1,8 @@
 # Context Engine Progress Tracker
 
 **Last updated:** 2026-12-06  
-**Branch:** `main`  
-**Status:** Active-report ownership (text and image paths), analysis cache scoping, and session write CAS implemented and deployed; full UI migration remains.
+**Branch:** `feat/context-server-session-ids`  
+**Status:** Active-report ownership, cache scoping, CAS, and server-issued chat IDs implemented; server-owned history migration remains.
 
 ## Source of truth
 
@@ -12,6 +12,8 @@
 - Active-report plan: `docs/superpowers/plans/2026-12-06-active-report-ownership.md`
 - Image-report spec: `docs/superpowers/specs/2026-12-06-image-report-ownership-design.md`
 - Image-report plan: `docs/superpowers/plans/2026-12-06-image-report-ownership.md`
+- Server-session-ids spec: `docs/superpowers/specs/2026-12-06-server-session-ids-design.md`
+- Server-session-ids plan: `docs/superpowers/plans/2026-12-06-server-session-ids.md`
 - Runtime reference: `docs/ARCHITECTURE.md`
 
 ## Completed
@@ -49,12 +51,21 @@
 - [x] Image final-report and cache-hit ownership tests.
 - [x] Image report ownership merged (PR #19).
 - [x] Merged `main` deployed and smoke-tested on `webos`.
+- [x] Client helper requests and validates server-issued chat IDs.
+- [x] New chats and first-message creation use `POST /api/sessions/current`.
+- [x] Copilot uses the active conversation ID instead of a synthetic `_copilot` session.
+- [x] `updateActiveSession` no longer invents browser IDs.
+- [x] Client session-helper tests for success, HTTP failure, malformed ID, invalid JSON, and network failure.
+- [x] Sidebar order preserves newest-first array order for UUID IDs.
+- [x] Session creation is deduplicated and commits from a live ref, not a stale render snapshot.
+- [x] Late analysis, QA, and compare responses only update the visible transcript when their session is still active.
+- [x] AppShell delete/clear events resync the page session list.
 
 ## Verification
 
 | Check | Result |
 |---|---|
-| `npm test` | 424 passing / 84 files |
+| `npm test` | 431 passing / 86 files |
 | `npx tsc --noEmit` | clean |
 | `npm run lint` | 0 errors; existing warnings only |
 | `npm run build` | succeeds |
@@ -87,15 +98,18 @@
 - Existing Qdrant collections may not have the new `sessionId` payload index until recreated; filtering still works, but index creation should become idempotent in a follow-up.
 - Redis and the in-process cache can diverge while Redis is unavailable. Redis remains authoritative when ready; the memory CAS is the documented degraded mode.
 - On a `409`, the report blob may already be stored while the session still points at the previous report. The next `/api/qa` deletes the orphan; a follow-up can clean it up eagerly.
+- Clearing or deleting the active chat while an analysis/QA/compare request is in flight can let the late response re-add that chat locally. The server session remains valid; request cancellation is a follow-up.
+- Copilot and main chat share one server session. A symbol switch can reset the shared message history, which is the chosen Context Engine trade-off.
 
 ## Remaining Context Engine work
 
-- [ ] Full migration from localStorage session IDs to server-issued IDs.
-- [ ] Remove client report payload after UI migration.
+- [ ] Add a server-owned chat session list/history API.
+- [ ] Make the server, not localStorage, the source of truth for chat history.
+- [ ] Remove the client report payload after history migration.
 - [ ] Make Qdrant payload-index creation idempotent for existing collections.
 
 ## Next
 
-1. Complete the server-issued session UI migration.
-2. Add context-isolation evaluation.
-3. Make Qdrant payload-index creation idempotent.
+1. Add server session list/history hydration.
+2. Migrate chat history off localStorage.
+3. Add context-isolation evaluation.

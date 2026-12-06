@@ -1,8 +1,7 @@
 import { NextResponse } from "next/server";
-import { readFile } from "node:fs/promises";
-import path from "node:path";
 import { getRedisReady } from "@/lib/storage/redis";
 import { getDocumentIndexSummary } from "@/lib/rag/service";
+import { assessStockbitHealth } from "@/lib/market/stockbit-health";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -31,38 +30,21 @@ async function timed(
   }
 }
 
-function decodeJwtExpiry(token: string | undefined): number | null {
-  if (!token) return null;
-  const part = token.split(".")[1];
-  if (!part) return null;
-  try {
-    const payload = JSON.parse(
-      Buffer.from(part, "base64url").toString("utf8")
-    ) as { exp?: number };
-    return typeof payload.exp === "number" ? payload.exp : null;
-  } catch {
-    return null;
-  }
-}
-
 async function checkStockbit(): Promise<HealthCheck> {
-  const file =
-    process.env.STOCKBIT_SESSION_FILE ||
-    path.join(process.cwd(), "data", "stockbit_session.json");
-  try {
-    const raw = await readFile(file, "utf8");
-    const session = JSON.parse(raw) as { refresh?: string };
-    const exp = decodeJwtExpiry(session.refresh);
-    if (!exp) return { status: "degraded", detail: "refresh token tidak terbaca" };
-    const days = Math.floor((exp * 1000 - Date.now()) / 86_400_000);
-    if (days < 0) return { status: "down", detail: "refresh token expired" };
-    if (days <= 7) {
-      return { status: "degraded", detail: `refresh token tersisa ${days} hari` };
-    }
-    return { status: "ok", detail: `refresh token tersisa ${days} hari` };
-  } catch {
-    return { status: "degraded", detail: "sesi Stockbit belum ada" };
+  const base = (process.env.SCRAPER_URL || "").replace(/\/+$/, "");
+  if (!base) return { status: "not_configured", detail: "SCRAPER_URL belum diset" };
+
+  const response = await fetch(`${base}/v1/stockbit/status`, {
+    signal: AbortSignal.timeout(3000),
+    cache: "no-store",
+  });
+  if (!response.ok) {
+    return { status: "down", detail: `HTTP ${response.status}` };
   }
+  const status = (await response.json()) as Parameters<
+    typeof assessStockbitHealth
+  >[0];
+  return assessStockbitHealth(status);
 }
 
 export async function GET() {

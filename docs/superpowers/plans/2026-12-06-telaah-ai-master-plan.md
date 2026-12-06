@@ -82,7 +82,7 @@ Active and completed slice plans:
 | Harmonic knowledge collection | Blocked | empty after migration; re-ingest pending |
 | Document retrieval quality | Partial | 6/12; coverage/chunking/rerank gaps |
 | Historical valuation snapshots | Planned | provider field missing for some issuers |
-| Stockbit flow | Blocked | refresh token expired |
+| Stockbit flow | Partial | access token valid; refresh token unavailable, so a re-login is needed when access expires |
 | Unit/period verifier | Partial | prompt rules + tests; deterministic verifier not complete |
 | Fine-tuning | Planned | no dataset/training |
 | Multi-user auth/tenant isolation | Planned | single-owner |
@@ -301,7 +301,7 @@ Completed:
 - server session index, `GET /api/sessions`, and UI history hydration implemented (PR #22);
 - `main` at `2e2551d` redeployed on `webos`; live Playwright acceptance passed;
 - bounded rich-display persistence with owner-scoped GET/PUT and UI hydration;
-- 489 tests / 91 files, tsc clean, lint clean, build passing.
+- 495 tests / 92 files, tsc clean, lint clean, build passing.
 
 Remaining:
 - fresh review/PR for rich display;

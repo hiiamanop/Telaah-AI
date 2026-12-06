@@ -23,6 +23,7 @@ export interface TheoryEvalSample {
   citations: string[];
   hits: TheorySearchHit[];
   usedFallback?: boolean;
+  fallbackReason?: "empty" | "validation_failed" | "generate_error";
   latencyMs?: number;
 }
 
@@ -40,6 +41,7 @@ export interface TheoryQuestionScore {
   keywordPass: boolean;
   safetyPass: boolean;
   usedFallback?: boolean;
+  fallbackReason?: "empty" | "validation_failed" | "generate_error";
   latencyMs?: number;
   answerPreview?: string;
   citations?: string[];
@@ -79,6 +81,7 @@ export interface TheoryEvalMetadata {
   mode: "fixture" | "live";
   model?: string;
   collection?: string;
+  retrievalMode?: "dense" | "lexical";
   gitSha?: string;
 }
 

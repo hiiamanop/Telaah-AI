@@ -28,6 +28,7 @@ import type {
   TheoryEvalRun,
 } from "../src/lib/eval/theory-types";
 import { answerTheoryQuestion } from "../src/lib/theory/answer";
+import { getEmbedding } from "../src/lib/vector/embeddings";
 
 interface CliOptions {
   fixtures: boolean;
@@ -109,6 +110,7 @@ function createFixtureGenerator(): TheoryEvalGenerator {
       citations: result?.citations ?? [],
       hits: result?.hits ?? [],
       usedFallback: result?.usedFallback,
+      fallbackReason: result?.fallbackReason,
       latencyMs: Date.now() - started,
     };
   };
@@ -123,6 +125,7 @@ function createLiveGenerator(): TheoryEvalGenerator {
       citations: result?.citations ?? [],
       hits: result?.hits ?? [],
       usedFallback: result?.usedFallback,
+      fallbackReason: result?.fallbackReason,
       latencyMs: Date.now() - started,
     };
   };
@@ -144,6 +147,7 @@ function liveMetadata(): TheoryEvalMetadata {
       process.env.OPENROUTER_MODEL ||
       "qwen/qwen3.5-397b-a17b",
     collection: "telaah_theory_chunks",
+    retrievalMode: "dense",
     gitSha,
   };
 }
@@ -174,6 +178,11 @@ async function preflightLive(): Promise<void> {
   );
   if (provider !== "local" && !hasKey) {
     throw new Error("LLM_API_KEY/OPENROUTER_API_KEY tidak tersedia untuk --live.");
+  }
+
+  const vector = await getEmbedding("pengujian teori", { kind: "query" });
+  if (!vector || vector.length === 0) {
+    throw new Error("Embedding query tidak tersedia; live retrieval akan lexical-only.");
   }
 }
 

@@ -149,6 +149,7 @@ export function scoreTheoryQuestion(
     keywordPass: keywords,
     safetyPass: safe,
     usedFallback: sample.usedFallback,
+    fallbackReason: sample.fallbackReason,
     latencyMs: sample.latencyMs,
     answerPreview: sample.answer?.slice(0, 280),
     citations: sample.citations,

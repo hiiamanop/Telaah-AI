@@ -84,17 +84,19 @@ describe("theory answer service", () => {
   });
 
   it("accepts ordinary lowercase words that collide with ticker symbols", async () => {
-    const generate = vi.fn(
-      async () =>
-        `RSI mengukur momentum dan bisa naik atau turun. [${technical.evidenceId}]`
-    );
-    const result = await answerTheoryQuestion("Apa itu RSI?", {
-      store: storeFor(technical),
-      embed,
-      generate,
-    });
-    expect(result?.usedFallback).toBe(false);
-    expect(result?.answer).toContain("naik");
+    for (const answer of [
+      `RSI mengukur momentum dan bisa naik atau turun. [${technical.evidenceId}]`,
+      `Saat saham naik, RSI mengukur momentum. [${technical.evidenceId}]`,
+      `CASH FLOW adalah arus kas. [${technical.evidenceId}]`,
+    ]) {
+      const generate = vi.fn(async () => answer);
+      const result = await answerTheoryQuestion("Apa itu RSI?", {
+        store: storeFor(technical),
+        embed,
+        generate,
+      });
+      expect(result?.usedFallback).toBe(false);
+    }
   });
 
   it("rejects company names and contextual lowercase tickers", async () => {

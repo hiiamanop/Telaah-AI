@@ -1,3 +1,4 @@
+import companiesData from "@/data/idx-companies.json";
 import { tokenize } from "@/lib/rag/sparse";
 import { getEmbedding, type EmbeddingFn } from "@/lib/vector/embeddings";
 import { chunkTheoryCorpus } from "./chunk";
@@ -11,16 +12,18 @@ import type {
 
 const CONCEPTUAL_PATTERN =
   /\b(apa itu|apa artinya|arti|apakah|pengertian|definisi|jelaskan|cara|bagaimana|kenapa|mengapa|aturan|framework)\b/i;
-const INTERPRETATION_PATTERN = /\b(apa artinya|arti|maksud|interpretasi)\b/i;
 const ISSUER_FACT_PATTERN = /\b(berapa|harga|sekarang|hari ini)\b/i;
 const THEORY_ACRONYMS = new Set([
   "ATR",
   "ARA",
   "ARB",
+  "BANK",
   "CASA",
   "DCF",
   "EMA",
   "EPS",
+  "IHSG",
+  "KSEI",
   "MACD",
   "NIM",
   "NPL",
@@ -29,9 +32,38 @@ const THEORY_ACRONYMS = new Set([
   "ROA",
   "ROE",
   "RSI",
+  "RUPS",
   "SMA",
   "VWAP",
 ]);
+
+const IDX_COMPANIES = companiesData as Array<{ symbol: string; name: string }>;
+const IDX_SYMBOLS = new Set(
+  IDX_COMPANIES.map((company) => company.symbol.toUpperCase())
+);
+const IDX_NAMES = IDX_COMPANIES.map((company) =>
+  company.name
+    .toLowerCase()
+    .replace(/\b(pt|tbk|persero)\b/g, " ")
+    .replace(/[^a-z0-9 ]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+).filter((name) => name.length >= 8 && name.split(" ").length >= 2);
+
+export function hasIssuerReference(text: string): boolean {
+  const tokens = text.match(/\b[A-Za-z]{4}\b/g) ?? [];
+  if (
+    tokens.some(
+      (token) =>
+        IDX_SYMBOLS.has(token.toUpperCase()) &&
+        !THEORY_ACRONYMS.has(token.toUpperCase())
+    )
+  ) {
+    return true;
+  }
+  const lower = normalize(text);
+  return IDX_NAMES.some((name) => lower.includes(name));
+}
 
 const DOMAIN_PATTERNS: Array<{
   domain: TheoryDomain;
@@ -40,12 +72,12 @@ const DOMAIN_PATTERNS: Array<{
   {
     domain: "fundamental",
     pattern:
-      /\b(per|pbv|valuasi|dcf|ev|ebitda|laporan keuangan|laba|margin|roe|roa|der|rasio|arus kas|dividen|bank|nim|npl|car|casa)\b/i,
+      /\b(per|pbv|valuasi|dcf|ev|ebitda|laporan keuangan|nilai buku|book value|laba|margin|roe|roa|der|rasio|arus kas|dividen|bank|nim|npl|car|casa)\b/i,
   },
   {
     domain: "technical",
     pattern:
-      /\b(rsi|macd|sma|ema|bollinger|atr|support|resistance|trend|breakout|volume|candlestick|chart|pola|fibonacci|harmonic|timeframe|momentum)\b/i,
+      /\b(rsi|macd|sma|ema|bollinger|atr|support|resistance|trend|breakout|volume|candlestick|chart|pola|fibonacci|harmonic|timeframe|momentum|vwap)\b/i,
   },
   {
     domain: "risk",
@@ -55,7 +87,7 @@ const DOMAIN_PATTERNS: Array<{
   {
     domain: "market",
     pattern:
-      /\b(ara|arb|tick|lot|jam perdagangan|likuiditas|bursa|idx|mikrostruktur|microstructure)\b/i,
+      /\b(ara|arb|tick|lot|jam perdagangan|likuiditas|bursa|idx|ihsg|rups|ksei|mikrostruktur|microstructure)\b/i,
   },
 ];
 
@@ -79,21 +111,20 @@ export function routeTheoryQuery(question: string): {
   const text = normalize(question);
   const domains = inferTheoryDomains(question);
   const conceptual = CONCEPTUAL_PATTERN.test(text);
-  const interpretation = INTERPRETATION_PATTERN.test(text);
+  const domainSignal = DOMAIN_PATTERNS.some(({ pattern }) => pattern.test(text));
   const factRequest = ISSUER_FACT_PATTERN.test(text);
-  const tickers = question.match(/\b[A-Z]{4}\b/g) ?? [];
-  const hasIssuerTicker = tickers.some(
-    (ticker) => !THEORY_ACRONYMS.has(ticker)
-  );
 
   if (!conceptual) {
     return { useTheory: false, domains, reason: "not_conceptual" };
   }
-  if (hasIssuerTicker && !interpretation) {
+  if (hasIssuerReference(question)) {
     return { useTheory: false, domains, reason: "issuer_fact" };
   }
-  if (factRequest && !interpretation) {
+  if (factRequest) {
     return { useTheory: false, domains, reason: "issuer_fact" };
+  }
+  if (!domainSignal) {
+    return { useTheory: false, domains, reason: "no_theory_domain" };
   }
   return { useTheory: true, domains, reason: "theory_conceptual" };
 }

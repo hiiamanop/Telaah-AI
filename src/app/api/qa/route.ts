@@ -92,7 +92,11 @@ export async function POST(req: NextRequest) {
     const ownerId = getOwnerId(req) ?? newOwnerId();
     const sessionId = requestedSessionId ?? newSessionId();
     const storedSession = await getSession(ownerId, sessionId);
-    let session = storedSession ?? (await createSession(ownerId, sessionId));
+    let session =
+      storedSession ??
+      (await createSession(ownerId, sessionId, {
+        discoverable: requestedSessionId !== undefined,
+      }));
 
     const rawStoredReport = await getSessionReport(ownerId, sessionId);
     const storedReport =

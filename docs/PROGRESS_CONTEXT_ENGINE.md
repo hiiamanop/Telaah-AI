@@ -1,8 +1,8 @@
 # Context Engine Progress Tracker
 
 **Last updated:** 2026-12-06  
-**Branch:** `feat/context-server-session-ids`  
-**Status:** Active-report ownership, cache scoping, CAS, and server-issued chat IDs implemented; server-owned history migration remains.
+**Branch:** `feat/context-session-history`  
+**Status:** Context Engine implemented with server-owned session list/history; localStorage remains a rich-display cache.
 
 ## Source of truth
 
@@ -14,6 +14,8 @@
 - Image-report plan: `docs/superpowers/plans/2026-12-06-image-report-ownership.md`
 - Server-session-ids spec: `docs/superpowers/specs/2026-12-06-server-session-ids-design.md`
 - Server-session-ids plan: `docs/superpowers/plans/2026-12-06-server-session-ids.md`
+- Server-owned-history spec: `docs/superpowers/specs/2026-12-06-server-owned-history-design.md`
+- Server-owned-history plan: `docs/superpowers/plans/2026-12-06-server-owned-history.md`
 - Runtime reference: `docs/ARCHITECTURE.md`
 
 ## Completed
@@ -60,12 +62,23 @@
 - [x] Session creation is deduplicated and commits from a live ref, not a stale render snapshot.
 - [x] Late analysis, QA, and compare responses only update the visible transcript when their session is still active.
 - [x] AppShell delete/clear events resync the page session list.
+- [x] Owner-scoped `session-index:{ownerId}` with newest-first IDs and a 50-session cap.
+- [x] Create/save touch the index; delete removes the entry.
+- [x] `GET /api/sessions` returns safe summaries without owner/expiry/claims/preferences.
+- [x] UI hydrates from the server and merges by ID with the local rich display cache.
+- [x] Server-only sessions render text-only; local rich cards/reports/pins survive the merge.
+- [x] Report and conversational analysis turns append user/assistant text to the server session.
+- [x] UI delete calls `DELETE /api/sessions/current`; clear-all calls bulk `DELETE /api/sessions`.
+- [x] Index tests inspect the stored index directly for save reorder, delete removal, and cap.
+- [x] Hydration decision helper covers empty, active-present, and missing-active cases.
+- [x] Ad-hoc analysis sessions created without a client session ID are non-discoverable and stay out of the history index.
+- [x] AppShell delete uses the live session ref, so an in-flight update cannot resurrect a deleted chat.
 
 ## Verification
 
 | Check | Result |
 |---|---|
-| `npm test` | 431 passing / 86 files |
+| `npm test` | 457 passing / 88 files |
 | `npx tsc --noEmit` | clean |
 | `npm run lint` | 0 errors; existing warnings only |
 | `npm run build` | succeeds |
@@ -79,6 +92,19 @@
 - [x] Theory smoke: "Apa itu PER?" returns cited theory material from the no-symbol `/api/analyze` path.
 - [x] QA smoke: report + `/api/qa` stores `activeReportId` and appends user/assistant messages.
 - Note: the deploy script recreates Redis without persistence, so session/cache entries were reset; Qdrant data was preserved.
+
+## Live UI acceptance (Playwright)
+
+Run against `https://telaah.hiiamanop.my.id` on the feature branch:
+
+- [x] "Obrolan Baru" calls `POST /api/sessions/current`; URL receives a server-issued `chat_<uuid>`.
+- [x] Sending "Apa itu PER?" renders a cited theory answer.
+- [x] Clearing `localStorage` and reloading restores the chat list and transcript from `GET /api/sessions`.
+- [x] A second chat is listed newest-first; switching chats restores the correct transcript and URL.
+- [x] Single delete removes the chat locally and from `GET /api/sessions`.
+- [x] Clear-all removes every server session and removes the stale `?session=` URL.
+- [x] Browser console shows only the pre-existing `favicon.ico` 404.
+- Evidence screenshots: `telaah-ui-history.png`, `telaah-ui-cleared.png`.
 
 ## Review fixes
 
@@ -100,16 +126,16 @@
 - On a `409`, the report blob may already be stored while the session still points at the previous report. The next `/api/qa` deletes the orphan; a follow-up can clean it up eagerly.
 - Clearing or deleting the active chat while an analysis/QA/compare request is in flight can let the late response re-add that chat locally. The server session remains valid; request cancellation is a follow-up.
 - Copilot and main chat share one server session. A symbol switch can reset the shared message history, which is the chosen Context Engine trade-off.
+- Rich cards and images are still a local display cache. A browser with the same signed owner cookie restores the text transcript without rich cards; a brand-new browser without that cookie sees an empty server list.
 
 ## Remaining Context Engine work
 
-- [ ] Add a server-owned chat session list/history API.
-- [ ] Make the server, not localStorage, the source of truth for chat history.
-- [ ] Remove the client report payload after history migration.
+- [ ] Persist rich cards/images server-side for true cross-device restore.
+- [ ] Remove the client report payload after the compatibility window.
 - [ ] Make Qdrant payload-index creation idempotent for existing collections.
 
 ## Next
 
-1. Add server session list/history hydration.
-2. Migrate chat history off localStorage.
-3. Add context-isolation evaluation.
+1. Add context-isolation evaluation.
+2. Persist rich display payloads server-side.
+3. Make Qdrant payload indexing idempotent.

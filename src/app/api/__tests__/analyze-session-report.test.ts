@@ -1,12 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { SESSION_COOKIE_NAME, verifyOwnerCookie } from "@/lib/session/cookie";
-import { deleteSession, getSession } from "@/lib/session/store";
+import {
+  deleteSession,
+  getSession,
+  listSessionSummaries,
+} from "@/lib/session/store";
 import { getSessionReport } from "@/lib/session/report";
 
 const report = {
   symbol: "BBCA",
   companyName: "Bank Central Asia",
+  directAnswer: "Ringkasan BBCA",
   dataSource: "open-market",
   dataVersion: 1,
   technical: { lastPrice: 6100, trendAssessment: "Bullish" },
@@ -16,13 +21,14 @@ const report = {
 
 const analysisMocks = vi.hoisted(() => ({
   inputs: [] as Array<{ sessionId?: string }>,
+  result: null as any,
 }));
 const casState = vi.hoisted(() => ({ forceConflict: false }));
 
 vi.mock("@/lib/agent/analysis-service", () => ({
   runAnalysis: async (input: { sessionId?: string }) => {
     analysisMocks.inputs.push(input);
-    return { type: "report", report };
+    return analysisMocks.result ?? { type: "report", report };
   },
 }));
 
@@ -74,8 +80,27 @@ function request(sessionId = SESSION): NextRequest {
   });
 }
 
+function requestWithoutSession(): NextRequest {
+  return new NextRequest("http://localhost/api/analyze", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      prompt: "Analisis BBCA",
+      mode: "quick",
+      confirmedSymbol: "BBCA",
+    }),
+  });
+}
+
+function ownerFrom(response: Response): string | null {
+  const header = response.headers.get("set-cookie") || "";
+  const match = header.match(new RegExp(`${SESSION_COOKIE_NAME}=([^;]+)`));
+  return verifyOwnerCookie(match?.[1], SECRET);
+}
+
 beforeEach(async () => {
   casState.forceConflict = false;
+  analysisMocks.result = null;
   await deleteSession(OWNER, SESSION);
 });
 
@@ -96,7 +121,45 @@ describe("/api/analyze active report", () => {
     const session = await getSession(owner as string, SESSION);
     expect(session?.activeSymbol).toBe("BBCA");
     expect(session?.activeReportId).not.toBeNull();
+    expect(session?.messages.map((message) => message.text)).toEqual([
+      "Analisis BBCA",
+      "Ringkasan BBCA",
+    ]);
+    expect(session?.messages.map((message) => message.role)).toEqual([
+      "user",
+      "assistant",
+    ]);
     expect(await getSessionReport(owner as string, SESSION)).toEqual(report);
+  });
+
+  it("stores a conversational analysis turn", async () => {
+    analysisMocks.result = {
+      type: "message",
+      message: "Halo, ada yang bisa dibantu?",
+    };
+
+    const response = await POST(request());
+    const body = await response.json();
+    expect(response.status).toBe(200);
+    expect(body.sessionId).toBe(SESSION);
+
+    const owner = ownerFrom(response);
+    const session = await getSession(owner as string, SESSION);
+    expect(session?.messages.map((message) => message.text)).toEqual([
+      "Analisis BBCA",
+      "Halo, ada yang bisa dibantu?",
+    ]);
+  });
+
+  it("does not index analysis sessions created without a client session id", async () => {
+    const response = await POST(requestWithoutSession());
+    const body = await response.json();
+    const owner = ownerFrom(response);
+
+    expect(await listSessionSummaries(owner as string)).toEqual([]);
+    const session = await getSession(owner as string, body.sessionId);
+    expect(session?.discoverable).toBe(false);
+    expect(session?.messages).toHaveLength(2);
   });
 
   it("rejects an invalid session id", async () => {

@@ -23,7 +23,17 @@ import { DividendCalculatorModal } from "@/components/retail/DividendCalculatorM
 import { ShareAlphaCardModal } from "@/components/retail/ShareAlphaCardModal";
 import { TradingPlanModal } from "@/components/retail/TradingPlanModal";
 import { ChatMessage, ChatSession } from "@/components/chat/types";
-import { createServerSessionId } from "@/lib/session/client";
+import {
+  createServerSessionId,
+  deleteAllServerSessions,
+  deleteServerSession,
+  fetchServerSessions,
+} from "@/lib/session/client";
+import {
+  mergeServerSessions,
+  pickHydratedActiveSession,
+  removeChatSession,
+} from "@/components/chat/history-merge";
 import { AnalysisMode, CompanyIntelligenceReport } from "@/lib/agent/types";
 import { extractValuationMultiples } from "@/lib/sectors/types";
 import { searchEmiten, IDXCompany } from "@/lib/sectors/companies";
@@ -256,6 +266,13 @@ export default function Home() {
           setActiveChatSession(null);
           setMessages([]);
           setReport(null);
+          if (typeof window !== "undefined") {
+            const url = new URL(window.location.href);
+            if (url.searchParams.get("session") === currentId) {
+              url.searchParams.delete("session");
+              window.history.replaceState(null, "", url.toString());
+            }
+          }
         }
       } catch {
         // Keep the current view if storage is malformed.
@@ -263,6 +280,44 @@ export default function Home() {
     };
     window.addEventListener("telaah:sessions", syncSessions);
     return () => window.removeEventListener("telaah:sessions", syncSessions);
+  }, []);
+
+  // Hydrate the session list from the server; local entries remain the rich
+  // display cache for cards/images.
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const serverSessions = await fetchServerSessions();
+      if (cancelled || serverSessions.length === 0) return;
+      const merged = mergeServerSessions(
+        serverSessions,
+        sessionsRef.current
+      );
+      persistSessions(merged);
+      const first = pickHydratedActiveSession(
+        merged,
+        activeSessionIdRef.current
+      );
+      if (first) {
+        setActiveChatSession(first.id);
+        setMessages(first.messages);
+        setReport(first.report ?? null);
+        if (typeof window !== "undefined") {
+          const url = new URL(window.location.href);
+          if (
+            !url.searchParams.has("symbol") &&
+            url.searchParams.get("session") !== first.id
+          ) {
+            url.searchParams.set("session", first.id);
+            url.searchParams.delete("newChat");
+            window.history.replaceState(null, "", url.toString());
+          }
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   // Handle URL ?symbol= query parameter (e.g. redirected from Watchlist)
@@ -430,8 +485,9 @@ export default function Home() {
     }
   };
 
-  const handleDeleteSession = (sessionId: string) => {
-    const updated = sessionsRef.current.filter((s) => s.id !== sessionId);
+  const handleDeleteSession = async (sessionId: string) => {
+    if (!(await deleteServerSession(sessionId))) return;
+    const updated = removeChatSession(sessionsRef.current, sessionId);
     persistSessions(updated);
     if (activeSessionIdRef.current === sessionId) {
       if (updated.length > 0) {
@@ -451,10 +507,13 @@ export default function Home() {
     persistSessions(updated);
   };
 
-  const handleClearAllSessions = () => {
-    if (confirm("Apakah Anda yakin ingin menghapus seluruh riwayat obrolan?")) {
+  const handleClearAllSessions = async () => {
+    if (
+      confirm("Apakah Anda yakin ingin menghapus seluruh riwayat obrolan?") &&
+      (await deleteAllServerSessions())
+    ) {
       persistSessions([]);
-      void handleNewChat();
+      await handleNewChat();
     }
   };
 

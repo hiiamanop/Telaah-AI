@@ -15,8 +15,22 @@ export interface SessionContext {
   messages: SessionMessage[];
   claims: string[];
   preferences: Record<string, string>;
+  discoverable?: boolean;
   version: number;
   createdAt: string;
   updatedAt: string;
   expiresAt: string;
+}
+
+export interface SessionIndex {
+  ids: string[];
+}
+
+export interface SessionSummary {
+  id: string;
+  activeSymbol: string | null;
+  createdAt: string;
+  updatedAt: string;
+  title: string;
+  messages: SessionMessage[];
 }

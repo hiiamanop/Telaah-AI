@@ -126,10 +126,10 @@ BM25 snapshots · market file cache · optional durable session DB
 | BM25 | `data/rag_index/bm25.json`, 2,529 chunks |
 | Theory collection | Partial: `telaah_theory_chunks`, corpus/chunking/store/retrieval/answer/CLI, and pure-theory QA implemented; 41 chunks populated; mixed/UI/eval pending |
 | Harmonic knowledge | Specialized technical RAG collection; empty after migration and requires re-ingest |
-| Session store | Partial: server store, signed cookie, QA history isolation, text/image active-report ownership, cache scoping, CAS, and server-issued new-chat IDs implemented; history migration pending |
+| Session store | Partial: server store, signed cookie, QA history isolation, text/image active-report ownership, cache scoping, CAS, server-issued IDs, and server-owned list/history implemented; rich-card persistence pending |
 | Fine-tuning | Planned; base model is used today |
 | Deployment | Podman pod: app, Redis, Qdrant, scraper, Cloudflare Tunnel |
-| Tests | 431 passing in 86 files |
+| Tests | 457 passing in 88 files |
 | Live eval | 30/37 latest full run; 33/37 and 32/37 in prior runs |
 
 ---
@@ -303,7 +303,7 @@ A cache entry created with one session's claims must never be returned to anothe
 
 ## 6. Context Engine
 
-The Context Engine is the component that prevents one session from contaminating another. Implemented: a server-side session store, signed owner cookie, session API, server-owned QA history, active-report ownership, cache scoping, CAS, and server-issued IDs for new chats. Server-owned chat history remains the next migration step.
+The Context Engine is the component that prevents one session from contaminating another. Implemented: a server-side session store, signed owner cookie, session API, server-owned list/history, active-report ownership, cache scoping, CAS, and server-issued IDs. The browser keeps only a rich-display cache for cards/images; rich-card server persistence remains a follow-up.
 
 ### 6.1 Current implementation
 
@@ -316,7 +316,7 @@ Implemented in the first Context Engine slice:
 
 Still open:
 
-- New UI conversations use server-issued IDs; existing chat history is still stored in `localStorage`, and the server treats any conversation ID as a selector, not as an identity.
+- Session list and text history come from the server; `localStorage` keeps a rich-display cache for cards/images. The server treats any conversation ID as a selector, not as an identity.
 - `/api/qa` prefers the server-session active report but still accepts a client report as compatibility fallback; text and image analysis paths both persist the active report.
 - Exact and semantic report caches are session-scoped when a session is present; session-agnostic callers keep global cache.
 - There is no multi-user authentication or tenant isolation.
@@ -413,6 +413,8 @@ Current and planned endpoints:
 POST   /api/sessions/current     create or return the owner-scoped session   implemented
 GET    /api/sessions/current     read the owner-scoped session               implemented
 DELETE /api/sessions/current     delete the owner-scoped session             implemented
+GET    /api/sessions             list owner-scoped summaries                 implemented
+DELETE /api/sessions             delete all owner-scoped sessions            implemented
 POST   /api/chat                 server-owned chat endpoint                  planned
 ```
 
@@ -902,7 +904,7 @@ Evaluation is offline and separate from the request path.
 
 The current implementation has:
 
-- 431 passing tests in 86 files;
+- 457 passing tests in 88 files;
 - clean typecheck;
 - zero lint errors;
 - theory corpus/chunking/store/retrieval/CLI foundation;
@@ -919,8 +921,8 @@ Known limitations:
 - BUMI document cash flow is in USD and 9M, while the structured period is Q2; the model must not convert or relabel it.
 - Some technical answers derive percentages not present in context.
 - Document retrieval is 6/12. Theory retrieval, no-symbol theory answers, pure-theory QA, and a 41-chunk theory index are implemented; mixed theory+fact QA/UI integration is pending.
-- QA history isolation, text/image active-report ownership, session-aware exact/semantic cache scoping, session-write CAS, and server-issued new-chat IDs are implemented; server-owned chat history and multi-user isolation remain pending.
-- Existing chat history still comes from `localStorage`; new IDs come from the server, and the server treats every conversation ID as a selector within a signed owner cookie.
+- QA history isolation, text/image active-report ownership, session-aware exact/semantic cache scoping, session-write CAS, server-issued IDs, and server-owned list/history are implemented; rich-card persistence and multi-user isolation remain pending.
+- Server history is text-only; `localStorage` enriches it with rich cards/images and is not the session-list authority.
 - Technical fact evaluation exists in the analysis golden set; technical theory evaluation is still planned.
 - `telaah_harmonic_knowledge` is empty after the migration and must be re-ingested.
 
@@ -1059,7 +1061,7 @@ These remain intentionally separate:
 | Conceptual analysis route | `src/lib/agent/analysis-service.ts` | Partial |
 | Context Engine | `src/lib/context/*` | Partial |
 | Session store | `src/lib/session/*` | Implemented |
-| Session API | `src/app/api/sessions/current/route.ts` | Implemented |
+| Session API | `src/app/api/sessions/current/route.ts`, `src/app/api/sessions/route.ts` | Implemented |
 | QA session history + theory pass-through | `src/app/api/qa/route.ts` | Partial |
 | Analysis eval | `src/lib/eval/*` | Implemented |
 | Theory eval | `src/lib/eval/theory*` | Planned |
@@ -1114,7 +1116,7 @@ These remain intentionally separate:
 ## 19. Known next steps
 
 1. Write ADRs for context isolation, theory knowledge, and fine-tuning.
-2. Add server-owned chat history/list hydration and remove localStorage as the authority.
+2. Persist rich cards/images server-side for cross-device restore.
 3. Add mixed theory + issuer-fact routing.
 4. Add fundamental/technical theory evaluation and context-isolation evaluation.
 5. Add deterministic unit/currency/period and technical-level verification.

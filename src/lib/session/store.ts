@@ -5,11 +5,17 @@ import {
   cacheGet,
   cacheSetIfAbsent,
 } from "@/lib/storage/json-cache";
-import type { SessionContext, SessionMessage } from "./types";
+import type {
+  SessionContext,
+  SessionIndex,
+  SessionMessage,
+  SessionSummary,
+} from "./types";
 
 export const SESSION_TTL_SECONDS = 7 * 24 * 60 * 60;
 export const MAX_SESSION_MESSAGES = 20;
 export const MAX_SESSION_WRITE_ATTEMPTS = 3;
+export const MAX_SESSION_INDEX_ENTRIES = 50;
 
 export class SessionConflictError extends Error {
   constructor(sessionId: string) {
@@ -26,6 +32,116 @@ function expiryIso(now = Date.now()): string {
   return new Date(now + SESSION_TTL_SECONDS * 1000).toISOString();
 }
 
+function sessionIndexKey(ownerId: string): string {
+  return `session-index:${ownerId}`;
+}
+
+function summaryFor(session: SessionContext): SessionSummary {
+  const firstUserMessage = session.messages.find(
+    (message) => message.role === "user"
+  )?.text;
+  const title = firstUserMessage?.trim().slice(0, 60) || "Obrolan Baru";
+  return {
+    id: session.id,
+    activeSymbol: session.activeSymbol,
+    createdAt: session.createdAt,
+    updatedAt: session.updatedAt,
+    title,
+    messages: session.messages,
+  };
+}
+
+/**
+ * Best-effort ordered index. Session content remains protected by its own CAS;
+ * losing an index update only affects discovery, not the session.
+ */
+async function touchSessionIndex(
+  ownerId: string,
+  sessionId: string
+): Promise<void> {
+  try {
+    const key = sessionIndexKey(ownerId);
+    for (
+      let attempt = 0;
+      attempt < MAX_SESSION_WRITE_ATTEMPTS;
+      attempt += 1
+    ) {
+      const current = await cacheGet<SessionIndex>(key);
+      const ids = [
+        sessionId,
+        ...(current?.ids ?? []).filter((id) => id !== sessionId),
+      ].slice(0, MAX_SESSION_INDEX_ENTRIES);
+      const next: SessionIndex = { ids };
+
+      if (!current) {
+        if (await cacheSetIfAbsent(key, next, SESSION_TTL_SECONDS)) return;
+        continue;
+      }
+      if (
+        (await cacheCompareAndSet(
+          key,
+          current,
+          next,
+          SESSION_TTL_SECONDS
+        )) === "ok"
+      ) {
+        return;
+      }
+    }
+  } catch {
+    // Discovery is best-effort; the session write already succeeded.
+  }
+}
+
+async function removeSessionIndexEntry(
+  ownerId: string,
+  sessionId: string
+): Promise<void> {
+  try {
+    const key = sessionIndexKey(ownerId);
+    for (
+      let attempt = 0;
+      attempt < MAX_SESSION_WRITE_ATTEMPTS;
+      attempt += 1
+    ) {
+      const current = await cacheGet<SessionIndex>(key);
+      if (!current) return;
+      if (!current.ids.includes(sessionId)) return;
+      const next: SessionIndex = {
+        ids: current.ids.filter((id) => id !== sessionId),
+      };
+      if (
+        (await cacheCompareAndSet(
+          key,
+          current,
+          next,
+          SESSION_TTL_SECONDS
+        )) === "ok"
+      ) {
+        return;
+      }
+    }
+  } catch {
+    // Deletion already removed the session content.
+  }
+}
+
+export async function listSessionSummaries(
+  ownerId: string
+): Promise<SessionSummary[]> {
+  const index = await cacheGet<SessionIndex>(sessionIndexKey(ownerId));
+  if (!index) return [];
+
+  const sessions = await Promise.all(
+    index.ids
+      .slice(0, MAX_SESSION_INDEX_ENTRIES)
+      .map((id) => getSession(ownerId, id))
+  );
+  return sessions
+    .filter((session): session is SessionContext => Boolean(session))
+    .map(summaryFor);
+}
+
 export function newOwnerId(): string {
   return randomUUID();
 }
@@ -36,7 +152,8 @@ export function newSessionId(): string {
 
 export async function createSession(
   ownerId: string,
-  sessionId: string = newSessionId()
+  sessionId: string = newSessionId(),
+  options: { discoverable?: boolean } = {}
 ): Promise<SessionContext> {
   const now = new Date().toISOString();
   const session: SessionContext = {
@@ -48,6 +165,7 @@ export async function createSession(
     messages: [],
     claims: [],
     preferences: {},
+    discoverable: options.discoverable ?? true,
     version: 1,
     createdAt: now,
     updatedAt: now,
@@ -62,10 +180,18 @@ export async function createSession(
         SESSION_TTL_SECONDS
       )
     ) {
+      if (session.discoverable !== false) {
+        await touchSessionIndex(ownerId, sessionId);
+      }
       return session;
     }
     const existing = await getSession(ownerId, sessionId);
-    if (existing) return existing;
+    if (existing) {
+      if (existing.discoverable !== false) {
+        await touchSessionIndex(ownerId, existing.id);
+      }
+      return existing;
+    }
   }
   throw new SessionConflictError(sessionId);
 }
@@ -96,6 +222,7 @@ export async function saveSession(
 
   const next: SessionContext = {
     ...session,
+    discoverable: session.discoverable ?? current.discoverable,
     version: current.version + 1,
     updatedAt: new Date().toISOString(),
     expiresAt: expiryIso(),
@@ -108,6 +235,9 @@ export async function saveSession(
   );
   if (result !== "ok") {
     throw new SessionConflictError(session.id);
+  }
+  if (next.discoverable !== false) {
+    await touchSessionIndex(next.ownerId, next.id);
   }
   return next;
 }
@@ -200,4 +330,15 @@ export async function deleteSession(
   sessionId: string
 ): Promise<void> {
   await cacheDel(sessionKey(ownerId, sessionId));
+  await removeSessionIndexEntry(ownerId, sessionId);
+}
+
+export async function deleteAllSessions(ownerId: string): Promise<string[]> {
+  const index = await cacheGet<SessionIndex>(sessionIndexKey(ownerId));
+  const ids = index?.ids ?? [];
+  await Promise.all(
+    ids.map((sessionId) => cacheDel(sessionKey(ownerId, sessionId)))
+  );
+  await cacheDel(sessionIndexKey(ownerId));
+  return ids;
 }

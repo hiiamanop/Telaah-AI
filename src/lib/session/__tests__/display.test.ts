@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  MAX_DISPLAY_IMAGE_CHARS,
   MAX_DISPLAY_IMAGES,
   MAX_DISPLAY_TEXT,
   sanitizeDisplayMessages,
@@ -47,6 +48,15 @@ describe("sanitizeDisplayMessages", () => {
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect(result.messages).toHaveLength(1);
+    expect(result.messages[0].images).toBeUndefined();
+  });
+
+  it("drops an image above the per-image cap", () => {
+    const result = sanitizeDisplayMessages([
+      message({ images: [image(MAX_DISPLAY_IMAGE_CHARS + 1)] }),
+    ]);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
     expect(result.messages[0].images).toBeUndefined();
   });
 

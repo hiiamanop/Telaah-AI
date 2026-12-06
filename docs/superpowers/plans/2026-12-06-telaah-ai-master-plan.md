@@ -327,7 +327,7 @@ Completed:
 - theory golden set + fixture/live evaluation; 27/27 live, 1/21 fallback (PR #26);
 - context isolation eval: 13/13 offline + 5/5 live (PR #27);
 - session storage split: meta/messages/display keys, atomic multi-key CAS, metadata-only list, on-demand UI hydration; live 5/5;
-- 523 tests / 96 files, tsc clean, lint clean, build passing.
+- 530 tests / 96 files, tsc clean, lint clean, build passing.
 
 Remaining:
 - fresh review/PR for session storage split;

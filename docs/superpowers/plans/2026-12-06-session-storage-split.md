@@ -50,6 +50,7 @@
 
 - [x] Store/API tests for split keys, list payload, legacy migration, CAS.
 - [x] `npm test`, `tsc`, `lint`, `build`.
+- [x] Review fixes: CAS meta write, atomic migration/create, index expiry, empty-snapshot hydration, requested-session selection, epoch-after-reset test.
 - [x] Offline context eval 13/13; live 5/5.
 - [x] Update architecture, master plan, progress, and reports.
 - [ ] Fresh review/PR.

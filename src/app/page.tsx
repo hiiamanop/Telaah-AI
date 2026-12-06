@@ -33,7 +33,6 @@ import {
 } from "@/lib/session/client";
 import {
   mergeServerSessions,
-  pickHydratedActiveSession,
   removeChatSession,
   toChatMessages,
 } from "@/components/chat/history-merge";
@@ -303,10 +302,16 @@ export default function Home() {
         sessionsRef.current
       );
       persistSessions(merged);
-      const first = pickHydratedActiveSession(
-        merged,
-        activeSessionIdRef.current
+      const requestedId = new URLSearchParams(window.location.search).get(
+        "session"
       );
+      const activeId = activeSessionIdRef.current;
+      const first =
+        activeId && merged.some((session) => session.id === activeId)
+          ? null
+          : (requestedId
+              ? merged.find((session) => session.id === requestedId) ?? null
+              : null) ?? merged[0] ?? null;
       if (first) {
         setActiveChatSession(first.id);
         setMessages(first.messages);
@@ -323,9 +328,9 @@ export default function Home() {
           }
         }
       }
-      const activeId = activeSessionIdRef.current;
-      const activeSession = activeId
-        ? merged.find((session) => session.id === activeId)
+      const hydratedActiveId = activeSessionIdRef.current;
+      const activeSession = hydratedActiveId
+        ? merged.find((session) => session.id === hydratedActiveId)
         : null;
       if (activeSession) {
         void hydrateSession(
@@ -400,8 +405,7 @@ export default function Home() {
     const richMessages = snapshot
       ? fromDisplayMessages(snapshot.displayMessages)
       : [];
-    const baseMessages =
-      serverMessages.length > 0 ? serverMessages : fallbackMessages;
+    const baseMessages = snapshot ? serverMessages : fallbackMessages;
     const merged = mergeDisplayOverlay(baseMessages, richMessages);
 
     const updated = sessionsRef.current.map((session) =>

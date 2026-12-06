@@ -14,8 +14,10 @@ vi.mock("../redis", () => ({
 
 import {
   cacheCompareAndSet,
+  cacheCompareAndSetAndDelete,
   cacheCompareAndSetMany,
   cacheGet,
+  cacheSetManyIfAbsent,
   cacheSet,
   cacheSetIfAbsent,
 } from "../json-cache";
@@ -103,7 +105,7 @@ describe("cache compare-and-set", () => {
   });
 
   it("sends one redis eval with the base first and all values", async () => {
-    const evalMock = vi.fn(async () => 1);
+    const evalMock = vi.fn(async (..._args: unknown[]) => 1);
     redisState.client = { eval: evalMock };
 
     const base = key("many-redis-base");
@@ -136,6 +138,9 @@ describe("cache compare-and-set", () => {
       JSON.stringify([]),
       "60"
     );
+    const script = String(evalMock.mock.calls[0][0]);
+    expect(script).toContain("for i = 1, #KEYS");
+    expect(script).toContain('SET", KEYS[i], ARGV[i + 1]');
   });
 
   it("rejects a write list that does not start with the base key", async () => {
@@ -196,6 +201,74 @@ describe("cache compare-and-set", () => {
     await expect(
       cacheCompareAndSet(k, next, { version: 3 }, 60)
     ).resolves.toBe("missing");
+  });
+});
+
+describe("cache migration compare-and-delete", () => {
+  it("writes targets and deletes the legacy source", async () => {
+    const legacy = key("migrate-legacy");
+    const meta = key("migrate-meta");
+    const messages = key("migrate-messages");
+    await cacheSet(legacy, { version: 1 }, 60);
+
+    await expect(
+      cacheCompareAndSetAndDelete(
+        legacy,
+        { version: 1 },
+        [
+          { key: meta, value: { version: 1 } },
+          { key: messages, value: ["hello"] },
+        ],
+        60
+      )
+    ).resolves.toBe("ok");
+    await expect(cacheGet(legacy)).resolves.toBeNull();
+    await expect(cacheGet(meta)).resolves.toEqual({ version: 1 });
+    await expect(cacheGet(messages)).resolves.toEqual(["hello"]);
+  });
+
+  it("keeps the legacy source on conflict", async () => {
+    const legacy = key("migrate-conflict");
+    const meta = key("migrate-conflict-meta");
+    await cacheSet(legacy, { version: 2 }, 60);
+
+    await expect(
+      cacheCompareAndSetAndDelete(
+        legacy,
+        { version: 1 },
+        [{ key: meta, value: { version: 1 } }],
+        60
+      )
+    ).resolves.toBe("conflict");
+    await expect(cacheGet(legacy)).resolves.toEqual({ version: 2 });
+    await expect(cacheGet(meta)).resolves.toBeNull();
+  });
+});
+
+describe("cache set-many-if-absent", () => {
+  it("inserts all keys once and keeps the first writer", async () => {
+    const first = key("many-insert");
+    const second = key("many-insert-child");
+    await expect(
+      cacheSetManyIfAbsent(
+        [
+          { key: first, value: { version: 1 } },
+          { key: second, value: [] },
+        ],
+        60
+      )
+    ).resolves.toBe(true);
+    await expect(
+      cacheSetManyIfAbsent(
+        [
+          { key: first, value: { version: 2 } },
+          { key: second, value: ["stale"] },
+        ],
+        60
+      )
+    ).resolves.toBe(false);
+    await expect(cacheGet(first)).resolves.toEqual({ version: 1 });
+    await expect(cacheGet(second)).resolves.toEqual([]);
   });
 });
 

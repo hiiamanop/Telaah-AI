@@ -30,6 +30,29 @@ vi.mock("@/lib/storage/json-cache", () => ({
     memoryCache.set(key, next);
     return "ok";
   },
+  cacheSetManyIfAbsent: async (
+    writes: Array<{ key: string; value: unknown }>
+  ) => {
+    if (writes.length === 0 || memoryCache.has(writes[0].key)) return false;
+    for (const write of writes) memoryCache.set(write.key, write.value);
+    return true;
+  },
+  cacheCompareAndSetAndDelete: async (
+    baseKey: string,
+    expected: unknown,
+    writes: Array<{ key: string; value: unknown }>
+  ) => {
+    if (casState.conflicts > 0) {
+      casState.conflicts -= 1;
+      return "conflict";
+    }
+            const current = memoryCache.get(baseKey);
+    if (current === undefined) return "missing";
+    if (JSON.stringify(current) !== JSON.stringify(expected)) return "conflict";
+    memoryCache.delete(baseKey);
+    for (const write of writes) memoryCache.set(write.key, write.value);
+    return "ok";
+  },
   cacheCompareAndSetMany: async (
     baseKey: string,
     expected: unknown,
@@ -435,6 +458,64 @@ describe("session store", () => {
     expect(loaded?.version).toBe(4);
     expect(memoryCache.has(`session:${OWNER}:${SESSION}`)).toBe(false);
     expect(memoryCache.has(`session:meta:${OWNER}:${SESSION}`)).toBe(true);
+  });
+
+  it("migrates a legacy session concurrently without losing it", async () => {
+    const legacy: SessionContext = {
+      id: SESSION,
+      ownerId: OWNER,
+      activeSymbol: "BBCA",
+      activeReportId: null,
+      summary: "",
+      title: "Legacy race",
+      messages: [
+        {
+          role: "user",
+          text: "Race question",
+          at: "2026-12-06T00:00:00.000Z",
+        },
+      ],
+      displayMessages: [],
+      displayEpoch: 0,
+      claims: [],
+      preferences: {},
+      discoverable: true,
+      version: 7,
+      createdAt: "2026-12-06T00:00:00.000Z",
+      updatedAt: "2026-12-06T00:00:00.000Z",
+      expiresAt: new Date(Date.now() + 60_000).toISOString(),
+    };
+    memoryCache.set(`session:${OWNER}:${SESSION}`, legacy);
+    memoryCache.set(`session-index:${OWNER}`, { ids: [SESSION] });
+
+    const [first, second] = await Promise.all([
+      getSession(OWNER, SESSION),
+      getSession(OWNER, SESSION),
+    ]);
+    expect(first?.messages[0]?.text).toBe("Race question");
+    expect(second?.messages[0]?.text).toBe("Race question");
+    expect(second?.version).toBe(7);
+    expect(memoryCache.has(`session:${OWNER}:${SESSION}`)).toBe(false);
+
+    const meta = memoryCache.get(`session:meta:${OWNER}:${SESSION}`) as {
+      version: number;
+    };
+    expect(meta.version).toBe(7);
+  });
+
+  it("hides expired index entries without reading session content", async () => {
+    await createSession(OWNER, SESSION);
+    const index = memoryCache.get(`session-index:${OWNER}`) as {
+      entries: Record<string, { expiresAt: string }>;
+    };
+    index.entries[SESSION].expiresAt = new Date(Date.now() - 1_000).toISOString();
+    memoryCache.set(`session-index:${OWNER}`, index);
+
+    expect(
+      (await listSessionSummaries(OWNER)).some(
+        (summary) => summary.id === SESSION
+      )
+    ).toBe(false);
   });
 
   it("generates non-empty unique IDs", () => {

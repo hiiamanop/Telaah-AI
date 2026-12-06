@@ -46,6 +46,7 @@ export interface SessionIndexEntry {
   updatedAt: string;
   title: string;
   displayEpoch: number;
+  expiresAt: string;
 }
 
 export interface SessionIndex {
@@ -53,4 +54,4 @@ export interface SessionIndex {
   entries?: Record<string, SessionIndexEntry>;
 }
 
-export type SessionSummary = SessionIndexEntry;
+export type SessionSummary = Omit<SessionIndexEntry, "expiresAt">;

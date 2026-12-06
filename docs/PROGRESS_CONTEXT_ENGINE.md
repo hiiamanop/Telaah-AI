@@ -100,12 +100,19 @@
 - [x] Legacy single-key sessions migrate on first read and stay discoverable meanwhile.
 - [x] Client fetches the full session on open; summaries are metadata-only.
 - [x] Store/API/client tests for split keys, metadata-only list, migration, CAS, and display caps.
+- [x] Review fix: CAS Lua writes the meta anchor; a regression test checks the script body.
+- [x] Review fix: legacy migration is one compare-write-delete script.
+- [x] Review fix: session creation is one insert-many-if-absent script.
+- [x] Review fix: index entries carry `expiresAt` and expired entries are hidden.
+- [x] Review fix: an empty server snapshot is authoritative, not a hydration failure.
+- [x] Review fix: `?session=` wins on a fresh browser with no local history.
+- [x] Review fix: display epoch test covers a real symbol reset; stale pre-reset epoch returns 409.
 
 ## Verification
 
 | Check | Result |
 |---|---|
-| `npm test` | 523 passing / 96 files |
+| `npm test` | 530 passing / 96 files |
 | `npx tsc --noEmit` | clean |
 | `npm run lint` | 0 errors; existing warnings only |
 | `npm run build` | succeeds |

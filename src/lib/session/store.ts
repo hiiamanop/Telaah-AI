@@ -1,11 +1,12 @@
 import { randomUUID } from "node:crypto";
 import {
   cacheCompareAndSet,
+  cacheCompareAndSetAndDelete,
   cacheCompareAndSetMany,
   cacheDel,
   cacheGet,
-  cacheSet,
   cacheSetIfAbsent,
+  cacheSetManyIfAbsent,
 } from "@/lib/storage/json-cache";
 import type {
   DisplayMessage,
@@ -74,7 +75,13 @@ function entryFor(meta: SessionMeta): SessionIndexEntry {
     updatedAt: meta.updatedAt,
     title: meta.title || "Obrolan Baru",
     displayEpoch: meta.displayEpoch ?? 0,
+    expiresAt: meta.expiresAt,
   };
+}
+
+function summaryFor(entry: SessionIndexEntry): SessionSummary {
+  const { expiresAt: _expiresAt, ...summary } = entry;
+  return summary;
 }
 
 function splitSession(session: SessionContext): SessionParts {
@@ -239,20 +246,36 @@ async function migrateLegacySession(
 
   const session = normalizeLegacySession(legacy);
   const parts = splitSession(session);
-  await Promise.all([
-    cacheSet(metaKey(ownerId, sessionId), parts.meta, SESSION_TTL_SECONDS),
-    cacheSet(
-      messagesKey(ownerId, sessionId),
-      parts.messages,
-      SESSION_TTL_SECONDS
-    ),
-    cacheSet(displayKey(ownerId, sessionId), parts.display, SESSION_TTL_SECONDS),
-  ]);
-  await cacheDel(legacySessionKey(ownerId, sessionId));
-  if (session.discoverable !== false) {
-    await touchSessionIndex(ownerId, session);
+  const result = await cacheCompareAndSetAndDelete(
+    legacySessionKey(ownerId, sessionId),
+    legacy,
+    [
+      { key: metaKey(ownerId, sessionId), value: parts.meta },
+      { key: messagesKey(ownerId, sessionId), value: parts.messages },
+      { key: displayKey(ownerId, sessionId), value: parts.display },
+    ],
+    SESSION_TTL_SECONDS
+  );
+  if (result === "ok") {
+    if (session.discoverable !== false) {
+      await touchSessionIndex(ownerId, session);
+    }
+    return session;
   }
-  return session;
+
+  // Another reader won the migration or the source disappeared. Read the
+  // split keys if they exist; never fall back to the deleted legacy object.
+  const migrated = await readMeta(ownerId, sessionId);
+  if (!migrated) return null;
+  const [messages, display] = await Promise.all([
+    cacheGet<SessionMessage[]>(messagesKey(ownerId, sessionId)),
+    cacheGet<DisplayMessage[]>(displayKey(ownerId, sessionId)),
+  ]);
+  return assembleSession({
+    meta: migrated,
+    messages: messages ?? [],
+    display: display ?? [],
+  });
 }
 
 export async function listSessionSummaries(
@@ -264,14 +287,17 @@ export async function listSessionSummaries(
   const summaries = await Promise.all(
     index.ids
       .slice(0, MAX_SESSION_INDEX_ENTRIES)
-      .map(async (id): Promise<SessionIndexEntry | null> => {
+      .map(async (id): Promise<SessionSummary | null> => {
         const cached = index.entries?.[id];
-        if (cached) return cached;
+        if (cached?.expiresAt && Date.parse(cached.expiresAt) <= Date.now()) {
+          return null;
+        }
+        if (cached) return summaryFor(cached);
 
         const meta = await cacheGet<SessionMeta>(metaKey(ownerId, id));
         if (meta && meta.ownerId === ownerId && meta.id === id) {
           if (Date.parse(meta.expiresAt) <= Date.now()) return null;
-          return entryFor(meta);
+          return summaryFor(entryFor(meta));
         }
 
         // Legacy entries stay discoverable until the session is opened.
@@ -282,11 +308,13 @@ export async function listSessionSummaries(
           return null;
         }
         if (Date.parse(legacy.expiresAt) <= Date.now()) return null;
-        return entryFor(splitSession(normalizeLegacySession(legacy)).meta);
+        return summaryFor(
+          entryFor(splitSession(normalizeLegacySession(legacy)).meta)
+        );
       })
   );
   return summaries.filter(
-    (summary): summary is SessionIndexEntry => summary !== null
+    (summary): summary is SessionSummary => summary !== null
   );
 }
 
@@ -334,24 +362,15 @@ export async function createSession(
 
   for (let attempt = 0; attempt < MAX_SESSION_WRITE_ATTEMPTS; attempt += 1) {
     if (
-      await cacheSetIfAbsent(
-        metaKey(ownerId, sessionId),
-        parts.meta,
+      await cacheSetManyIfAbsent(
+        [
+          { key: metaKey(ownerId, sessionId), value: parts.meta },
+          { key: messagesKey(ownerId, sessionId), value: parts.messages },
+          { key: displayKey(ownerId, sessionId), value: parts.display },
+        ],
         SESSION_TTL_SECONDS
       )
     ) {
-      await Promise.all([
-        cacheSet(
-          messagesKey(ownerId, sessionId),
-          parts.messages,
-          SESSION_TTL_SECONDS
-        ),
-        cacheSet(
-          displayKey(ownerId, sessionId),
-          parts.display,
-          SESSION_TTL_SECONDS
-        ),
-      ]);
       if (session.discoverable !== false) {
         await touchSessionIndex(ownerId, session);
       }

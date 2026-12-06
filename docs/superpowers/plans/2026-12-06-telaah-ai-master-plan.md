@@ -84,7 +84,7 @@ Active and completed slice plans:
 | Theory Qdrant population | Done | 41 chunks, 4096 dims, four domains |
 | Theory golden-set evaluation | Done | 27 questions; live route/retrieval/citation/safety 100%; 1/21 deterministic fallback |
 | Context isolation evaluation | Done | 13 offline scenarios + 5 live HTTP scenarios; 18/18 (PR #27) |
-| Session storage split | Done | meta/messages/display keys, atomic multi-key CAS, metadata-only list, lazy legacy migration |
+| Session storage split | Done | meta/messages/display keys, atomic multi-key CAS, metadata-only list, lazy legacy migration (PR #28) |
 | Harmonic knowledge collection | Blocked | empty after migration; re-ingest pending |
 | Document retrieval quality | Partial | 6/12; coverage/chunking/rerank gaps |
 | Historical valuation snapshots | Planned | provider field missing for some issuers |
@@ -311,7 +311,7 @@ Active and completed slice plans:
 
 ## Current Execution
 
-Active branch: `feat/session-storage-split`
+Active branch: `main`
 
 Completed:
 - theory QA merged (PR #14) and theory index live (PR #15);
@@ -326,11 +326,11 @@ Completed:
 - bounded rich-display persistence with owner-scoped GET/PUT and UI hydration (PR #24);
 - theory golden set + fixture/live evaluation; 27/27 live, 1/21 fallback (PR #26);
 - context isolation eval: 13/13 offline + 5/5 live (PR #27);
-- session storage split: meta/messages/display keys, atomic multi-key CAS, metadata-only list, on-demand UI hydration; live 5/5;
+- session storage split: meta/messages/display keys, atomic multi-key CAS, metadata-only list, on-demand UI hydration; live 5/5 (PR #28, merged);
 - 530 tests / 96 files, tsc clean, lint clean, build passing.
 
 Remaining:
-- fresh review/PR for session storage split;
+- document retrieval quality;
 - mixed theory + issuer facts;
 - binary image storage for large attachments;
 - client report payload removal;

@@ -1,7 +1,7 @@
 # Context Engine Progress Tracker
 
 **Last updated:** 2026-12-06  
-**Branch:** `feat/session-storage-split`  
+**Branch:** `main`  
 **Status:** Context Engine implemented with split server storage (meta/messages/display), metadata-only list, on-demand hydration, atomic CAS, bounded rich display, and context-isolation evaluation; localStorage remains a fallback cache.
 
 ## Source of truth
@@ -93,6 +93,7 @@
 - [x] Context isolation eval: 13 offline + 5 live scenarios (18/18).
 - [x] Submitted context eval reports: `latest-context-offline.*`, `latest-context-live.*`.
 - [x] Context isolation evaluation merged (PR #27).
+- [x] Session storage split merged (PR #28) and `main` pulled on `webos`.
 - [x] Session keys split: `session:meta`, `session:messages`, `session:display`; report key unchanged.
 - [x] `session-index:{owner}` stores metadata entries; list no longer reads transcripts or display.
 - [x] `cacheCompareAndSetMany` writes meta/messages/display in one Redis Lua script.
@@ -201,7 +202,7 @@ Run against `https://telaah.hiiamanop.my.id` on the feature branch:
 
 ## Next
 
-1. Fresh review/PR for session storage split.
+1. Improve document retrieval quality (next roadmap slice).
 2. Add binary/object storage for large attachments.
 3. Add durable history (SQLite/Postgres) so Redis restarts do not lose chats.
 4. Make Qdrant payload indexing idempotent.

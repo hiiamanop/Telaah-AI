@@ -88,7 +88,7 @@ Active and completed slice plans:
 | Harmonic knowledge collection | Blocked | empty after migration; re-ingest pending |
 | Document retrieval quality | Partial | 11/12, Recall@5 91.7%, MRR 0.819, nDCG@5 0.844; BBCA margin corpus gap remains (PR #29) |
 | Historical valuation snapshots | Planned | provider field missing for some issuers |
-| DCF intrinsic value | Partial | deterministic FCFF, TTM/annualized FCF, explicit assumptions, bear/base/bull, bank guard, report/context/UI integration; branch `feat/dcf-valuation`, PR pending |
+| DCF intrinsic value | Done | deterministic FCFF, TTM/annualized FCF, explicit assumptions, bear/base/bull, bank guard, report/context/UI integration (PR #31); production check ANTM available, BBCA unavailable, TLKM TTM |
 | Stockbit flow | Partial | access token valid; refresh token unavailable, so a re-login is needed when access expires |
 | Unit/period verifier | Partial | prompt rules + tests; deterministic verifier not complete |
 | Fine-tuning | Planned | no dataset/training |
@@ -332,11 +332,14 @@ Completed:
 - context isolation eval: 13/13 offline + 5/5 live (PR #27);
 - session storage split: meta/messages/display keys, atomic multi-key CAS, metadata-only list, on-demand UI hydration; live 5/5 (PR #28, merged);
 - document retrieval quality: 6/12 → 11/12; heading/index/rerank fixes; 5,871 chunks; index rebuilt on `webos` with `--all --rebuild` (PR #29, merged);
-- mixed theory + issuer facts: routing, separate citations, report theory context, fixture 12/12, live 12/12 with 0 fallback;
-- DCF intrinsic value: deterministic FCFF engine, TTM FCF, explicit assumptions, scenario + sensitivity output, bank and missing-data guards, report/context/UI integration; branch `feat/dcf-valuation`, verification and PR pending;
-- 581 tests / 99 files, tsc clean, lint clean, build passing.
+- mixed theory + issuer facts: routing, separate citations, report theory context, fixture 12/12, live 12/12 with 0 fallback (PR #30, merged);
+- DCF intrinsic value: deterministic FCFF engine, TTM FCF, explicit assumptions, scenario + sensitivity output, bank and missing-data guards, report/context/UI integration (PR #31, merged and deployed at `4dc1add`);
+- 582 tests / 99 files, tsc clean, lint clean, build passing.
 
 Remaining:
-- fresh review/PR for mixed theory + issuer facts;
 - binary image storage for large attachments;
 - client report payload removal;
+- deterministic unit/period/currency verifier;
+- fine-tuning, harmonic re-ingest, BBCA MD&A corpus, cross-encoder, historical valuation snapshots;
+- ops hardening (Ollama/pod auto-start, backup/restore, scheduled refresh);
+- demo scope frozen in `docs/DEMO_READINESS.md`.

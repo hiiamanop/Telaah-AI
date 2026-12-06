@@ -2,7 +2,7 @@
 
 **Last updated:** 2026-12-06  
 **Branch:** `feat/dcf-valuation`  
-**Status:** deterministic FCFF DCF implemented, integrated into reports, synthesis context, and the valuation UI. Banks/financials and insufficient-data cases return `unavailable`; no intrinsic value is fabricated.
+**Status:** merged in PR #31 and deployed on `webos` at `4dc1add`. Deterministic FCFF DCF is integrated into reports, synthesis context, and the valuation UI. Banks/financials and insufficient-data cases return `unavailable`; no intrinsic value is fabricated.
 
 ## Source of truth
 
@@ -47,7 +47,17 @@ Real open-market evidence collection (Yahoo provider, no fixture):
 | ANTM | `available` | 5 quarterly periods; latest FCF Rp 2.20T; shares 24.03B; net cash; base Rp 4,584.39/share, bear Rp 2,860.24, bull Rp 6,795.21; data quality `medium` because the four-quarter FCF history was incomplete |
 | BBCA | `unavailable` | DCF guard fired from issuer name despite missing provider sector: "DCF tidak cocok untuk bank/jasa keuangan" |
 
-The UI and synthesis integration are covered by TypeScript/build and unit tests; the full browser/API acceptance is recorded after deployment.
+### Production acceptance (2026-12-06)
+
+Deployed at `4dc1add` on `webos`:
+
+- `/api/health`: app/Redis/Qdrant/scraper ok, Stockbit degraded (known token limitation), documents 5,871 chunks.
+- `POST /api/analyze` ANTM: HTTP 200, `report.dcf.status = available`, `ev_dcf_01` present, `dataVersion = 10`.
+- `POST /api/analyze` BBCA: HTTP 200, `report.dcf.status = unavailable` with the bank reason and no scenarios.
+- `POST /api/analyze` TLKM: HTTP 200, `report.dcf.status = available`, `fcfBasis = ttm`, data quality `high`.
+- Mixed `/api/qa` "RSI ANTM 52,5 apa artinya?": HTTP 200, `usedFallback = false`, theory citation `theory_...`, fact citation `ev_tech_01`.
+- Pure theory `/api/qa` "Apa itu PER?": HTTP 200 with cited theory answer.
+- Session create/list, active symbol, and rich-display PUT/GET returned the report including `dcf`.
 
 ## Verification
 

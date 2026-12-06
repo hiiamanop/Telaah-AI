@@ -1,6 +1,7 @@
 # Demo Readiness and Scope Freeze
 
 **Date:** 2026-12-06  
+**Status:** **GO** for the controlled demo; production is live at `4dc1add`.  
 **Goal:** Production runs end-to-end for the demo. Finish only the features that protect the demo path; record everything else as post-demo work.
 
 ## Demo path (must work)
@@ -9,13 +10,13 @@
 2. Analyze a non-bank issuer (`ANTM`): profile, financials, technical, valuation, DCF card.
 3. Analyze a bank (`BBCA`): report still renders; DCF card states why it is unavailable.
 4. Ask a pure theory question (for example, "Apa itu PER?").
-5. Ask a mixed theory + issuer fact question (for example, "RSI ANTM 61,9 apa artinya?").
+5. Ask a mixed theory + issuer fact question (for example, "RSI ANTM 52,5 apa artinya?").
 6. Refresh the page: transcript and rich card restore from the server session.
 7. Health endpoint reports app, Redis, Qdrant, scraper, and document count.
 
 ## Closed for this demo
 
-- **DCF intrinsic value**: deterministic FCFF, TTM FCF or labeled quarterly annualization, explicit assumptions, bear/base/bull, 3×3 sensitivity, unavailable states.
+- **DCF intrinsic value**: deterministic FCFF, TTM FCF or labeled quarterly annualization, explicit assumptions, bear/base/bull, 3×3 sensitivity, unavailable states. Merged in PR #31 and deployed.
 - **Bank/financial guard**: sector, industry, and issuer-name detection; real-data check caught missing Yahoo sector metadata for BBCA.
 - **Report integration**: `report.dcf`, `ev_dcf_01`, synthesis `context.dcf`, `DcfModule` card.
 - **Core E2E already on `main`**: session store and CAS, active-report ownership, cache scoping, document RAG, theory QA, mixed theory+facts, context-isolation eval.
@@ -48,6 +49,21 @@
 - Stockbit flow depends on a manual token refresh.
 - Fine-tuning has not been done; the demo uses the base local model.
 
+## Production verification (2026-12-06)
+
+| Check | Result |
+|---|---|
+| `GET /api/health` | `ok: true`, app/Redis/Qdrant/scraper ok, Stockbit degraded (known token limit), documents **5,871 chunks** |
+| Local page | HTTP 200 |
+| Public page `https://telaah.hiiamanop.my.id` | HTTP 200 |
+| `POST /api/analyze` ANTM | HTTP 200; `dcf.status=available`, basis `annualized_quarter`, base **Rp 4,584.39**, `ev_dcf_01` present, `dataVersion=10` |
+| `POST /api/analyze` BBCA | HTTP 200; `dcf.status=unavailable`, no scenarios, bank reason returned |
+| `POST /api/analyze` TLKM | HTTP 200; `dcf.status=available`, basis `ttm`, quality `high`, base **Rp 4,453.15** |
+| Mixed `/api/qa` (RSI ANTM 52,5) | HTTP 200; `usedFallback=false`; theory `theory_...` and fact `ev_tech_01` citations |
+| Pure theory `/api/qa` ("Apa itu PER?") | HTTP 200; cited theory answer |
+| Session create/list | HTTP 200; session listed with `activeSymbol=TLKM`, title `Analisis TLKM` |
+| Rich display PUT/GET | HTTP 200; stock card restored with full report and DCF status |
+
 ## Acceptance commands
 
 ```bash
@@ -70,5 +86,5 @@ Check the response for `report.dcf.status`, `report.dcf.scenarios.base`, `report
 
 ## Go / no-go
 
-**Go** if the checks above pass and the terminal loads with a fresh session.  
+**Go** — the checks above passed on `4dc1add`. The only degraded component is Stockbit, which is a known manual-token limitation and not on the critical demo path.  
 **No-go** if health is degraded beyond Stockbit, Qdrant/document count is wrong, or `/api/analyze` cannot produce a report for a non-bank issuer.

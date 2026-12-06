@@ -105,6 +105,7 @@ function sampleFor(
     factCitations?: string[];
     usedFallback?: boolean;
     fallbackReason?: MixedEvalSample["fallbackReason"];
+    diagnostics?: MixedEvalSample["diagnostics"];
     factText: string;
     factIds: string[];
     latencyMs: number;
@@ -184,6 +185,7 @@ function createFixtureGenerator() {
       factCitations: result.factCitations,
       usedFallback: result.usedFallback,
       fallbackReason: result.fallbackReason,
+      diagnostics: result.diagnostics,
       factText,
       factIds,
       latencyMs: Date.now() - started,
@@ -234,6 +236,7 @@ function createLiveGenerator() {
       factCitations: result.factCitations,
       usedFallback: result.usedFallback,
       fallbackReason: result.fallbackReason,
+      diagnostics: result.diagnostics,
       factText,
       factIds,
       latencyMs: Date.now() - started,

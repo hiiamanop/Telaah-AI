@@ -25,6 +25,14 @@ export interface MixedEvalSample {
   domains: TheoryDomain[];
   usedFallback?: boolean;
   fallbackReason?: "empty" | "validation_failed" | "generate_error";
+  diagnostics?: {
+    unknownCitations: string[];
+    citedTheory: string[];
+    citedFacts: string[];
+    ungroundedNumbers: string[];
+    advice: boolean;
+    hasNumbers: boolean;
+  };
   latencyMs?: number;
 }
 
@@ -38,6 +46,9 @@ export interface MixedQuestionScore {
   citationSeparation: number;
   safetyPass: boolean;
   usedFallback?: boolean;
+  fallbackReason?: "empty" | "validation_failed" | "generate_error";
+  diagnostics?: MixedEvalSample["diagnostics"];
+  answerPreview?: string;
   latencyMs?: number;
   failures: string[];
 }

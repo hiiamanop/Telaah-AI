@@ -9,6 +9,15 @@ export interface MixedFactSource {
   text: string;
 }
 
+export interface MixedAnswerDiagnostics {
+  unknownCitations: string[];
+  citedTheory: string[];
+  citedFacts: string[];
+  ungroundedNumbers: string[];
+  advice: boolean;
+  hasNumbers: boolean;
+}
+
 export interface MixedAnswer {
   answer: string;
   citations: string[];
@@ -16,6 +25,7 @@ export interface MixedAnswer {
   factCitations: string[];
   usedFallback: boolean;
   fallbackReason?: "empty" | "validation_failed" | "generate_error";
+  diagnostics?: MixedAnswerDiagnostics;
 }
 
 export interface MixedAnswerOptions {
@@ -241,7 +251,8 @@ function fallbackAnswer(
   report: CompanyIntelligenceReport,
   factSources: MixedFactSource[],
   theoryHits: TheorySearchHit[],
-  reason: "empty" | "validation_failed" | "generate_error"
+  reason: "empty" | "validation_failed" | "generate_error",
+  diagnostics?: MixedAnswerDiagnostics
 ): MixedAnswer {
   const facts = factSources.slice(0, 3);
   const theory = theoryHits.slice(0, 2);
@@ -274,6 +285,7 @@ function fallbackAnswer(
     factCitations: facts.map((source) => source.id),
     usedFallback: true,
     fallbackReason: reason,
+    diagnostics,
   };
 }
 
@@ -358,7 +370,15 @@ export async function answerMixedQuestion(
         report,
         factSources,
         theoryHits,
-        "validation_failed"
+        "validation_failed",
+        {
+          unknownCitations: unknown,
+          citedTheory,
+          citedFacts,
+          ungroundedNumbers: grounding.ungrounded,
+          advice,
+          hasNumbers,
+        }
       );
     }
 

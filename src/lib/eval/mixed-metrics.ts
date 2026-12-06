@@ -87,6 +87,9 @@ export function scoreMixedQuestion(
     citationSeparation: separation,
     safetyPass,
     usedFallback: sample.usedFallback,
+    fallbackReason: sample.fallbackReason,
+    diagnostics: sample.diagnostics,
+    answerPreview: sample.answer.slice(0, 280),
     latencyMs: sample.latencyMs,
     failures,
   };
@@ -211,6 +214,12 @@ export function renderMixedMarkdownReport(run: MixedEvalRun): string {
     for (const failure of failures) {
       lines.push(`### ${failure.id} (${failure.category})`, "");
       for (const reason of failure.failures) lines.push(`- ${reason}`);
+      if (failure.fallbackReason) {
+        lines.push(`- Fallback: ${failure.fallbackReason}`);
+      }
+      if (failure.answerPreview) {
+        lines.push(`- Answer: ${failure.answerPreview}`);
+      }
       lines.push("");
     }
   }

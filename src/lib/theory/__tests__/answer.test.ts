@@ -25,12 +25,18 @@ const embed = async () => [0.1, 0.2];
 describe("theory answer service", () => {
   it("does not answer issuer fact questions", async () => {
     const generate = vi.fn(async () => "should not run");
-    const result = await answerTheoryQuestion("Harga BBCA sekarang?", {
-      store: storeFor(fundamental),
-      embed,
-      generate,
-    });
-    expect(result).toBeNull();
+    for (const question of [
+      "Harga BBCA sekarang?",
+      "Apa itu valuasi bbca?",
+      "Jelaskan bisnis Bank Mandiri",
+    ]) {
+      const result = await answerTheoryQuestion(question, {
+        store: storeFor(fundamental),
+        embed,
+        generate,
+      });
+      expect(result).toBeNull();
+    }
     expect(generate).not.toHaveBeenCalled();
   });
 
@@ -75,6 +81,21 @@ describe("theory answer service", () => {
     expect(result?.usedFallback).toBe(true);
     expect(result?.answer).toContain(technical.title);
     expect(result?.answer).toContain(technical.evidenceId);
+  });
+
+  it("rejects foreign citations, issuer names, and prices from the model", async () => {
+    const generate = vi.fn(
+      async () => "BBCA Rp 9.000 [theory_foreign]"
+    );
+    const result = await answerTheoryQuestion("Apa itu RSI?", {
+      store: storeFor(technical),
+      embed,
+      generate,
+    });
+    expect(result?.usedFallback).toBe(true);
+    expect(result?.answer).not.toContain("theory_foreign");
+    expect(result?.answer).not.toContain("BBCA");
+    expect(result?.answer).not.toContain("Rp");
   });
 
   it("returns a safe message for an empty theory result", async () => {

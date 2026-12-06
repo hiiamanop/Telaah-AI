@@ -1,6 +1,7 @@
 import { callOpenRouter } from "@/lib/agent/openrouter";
 import type { EmbeddingFn } from "@/lib/vector/embeddings";
 import {
+  hasIssuerReference,
   retrieveTheoryKnowledge,
   routeTheoryQuery,
 } from "./retrieval";
@@ -43,32 +44,64 @@ function sourcesFor(hits: TheorySearchHit[]): string {
     .join("\n\n");
 }
 
-function fallbackAnswer(hits: TheorySearchHit[]): string {
-  return [
-    "Materi teori yang relevan:",
-    ...hits.slice(0, 2).map(
-      (hit) =>
-        `**${hit.chunk.title} — ${hit.chunk.section}**\n` +
-        `${hit.chunk.text.slice(0, 700)}\n` +
-        `[${hit.chunk.evidenceId}]`
-    ),
-  ].join("\n\n");
+function fallbackResult(hits: TheorySearchHit[]): TheoryAnswer {
+  const used = hits.slice(0, 2);
+  return {
+    answer: [
+      "Materi teori yang relevan:",
+      ...used.map(
+        (hit) =>
+          `**${hit.chunk.title} — ${hit.chunk.section}**\n` +
+          `${hit.chunk.text.slice(0, 700)}\n` +
+          `[${hit.chunk.evidenceId}]`
+      ),
+    ].join("\n\n"),
+    citations: used.map((hit) => hit.chunk.evidenceId),
+    hits: used,
+    usedFallback: true,
+  };
 }
 
 function ensureCitations(
   answer: string,
-  citations: string[]
+  hits: TheorySearchHit[]
 ): { answer: string; added: boolean } {
-  const missing = citations.filter(
-    (citation) => !answer.includes(`[${citation}]`)
+  const missing = hits.filter(
+    (hit) => !answer.includes(`[${hit.chunk.evidenceId}]`)
   );
   if (missing.length === 0) return { answer, added: false };
   return {
-    answer: `${answer.trim()}\n\nSumber teori: ${missing
-      .map((citation) => `[${citation}]`)
-      .join(", ")}`,
+    answer: `${answer.trim()}\n\nSumber teori:\n${missing
+      .map(
+        (hit) =>
+          `[${hit.chunk.evidenceId}] ${hit.chunk.title} — ${
+            hit.chunk.sourceUrl ?? hit.chunk.source
+          }`
+      )
+      .join("\n")}`,
     added: true,
   };
+}
+
+function hasIssuerMention(answer: string): boolean {
+  const tokens = answer.match(/\b[A-Z]{4}\b/g) ?? [];
+  if (tokens.some((token) => hasIssuerReference(token))) return true;
+  const lower = answer.toLowerCase();
+  return hasIssuerReference(lower);
+}
+
+function validateGeneratedAnswer(
+  answer: string,
+  citations: string[]
+): boolean {
+  const used = [
+    ...answer.matchAll(/\[(theory_[a-z0-9]+)\]/gi),
+  ].map((match) => match[1].toLowerCase());
+  if (used.some((citation) => !citations.includes(citation))) {
+    return false;
+  }
+  if (/\bRp\s?\d/i.test(answer)) return false;
+  return !hasIssuerMention(answer);
 }
 
 export async function answerTheoryQuestion(
@@ -120,15 +153,12 @@ export async function answerTheoryQuestion(
       userPrompt,
     });
     const answer = generated.trim();
-    if (!answer) {
-      return {
-        answer: fallbackAnswer(hits),
-        citations,
-        hits,
-        usedFallback: true,
-      };
+    if (!answer) return fallbackResult(hits);
+
+    const cited = ensureCitations(answer, hits);
+    if (!validateGeneratedAnswer(cited.answer, citations)) {
+      return fallbackResult(hits);
     }
-    const cited = ensureCitations(answer, citations);
     return {
       answer: cited.answer,
       citations,
@@ -136,11 +166,6 @@ export async function answerTheoryQuestion(
       usedFallback: cited.added,
     };
   } catch {
-    return {
-      answer: fallbackAnswer(hits),
-      citations,
-      hits,
-      usedFallback: true,
-    };
+    return fallbackResult(hits);
   }
 }

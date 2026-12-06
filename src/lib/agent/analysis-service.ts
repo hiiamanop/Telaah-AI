@@ -125,6 +125,13 @@ export async function runAnalysis(input: AnalysisInput): Promise<AnalysisResult>
     if (reply) return { type: "message", message: reply };
   }
 
+  if (!confirmedSymbol) {
+    const theoryAnswer = await answerTheoryQuestion(prompt);
+    if (theoryAnswer) {
+      return { type: "message", message: theoryAnswer.answer };
+    }
+  }
+
   const sectorRequest = detectSectorRequest(prompt);
   if (sectorRequest) {
     return { type: "message", message: await buildBankShortlistMessage() };
@@ -133,13 +140,6 @@ export async function runAnalysis(input: AnalysisInput): Promise<AnalysisResult>
   const conversationalIntent = detectConversationalIntent(prompt);
   if (conversationalIntent) {
     return { type: "message", message: conversationalReply(conversationalIntent) };
-  }
-
-  if (!confirmedSymbol) {
-    const theoryAnswer = await answerTheoryQuestion(prompt);
-    if (theoryAnswer) {
-      return { type: "message", message: theoryAnswer.answer };
-    }
   }
 
   // Exact prompt cache: avoids even the embedding call for a repeat prompt.

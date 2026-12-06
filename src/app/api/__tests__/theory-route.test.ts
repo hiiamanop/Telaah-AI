@@ -2,9 +2,11 @@ import { describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   answerTheoryQuestion: vi.fn(async (question: string) =>
-    question.includes("RSI")
+    question.includes("RSI") || question.includes("rasio perbankan")
       ? {
-          answer: "RSI mengukur momentum. [theory_test]",
+          answer: question.includes("RSI")
+            ? "RSI mengukur momentum. [theory_test]"
+            : "Penjelasan teori. [theory_test]",
           citations: ["theory_test"],
           hits: [],
           usedFallback: false,
@@ -55,5 +57,13 @@ describe("/api/analyze theory route", () => {
     expect(mocks.answerTheoryQuestion).toHaveBeenCalledWith(
       "rekomendasi saham teknologi"
     );
+  });
+
+  it("answers a bank concept before the bank shortlist shortcut", async () => {
+    const response = await POST(request("Apa itu rasio perbankan?") as any);
+    const body = await response.json();
+    expect(response.status).toBe(200);
+    expect(body.assistantMessage).toContain("Penjelasan teori");
+    expect(body.assistantMessage).not.toContain("shortlist");
   });
 });

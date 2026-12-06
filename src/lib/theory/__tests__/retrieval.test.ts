@@ -44,9 +44,26 @@ describe("theory routing", () => {
     expect(routeTheoryQuery("Apa itu VWAP?").useTheory).toBe(true);
   });
 
-  it("allows interpretation of an issuer's technical value", () => {
-    expect(routeTheoryQuery("RSI BBCA 72, apa artinya?").useTheory).toBe(true);
+  it("treats issuer references as issuer facts, even with interpretation words", () => {
+    expect(routeTheoryQuery("RSI BBCA 72, apa artinya?").useTheory).toBe(false);
+    expect(routeTheoryQuery("Apa itu valuasi bbca?").useTheory).toBe(false);
+    expect(routeTheoryQuery("Jelaskan bisnis Bank Mandiri").useTheory).toBe(
+      false
+    );
+  });
+
+  it("routes index and market acronyms as theory", () => {
+    expect(routeTheoryQuery("Apa itu IHSG?").useTheory).toBe(true);
+    expect(routeTheoryQuery("Apa itu RUPS?").useTheory).toBe(true);
+    expect(routeTheoryQuery("Apa itu KSEI?").useTheory).toBe(true);
     expect(routeTheoryQuery("Apa itu nilai buku?").useTheory).toBe(true);
+  });
+
+  it("does not treat generic stock questions as theory", () => {
+    expect(routeTheoryQuery("Apa itu saham?").useTheory).toBe(false);
+    expect(
+      routeTheoryQuery("Bagaimana prospek saham teknologi?").useTheory
+    ).toBe(false);
   });
 
   it("infers mixed domains for a mixed conceptual question", () => {

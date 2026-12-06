@@ -121,12 +121,12 @@ BM25 snapshots · market file cache · optional durable session DB
 | Embeddings | OpenCode Go `qwen3-embedding-8b`, 4096 dimensions |
 | Document collection | Qdrant `telaah_document_chunks`, 2,529 points |
 | BM25 | `data/rag_index/bm25.json`, 2,529 chunks |
-| Theory collection | Partial: `telaah_theory_chunks`, corpus/chunking/store/retrieval/CLI implemented; index not yet populated and synthesis/UI/eval pending |
+| Theory collection | Partial: `telaah_theory_chunks`, corpus/chunking/store/retrieval/answer/CLI implemented; index not yet populated and confirmed-symbol QA/UI/eval pending |
 | Harmonic knowledge | Specialized technical RAG collection; empty after migration and requires re-ingest |
 | Session store | Partial: server store, signed owner cookie, and QA history isolation implemented; active-report ownership and analysis-cache scoping pending |
 | Fine-tuning | Planned; base model is used today |
 | Deployment | Podman pod: app, Redis, Qdrant, scraper, Cloudflare Tunnel |
-| Tests | 377 passing in 77 files |
+| Tests | 381 passing in 77 files |
 | Live eval | 30/37 latest full run; 33/37 and 32/37 in prior runs |
 
 ---
@@ -897,7 +897,7 @@ Evaluation is offline and separate from the request path.
 
 The current implementation has:
 
-- 377 passing tests in 77 files;
+- 381 passing tests in 77 files;
 - clean typecheck;
 - zero lint errors;
 - theory corpus/chunking/store/retrieval/CLI foundation;

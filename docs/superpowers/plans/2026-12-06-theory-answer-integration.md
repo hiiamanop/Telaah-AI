@@ -89,7 +89,7 @@ Rules:
 
 - default limit 3;
 - retrieve with `retrieveTheoryKnowledge`;
-- if no hits: return `null` or a fixed "belum tersedia" answer with no citations; choose `null` so the normal no-symbol response can explain that theory is unavailable;
+- if no hits: return a fixed "belum tersedia" answer with no citations, so a conceptual question never falls back to a ticker request;
 - model RAG prompt: formal Indonesian, answer only from sources, cite `[theory_...]`, no issuer facts/prices/targets, mention limitations;
 - if model response lacks citations, append a `Sumber` block with retrieved evidence IDs;
 - on model error, return a deterministic summary built from the top 2 chunks plus citations;

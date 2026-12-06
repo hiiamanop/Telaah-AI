@@ -5,6 +5,7 @@ import type { FlowLensAnalysis } from "../quant/flow";
 import type { TechnicalAnalysisResult } from "../quant/indicators";
 import type { RedFlagAnalysisResult } from "../quant/integrity";
 import type { TradingPlanResult } from "../quant/tradingPlan";
+import type { DcfResult } from "../quant/dcf";
 import type {
   CompanyOverview,
   CommodityLensData,
@@ -78,6 +79,22 @@ export interface SynthesisContext {
     basis: string | null;
     financialCurrency: string | null;
   };
+  dcf: {
+    status: DcfResult["status"];
+    reason: string | null;
+    dataQuality: DcfResult["dataQuality"];
+    asOfDate: string | null;
+    assumptions: DcfResult["assumptions"] | null;
+    scenarios: Array<{
+      name: "bear" | "base" | "bull";
+      growthRate: number;
+      discountRate: number;
+      terminalGrowth: number;
+      intrinsicValuePerShare: number;
+      upsidePct: number | null;
+    }> | null;
+    warnings: string[];
+  } | null;
   peerLens: {
     status: PeerLensData["status"];
     basis: string;
@@ -371,6 +388,30 @@ function buildValuationContext(
   };
 }
 
+function buildDcfContext(
+  dcf: DcfResult | undefined
+): SynthesisContext["dcf"] {
+  if (!dcf) return null;
+  return {
+    status: dcf.status,
+    reason: dcf.reason ?? null,
+    dataQuality: dcf.dataQuality,
+    asOfDate: dcf.asOfDate,
+    assumptions: dcf.assumptions ?? null,
+    scenarios: dcf.scenarios
+      ? Object.values(dcf.scenarios).map((scenario) => ({
+          name: scenario.name,
+          growthRate: scenario.growthRate,
+          discountRate: scenario.discountRate,
+          terminalGrowth: scenario.terminalGrowth,
+          intrinsicValuePerShare: scenario.intrinsicValuePerShare,
+          upsidePct: scenario.upsidePct,
+        }))
+      : null,
+    warnings: safeArray(dcf.warnings),
+  };
+}
+
 function buildPeerContext(
   peerLens: PeerLensData | undefined
 ): SynthesisContext["peerLens"] {
@@ -661,6 +702,7 @@ export function buildSynthesisContext(
       latestPeriodLabel
     ),
     valuation: buildValuationContext(valuation),
+    dcf: buildDcfContext(evidence.dcf),
     peerLens: buildPeerContext(evidence.peerLens),
     flowLens: buildFlowContext(evidence.flowLens),
     technical: buildTechnicalContext(evidence.technical),

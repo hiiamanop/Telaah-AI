@@ -16,6 +16,8 @@ export interface NormalizedFinancialPeriod {
   debtToEquity: number | null;
   cashFlowOperating: number | null;
   freeCashFlow: number | null;
+  /** Ordinary shares outstanding reported with the period; not FX-adjusted. */
+  sharesOutstanding?: number | null;
 }
 
 export interface FinancialHealthAnalysis {
@@ -113,6 +115,7 @@ export function analyzeFinancialHealth(
         debtToEquity: null,
         cashFlowOperating: null,
         freeCashFlow: null,
+        sharesOutstanding: null,
       };
 
       return {
@@ -190,6 +193,11 @@ export function analyzeFinancialHealth(
       debtToEquity: d2e,
       cashFlowOperating: q.operating_cash_flow ?? null,
       freeCashFlow: q.free_cash_flow ?? null,
+      sharesOutstanding:
+        typeof q.financials_sector_metrics?.ordinary_shares === "number" &&
+        Number.isFinite(q.financials_sector_metrics.ordinary_shares)
+          ? q.financials_sector_metrics.ordinary_shares
+          : null,
     };
   });
 

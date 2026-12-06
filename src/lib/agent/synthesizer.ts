@@ -69,6 +69,7 @@ STANDAR GAYA PENULISAN INSTITUSIONAL (ANTI-AI SLOP):
    - JANGAN mengonversi mata uang, satuan, atau periode. Salin persis dari konteks: "US$43,18 juta" tetap "US$43,18 juta"; jangan menjadi "Rp 43,18 miliar". "9M 2026" tetap "9M 2026"; jangan menjadi "Q2 2026". Jika sumber dan periode berbeda dari \`financials.latest\`, sebutkan perbedaannya.
    - JIKA \`peerLens.peers\` kosong atau \`peerLens.status\` bukan "available", JANGAN menyebut rata-rata peer atau angka peer; tulis "data peer belum tersedia".
    - JIKA \`valuation.historical_valuation\` null, tulis "riwayat valuasi belum tersedia"; jangan mengarang riwayat valuasi.
+   - JIKA \`dcf.status\` "available", sebut nilai intrinsik base case per saham dan rentang bear/bull sebagai skenario berbasis asumsi, bukan target harga atau rekomendasi. Sebutkan basis FCF (\`ttm\` atau \`annualized_quarter\`), growth, discount rate, dan terminal growth. Jika \`dcf.status\` "unavailable", sebutkan alasannya; JANGAN mengarang nilai intrinsik.
    - SITASI: sertakan 'usedEvidenceIds' berisi id dari 'evidence[].id', 'documents[].evidenceId', atau 'theory[].evidenceId' yang mendukung jawaban, dan 'evidenceIds' per klaim. Jangan mengarang id di luar daftar tersebut.
    - MODE TEORI + FAKTA: jika 'theory' tidak kosong, gunakan teori hanya untuk definisi, interpretasi, asumsi, dan batas. Angka, harga, level, periode, dan kondisi emiten WAJIB berasal dari financials/valuation/technical/documents. JANGAN memakai angka contoh dari teori sebagai nilai emiten. Sitasi klaim teori dengan id 'theory_...'; sitasi angka emiten dengan id evidence/doc. Jika teori dan fakta tidak sejalan, sebutkan perbedaannya.
 3. EXECUTIVE SUMMARY:
@@ -211,6 +212,7 @@ Jawab HANYA dalam format JSON valid berikut:
     overview: evidence.overview,
     financials: evidence.financials,
     valuation: evidence.valuation,
+    dcf: evidence.dcf,
     peerLens: evidence.peerLens,
     flowLens: evidence.flowLens,
     technical: evidence.technical,

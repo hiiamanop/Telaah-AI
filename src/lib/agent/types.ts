@@ -3,6 +3,7 @@ import { FinancialHealthAnalysis } from "../quant/financials";
 import { FlowLensAnalysis } from "../quant/flow";
 import { RedFlagAnalysisResult } from "../quant/integrity";
 import { TradingPlanResult, HorizonPlan, TimeHorizonKey } from "../quant/tradingPlan";
+import type { DcfResult } from "../quant/dcf";
 import {
   CompanyOverview,
   ValuationData,
@@ -21,7 +22,7 @@ import type { TheoryDomain } from "../theory/types";
 export type AnalysisMode = "quick" | "full";
 
 export const REPORT_DATA_SOURCE = "open-market";
-export const REPORT_DATA_VERSION = 9;
+export const REPORT_DATA_VERSION = 10;
 
 /**
  * Manual update for a period the provider has not ingested yet. This is a
@@ -136,6 +137,7 @@ export interface CompanyIntelligenceReport {
   overview?: CompanyOverview;
   financials: FinancialHealthAnalysis;
   valuation?: ValuationData;
+  dcf?: DcfResult;
   peerLens?: PeerLensData;
   flowLens: FlowLensAnalysis;
   technical: TechnicalAnalysisResult;

@@ -523,7 +523,7 @@ retrieval coverage, context coverage, numeric grounding, unit/currency/period co
 
 ### 19.3 Current baseline
 
-- 422 tests / 84 files at the image-report slice;
+- 424 tests / 84 files at the image-report slice;
 - clean typecheck and lint;
 - 37-question analysis eval: 30–33/37 across live runs;
 - document retrieval: 6/12;
@@ -578,7 +578,7 @@ Operational gaps:
 
 ## 22. Architectural boundaries
 
-1. Image analysis path is a legacy inline pipeline; unify later.
+1. Image analysis uses an inline vision/synthesis pipeline; its report ownership is unified with the text path.
 2. `/api/qa` prefers the server-session active report, with a client-report compatibility fallback; pure theory and server-owned chat are integrated incrementally.
 3. `/api/compare` has its own provider-level pipeline; no document/theory RAG.
 4. Ingestion coverage: IDX filings adapter exists; news/scheduled refresh incomplete.

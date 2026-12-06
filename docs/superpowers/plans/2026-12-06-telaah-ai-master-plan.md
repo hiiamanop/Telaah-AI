@@ -283,7 +283,7 @@ Completed:
 - analysis exact cache and Qdrant report cache session-scoped (PR #17);
 - session writes use Redis Lua CAS with bounded retries and 409 conflicts (PR #18);
 - image final-report and cache-hit paths now persist active reports;
-- 422 tests / 84 files, tsc clean, lint clean, build passing.
+- 424 tests / 84 files, tsc clean, lint clean, build passing.
 
 Remaining:
 - fresh review/PR for image report ownership;

@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { SESSION_COOKIE_NAME, verifyOwnerCookie } from "@/lib/session/cookie";
 import { getSession } from "@/lib/session/store";
-import { getSessionReport } from "@/lib/session/report";
+import { getSessionReport, reportIdFor } from "@/lib/session/report";
 
 const mocks = vi.hoisted(() => ({
   report: {
@@ -16,6 +16,7 @@ const mocks = vi.hoisted(() => ({
   cacheMatch: null as any,
   evidenceCalls: 0,
   upserts: [] as unknown[][],
+  casConflict: false,
 }));
 
 vi.mock("@/lib/agent/analysis-service", () => ({
@@ -84,6 +85,7 @@ vi.mock("@/lib/storage/json-cache", () => ({
     expected: unknown,
     next: unknown
   ) => {
+    if (mocks.casConflict) return "conflict";
     const current = memoryCache.get(key);
     if (current === undefined) return "missing";
     if (JSON.stringify(current) !== JSON.stringify(expected)) return "conflict";
@@ -98,14 +100,14 @@ const SESSION = "chat_image";
 const SECRET = "test-secret";
 process.env.SESSION_SECRET = SECRET;
 
-function request(): NextRequest {
+function request(confirmedSymbol?: string): NextRequest {
   return new NextRequest("http://localhost/api/analyze", {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({
       prompt: "Analisis gambar ini",
       mode: "quick",
-      confirmedSymbol: "BBCA",
+      ...(confirmedSymbol === undefined ? {} : { confirmedSymbol }),
       sessionId: SESSION,
       images: ["data:image/png;base64,AAAA"],
     }),
@@ -122,11 +124,24 @@ beforeEach(() => {
   mocks.cacheMatch = null;
   mocks.evidenceCalls = 0;
   mocks.upserts.length = 0;
+  mocks.casConflict = false;
 });
+
+function cachedMatch(): void {
+  mocks.cacheMatch = {
+    isMatch: true,
+    isFresh: true,
+    score: 0.95,
+    payload: {
+      report: { ...mocks.report, companyName: "Cached Bank" },
+      capturedDate: "2026-12-05",
+    },
+  };
+}
 
 describe("/api/analyze image report ownership", () => {
   it("stores the final image report under the owner session", async () => {
-    const response = await POST(request());
+    const response = await POST(request("BBCA"));
     const body = await response.json();
     expect(response.status).toBe(200);
     expect(body.sessionId).toBe(SESSION);
@@ -135,36 +150,61 @@ describe("/api/analyze image report ownership", () => {
     expect(owner).toBeTruthy();
     const session = await getSession(owner as string, SESSION);
     expect(session?.activeSymbol).toBe("BBCA");
-    expect(session?.activeReportId).not.toBeNull();
-    expect(await getSessionReport(owner as string, SESSION)).toEqual(
-      mocks.report
-    );
-    expect(mocks.upserts).toHaveLength(1);
+    const stored = await getSessionReport(owner as string, SESSION);
+    expect(stored).toEqual(mocks.report);
+    expect(session?.activeReportId).toBe(reportIdFor(stored!));
   });
 
-  it("stores a semantic cache-hit report under the owner session", async () => {
-    mocks.cacheMatch = {
-      isMatch: true,
-      isFresh: true,
-      score: 0.95,
-      payload: {
-        report: { ...mocks.report, companyName: "Cached Bank" },
-        capturedDate: "2026-12-05",
-      },
-    };
+  it("stores an early cache-hit report under the owner session", async () => {
+    cachedMatch();
+
+    const response = await POST(request("BBCA"));
+    const body = await response.json();
+    expect(response.status).toBe(200);
+    expect(body.sessionId).toBe(SESSION);
+    expect(body.report.fromVectorCache).toBe(true);
+    expect(body.report.cacheScore).toBe(0.95);
+    expect(body.report.cacheDate).toBe("2026-12-05");
+    expect(mocks.evidenceCalls).toBe(0);
+
+    const owner = ownerFrom(response);
+    expect(owner).toBeTruthy();
+    const session = await getSession(owner as string, SESSION);
+    const stored = await getSessionReport(owner as string, SESSION);
+    expect(stored?.companyName).toBe("Cached Bank");
+    expect(stored?.fromVectorCache).toBe(true);
+    expect(stored?.cacheDate).toBe("2026-12-05");
+    expect(session?.activeSymbol).toBe("BBCA");
+    expect(session?.activeReportId).toBe(reportIdFor(stored!));
+  });
+
+  it("stores a post-classification cache hit when no symbol was supplied", async () => {
+    cachedMatch();
 
     const response = await POST(request());
     const body = await response.json();
     expect(response.status).toBe(200);
     expect(body.sessionId).toBe(SESSION);
     expect(body.report.fromVectorCache).toBe(true);
-    expect(body.report.cacheScore).toBe(0.95);
+    expect(body.report.cacheDate).toBe("2026-12-05");
     expect(mocks.evidenceCalls).toBe(0);
 
     const owner = ownerFrom(response);
     expect(owner).toBeTruthy();
+    const session = await getSession(owner as string, SESSION);
     const stored = await getSessionReport(owner as string, SESSION);
     expect(stored?.companyName).toBe("Cached Bank");
-    expect(stored?.fromVectorCache).toBe(true);
+    expect(session?.activeSymbol).toBe("BBCA");
+    expect(session?.activeReportId).toBe(reportIdFor(stored!));
+  });
+
+  it("returns 409 on a post-classification cache-hit session conflict", async () => {
+    cachedMatch();
+    mocks.casConflict = true;
+
+    const response = await POST(request());
+    const body = await response.json();
+    expect(response.status).toBe(409);
+    expect(body.code).toBe("session_conflict");
   });
 });

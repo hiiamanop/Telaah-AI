@@ -36,8 +36,14 @@ async function persistActiveReport(
   if (!existing) {
     await createSession(ownerId, sessionId);
   }
-  const symbol = report.symbol.toUpperCase();
-  const activeReportId = await storeSessionReport(ownerId, sessionId, report);
+  const symbol = report.symbol.toUpperCase().replace(/\.JK$/, "");
+  const normalizedReport =
+    report.symbol === symbol ? report : { ...report, symbol };
+  const activeReportId = await storeSessionReport(
+    ownerId,
+    sessionId,
+    normalizedReport
+  );
 
   const session = await mutateSession(ownerId, sessionId, (current) => ({
     ...applyActiveSymbol(current, symbol),
@@ -49,7 +55,7 @@ async function persistActiveReport(
 
   const response = NextResponse.json({
     success: true,
-    report,
+    report: normalizedReport,
     sessionId: session.id,
   });
   setOwnerCookie(response, ownerId);
@@ -203,8 +209,11 @@ DILARANG memberikan rekomendasi beli/jual ilegal (selalu sertakan disclaimer edu
     }
 
     // Step 1b: Semantic Vector Cache Check with targetSymbol
+    let cacheHit: Awaited<
+      ReturnType<typeof searchSemanticReportCache>
+    > | null = null;
     try {
-      const cacheHit = await searchSemanticReportCache(
+      cacheHit = await searchSemanticReportCache(
         prompt,
         targetSymbol,
         0.88,
@@ -212,16 +221,16 @@ DILARANG memberikan rekomendasi beli/jual ilegal (selalu sertakan disclaimer edu
         undefined,
         requestedSessionId
       );
-      if (cacheHit.isMatch && cacheHit.isFresh && cacheHit.payload?.report) {
-        return await persistActiveReport(req, requestedSessionId, {
-          ...cacheHit.payload.report,
-          fromVectorCache: true,
-          cacheScore: Number(cacheHit.score.toFixed(3)),
-          cacheDate: cacheHit.payload.capturedDate,
-        });
-      }
     } catch (e) {
       // ignore cache check errors
+    }
+    if (cacheHit?.isMatch && cacheHit.isFresh && cacheHit.payload?.report) {
+      return await persistActiveReport(req, requestedSessionId, {
+        ...cacheHit.payload.report,
+        fromVectorCache: true,
+        cacheScore: Number(cacheHit.score.toFixed(3)),
+        cacheDate: cacheHit.payload.capturedDate,
+      });
     }
 
     // Step 2: Coordinator & Evidence Collection (Cache Miss / Stale Day)

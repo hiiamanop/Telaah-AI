@@ -32,7 +32,7 @@
 
 - [x] Update tracker, master plan, and architecture status.
 - [x] Run full suite, tsc, lint, build.
-- [x] Fresh review/PR.
+- [ ] Fresh review/PR.
 
 ### Deferred
 

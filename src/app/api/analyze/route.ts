@@ -89,7 +89,12 @@ export async function POST(req: NextRequest) {
     // Text-only requests use the current analysis service. The legacy
     // pipeline below stays for image requests that need vision extraction.
     if (images.length === 0) {
-      const result = await runAnalysis({ prompt, mode, confirmedSymbol });
+      const result = await runAnalysis({
+        prompt,
+        mode,
+        confirmedSymbol,
+        sessionId: requestedSessionId,
+      });
       if (result.type === "error") {
         return NextResponse.json(
           { error: result.message },
@@ -129,7 +134,14 @@ export async function POST(req: NextRequest) {
 
     // Fast-path: Check semantic cache if confirmedSymbol is passed
     if (confirmedSymbol && /^[A-Z]{4}$/.test(confirmedSymbol)) {
-      const cacheCheck = await searchSemanticReportCache(prompt, confirmedSymbol, 0.88, mode);
+      const cacheCheck = await searchSemanticReportCache(
+        prompt,
+        confirmedSymbol,
+        0.88,
+        mode,
+        undefined,
+        requestedSessionId
+      );
       if (cacheCheck.isMatch && cacheCheck.isFresh && cacheCheck.payload?.report) {
         return NextResponse.json({
           success: true,
@@ -196,7 +208,14 @@ DILARANG memberikan rekomendasi beli/jual ilegal (selalu sertakan disclaimer edu
 
     // Step 1b: Semantic Vector Cache Check with targetSymbol
     try {
-      const cacheHit = await searchSemanticReportCache(prompt, targetSymbol, 0.88, mode);
+      const cacheHit = await searchSemanticReportCache(
+        prompt,
+        targetSymbol,
+        0.88,
+        mode,
+        undefined,
+        requestedSessionId
+      );
       if (cacheHit.isMatch && cacheHit.isFresh && cacheHit.payload?.report) {
         return NextResponse.json({
           success: true,
@@ -259,7 +278,14 @@ BAHAS DENGAN MENDALAM:
     );
 
     // Step 4: Asynchronously update Qdrant Vector Cache with today's capturedDate
-    upsertReportToVectorCache(prompt, targetSymbol, report, mode).catch((err) => {
+    upsertReportToVectorCache(
+      prompt,
+      targetSymbol,
+      report,
+      mode,
+      undefined,
+      requestedSessionId
+    ).catch((err) => {
       console.warn("Failed to async upsert report to Qdrant:", err);
     });
 

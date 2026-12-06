@@ -1,8 +1,8 @@
 # Context Engine Progress Tracker
 
 **Last updated:** 2026-12-06  
-**Branch:** `feat/context-engine-active-report`  
-**Status:** Active-report ownership implemented for the text path; cache scoping, CAS, and full UI migration remain.
+**Branch:** `feat/context-cache-scoping`  
+**Status:** Active-report ownership and analysis cache scoping implemented; CAS and full UI migration remain.
 
 ## Source of truth
 
@@ -25,12 +25,16 @@
 - [x] Different-symbol client report resets and rebinds the session.
 - [x] Owner isolation tests.
 - [x] Missing/invalid report still returns 400.
+- [x] Exact report cache key includes session (or `global`).
+- [x] Qdrant report cache payload/filter/index includes `sessionId`.
+- [x] Session-agnostic callers keep global cache.
+- [x] Exact-key and Qdrant cache-scoping tests.
 
 ## Verification
 
 | Check | Result |
 |---|---|
-| `npm test` | 401 passing / 81 files |
+| `npm test` | 404 passing / 82 files |
 | `npx tsc --noEmit` | clean |
 | `npm run lint` | 0 errors; existing warnings only |
 | `npm run build` | succeeds |
@@ -46,7 +50,6 @@
 
 ## Remaining Context Engine work
 
-- [ ] Analysis exact/semantic cache scoping by session/context.
 - [ ] Optimistic CAS/version checks for concurrent session writes.
 - [ ] Full migration from localStorage session IDs to server-issued IDs.
 - [ ] Unify image/legacy analysis path with active-report ownership.

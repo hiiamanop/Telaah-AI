@@ -31,6 +31,7 @@ export interface VectorCachePayload {
   dataSource: string;
   dataVersion: number;
   ragVersion?: string | null;
+  sessionId?: string | null;
   embeddingVersion?: string | null;
   report: CompanyIntelligenceReport;
 }
@@ -130,6 +131,11 @@ export async function ensureCollectionExists(): Promise<boolean> {
         fetch(`${QDRANT_BASE_URL}/collections/${COLLECTION_NAME}/index`, {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ field_name: "sessionId", field_schema: "keyword" }),
+        }),
+        fetch(`${QDRANT_BASE_URL}/collections/${COLLECTION_NAME}/index`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ field_name: "embeddingVersion", field_schema: "keyword" }),
         }),
       ]).catch(() => {});
@@ -154,7 +160,8 @@ export async function searchSemanticReportCache(
   symbol?: string,
   minSimilarity: number = 0.88,
   requiredMode?: AnalysisMode,
-  ragVersion?: string
+  ragVersion?: string,
+  sessionId?: string
 ): Promise<SemanticMatchResult> {
   try {
     const collectionOk = await ensureCollectionExists();
@@ -184,6 +191,12 @@ export async function searchSemanticReportCache(
       mustConditions.push({
         key: "ragVersion",
         match: { value: ragVersion },
+      });
+    }
+    if (sessionId) {
+      mustConditions.push({
+        key: "sessionId",
+        match: { value: sessionId },
       });
     }
 
@@ -261,7 +274,8 @@ export async function upsertReportToVectorCache(
   symbol: string,
   report: CompanyIntelligenceReport,
   mode: AnalysisMode,
-  ragVersion?: string
+  ragVersion?: string,
+  sessionId?: string
 ): Promise<boolean> {
   if (report.synthesisFailed) {
     return false;
@@ -289,6 +303,7 @@ export async function upsertReportToVectorCache(
       dataSource: CACHE_DATA_SOURCE,
       dataVersion: CACHE_DATA_VERSION,
       ragVersion: ragVersion ?? null,
+      sessionId: sessionId ?? null,
       embeddingVersion: embeddingVersion() ?? null,
       report,
     };

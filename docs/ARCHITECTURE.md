@@ -129,7 +129,7 @@ BM25 snapshots · market file cache · optional durable session DB
 | Session store | Partial: server store, signed cookie, QA history isolation, and text-path active-report ownership implemented; cache scoping/CAS/UI migration pending |
 | Fine-tuning | Planned; base model is used today |
 | Deployment | Podman pod: app, Redis, Qdrant, scraper, Cloudflare Tunnel |
-| Tests | 401 passing in 81 files |
+| Tests | 404 passing in 82 files |
 | Live eval | 30/37 latest full run; 33/37 and 32/37 in prior runs |
 
 ---
@@ -318,7 +318,7 @@ Still open:
 
 - The UI conversation IDs are still created in `localStorage`; the server treats the client conversation ID as a selector, not as an identity.
 - `/api/qa` prefers the server-session active report but still accepts a client report as compatibility fallback; the image/legacy path is not yet unified.
-- Exact and semantic report caches are not yet scoped by session.
+- Exact and semantic report caches are session-scoped when a session is present; session-agnostic callers keep global cache.
 - There is no multi-user authentication or tenant isolation.
 - Cache-isolation and concurrent-write tests remain follow-ups.
 
@@ -900,7 +900,7 @@ Evaluation is offline and separate from the request path.
 
 The current implementation has:
 
-- 401 passing tests in 81 files;
+- 404 passing tests in 82 files;
 - clean typecheck;
 - zero lint errors;
 - theory corpus/chunking/store/retrieval/CLI foundation;
@@ -917,7 +917,7 @@ Known limitations:
 - BUMI document cash flow is in USD and 9M, while the structured period is Q2; the model must not convert or relabel it.
 - Some technical answers derive percentages not present in context.
 - Document retrieval is 6/12. Theory retrieval, no-symbol theory answers, pure-theory QA, and a 41-chunk theory index are implemented; mixed theory+fact QA/UI integration is pending.
-- QA history isolation is server-side; text-path active-report ownership is implemented; exact/semantic cache scoping, CAS, image/legacy unification, and multi-user isolation remain pending.
+- QA history isolation, text-path active-report ownership, and session-aware exact/semantic cache scoping are implemented; CAS, image/legacy unification, and multi-user isolation remain pending.
 - Client conversation IDs still come from `localStorage`; the server treats them as selectors within a signed owner cookie.
 - Technical fact evaluation exists in the analysis golden set; technical theory evaluation is still planned.
 - `telaah_harmonic_knowledge` is empty after the migration and must be re-ingested.

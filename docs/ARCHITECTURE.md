@@ -129,7 +129,7 @@ BM25 snapshots · market file cache · optional durable session DB
 | Session store | Partial: server store, signed cookie, QA history isolation, text/image active-report ownership, cache scoping, CAS, server-issued IDs, server-owned list/history, and bounded rich-display persistence implemented; binary image storage pending |
 | Fine-tuning | Planned; base model is used today |
 | Deployment | Podman pod: app, Redis, Qdrant, scraper, Cloudflare Tunnel |
-| Tests | 489 passing in 91 files |
+| Tests | 495 passing in 92 files |
 | Live eval | 30/37 latest full run; 33/37 and 32/37 in prior runs |
 
 ---
@@ -907,7 +907,7 @@ Evaluation is offline and separate from the request path.
 
 The current implementation has:
 
-- 489 passing tests in 91 files;
+- 495 passing tests in 92 files;
 - clean typecheck;
 - zero lint errors;
 - theory corpus/chunking/store/retrieval/CLI foundation;
@@ -919,7 +919,7 @@ The live score is variable because provider availability and local-model output 
 
 Known limitations:
 
-- Stockbit refresh token expired, so flow data is intermittent.
+- Stockbit uses an access-only session: flow data works while the access token is valid, but the refresh token is unavailable, so the session must be renewed manually when it expires.
 - `valuation.historical_valuation` is missing for some issuers.
 - BUMI document cash flow is in USD and 9M, while the structured period is Q2; the model must not convert or relabel it.
 - Some technical answers derive percentages not present in context.

@@ -27,6 +27,8 @@ Active and completed slice plans:
 - Active-report spec: `docs/superpowers/specs/2026-12-06-active-report-ownership-design.md`
 - Analysis cache scoping: `docs/superpowers/plans/2026-12-06-analysis-cache-scoping.md`
 - Analysis cache scoping spec: `docs/superpowers/specs/2026-12-06-analysis-cache-scoping-design.md`
+- Session concurrency CAS: `docs/superpowers/plans/2026-12-06-session-concurrency-cas.md`
+- Session concurrency CAS spec: `docs/superpowers/specs/2026-12-06-session-concurrency-cas-design.md`
 
 ## Global Constraints
 
@@ -60,7 +62,7 @@ Active and completed slice plans:
 | QA history isolation | Done | `/api/qa` server session history |
 | Active-report ownership | Partial | text `/api/analyze` stores report; `/api/qa` prefers session report; image/legacy + full UI migration pending |
 | Analysis cache scoping | Done | exact key + Qdrant payload/filter/index session-scoped |
-| Session CAS/concurrency | Planned | last-write-wins risk on overlapping writes |
+| Session CAS/concurrency | Done | Redis Lua CAS + retrying session writes; 409 on exhausted conflicts |
 | Theory corpus/chunking/store | Done | 10 docs, 41 chunks, Qdrant store |
 | Theory routing/lexical fallback | Done | domain filters, 3-chunk budget, 2/domain cap |
 | Theory answer service | Done | citations, validation, deterministic fallback |
@@ -114,9 +116,9 @@ Active and completed slice plans:
 - [x] Add exact-key and Qdrant isolation tests.
 
 ### 1.3 Concurrency
-- [ ] Add CAS/version checks for session writes.
-- [ ] Retry or fail closed on conflicting symbol resets.
-- [ ] Add overlapping main/copilot request tests.
+- [x] Add CAS/version checks for session writes.
+- [x] Retry bounded read-modify-write operations; fail closed with 409.
+- [x] Add overlapping append and stale-write tests.
 
 ### 1.4 UI migration
 - [ ] Adopt server-issued session IDs.
@@ -269,16 +271,16 @@ Active and completed slice plans:
 
 ## Current Execution
 
-Active branch: `feat/context-cache-scoping`
+Active branch: `feat/context-session-cas`
 
 Completed:
 - theory QA merged (PR #14) and theory index live (PR #15);
 - active-report ownership merged (PR #16);
-- analysis exact cache and Qdrant report cache session-scoped;
-- 407 tests / 82 files, tsc clean, lint clean, build passing.
+- analysis exact cache and Qdrant report cache session-scoped (PR #17);
+- session writes use Redis Lua CAS with bounded retries and 409 conflicts;
+- 414 tests / 83 files, tsc clean, lint clean, build passing.
 
 Remaining:
-- fresh review/PR for cache scoping;
-- concurrency CAS;
+- fresh review/PR for session CAS;
 - full UI migration away from localStorage;
 - image/legacy path unification.

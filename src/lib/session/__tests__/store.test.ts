@@ -9,9 +9,21 @@ vi.mock("@/lib/storage/json-cache", () => ({
   cacheDel: async (key: string) => {
     memoryCache.delete(key);
   },
+  cacheCompareAndSet: async (
+    key: string,
+    expected: unknown,
+    next: unknown
+  ) => {
+    const current = memoryCache.get(key);
+    if (current === undefined) return "missing";
+    if (JSON.stringify(current) !== JSON.stringify(expected)) return "conflict";
+    memoryCache.set(key, next);
+    return "ok";
+  },
 }));
 
 import {
+  SessionConflictError,
   appendSessionMessages,
   createSession,
   deleteSession,
@@ -19,6 +31,7 @@ import {
   newOwnerId,
   newSessionId,
   resetSession,
+  saveSession,
 } from "../store";
 
 const OWNER = "11111111-1111-4111-8111-111111111111";
@@ -49,6 +62,41 @@ describe("session store", () => {
     expect(first?.version).toBe(2);
     expect(second?.messages.map((m) => m.text)).toEqual(["Halo", "Hai"]);
     expect(second?.version).toBe(3);
+  });
+
+  it("rejects a stale snapshot instead of overwriting a newer session", async () => {
+    const created = await createSession(OWNER, SESSION);
+    const stale = { ...created, summary: "stale" };
+    const fresh = await saveSession({ ...created, summary: "fresh" });
+    expect(fresh.version).toBe(2);
+
+    await expect(saveSession(stale)).rejects.toBeInstanceOf(
+      SessionConflictError
+    );
+
+    const latest = await getSession(OWNER, SESSION);
+    expect(latest?.summary).toBe("fresh");
+    expect(latest?.version).toBe(2);
+  });
+
+  it("retries concurrent message appends without losing either message", async () => {
+    await createSession(OWNER, SESSION);
+
+    await Promise.all([
+      appendSessionMessages(OWNER, SESSION, [
+        { role: "user", text: "first", at: "2026-12-06T00:00:00.000Z" },
+      ]),
+      appendSessionMessages(OWNER, SESSION, [
+        { role: "assistant", text: "second", at: "2026-12-06T00:00:01.000Z" },
+      ]),
+    ]);
+
+    const latest = await getSession(OWNER, SESSION);
+    expect(latest?.messages.map((message) => message.text).sort()).toEqual([
+      "first",
+      "second",
+    ]);
+    expect(latest?.version).toBe(3);
   });
 
   it("does not leak a session across owners", async () => {

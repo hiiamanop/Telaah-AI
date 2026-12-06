@@ -22,13 +22,13 @@ import {
 } from "@/lib/session/report";
 import { answerTheoryQuestion } from "@/lib/theory/answer";
 import {
+  SessionConflictError,
   appendSessionMessages,
   createSession,
   getSession,
+  mutateSession,
   newOwnerId,
   newSessionId,
-  resetSession,
-  saveSession,
 } from "@/lib/session/store";
 
 function normalizeSymbol(value: string): string {
@@ -130,12 +130,23 @@ export async function POST(req: NextRequest) {
     const symbol = normalizeSymbol(report.symbol);
     report = { ...report, symbol };
     if (session.activeSymbol && session.activeSymbol !== symbol) {
-      session = await resetSession(ownerId, sessionId, symbol);
-    } else if (!session.activeSymbol) {
-      session = await saveSession({
-        ...session,
+      const reset = await mutateSession(ownerId, sessionId, (current) => ({
+        ...current,
         activeSymbol: symbol,
-      });
+        activeReportId: null,
+        summary: "",
+        messages: [],
+        claims: [],
+      }));
+      if (!reset) throw new SessionConflictError(sessionId);
+      session = reset;
+    } else if (!session.activeSymbol) {
+      const updated = await mutateSession(ownerId, sessionId, (current) => ({
+        ...current,
+        activeSymbol: symbol,
+      }));
+      if (!updated) throw new SessionConflictError(sessionId);
+      session = updated;
     }
 
     if (
@@ -148,11 +159,16 @@ export async function POST(req: NextRequest) {
         sessionId,
         report
       );
-      session = await saveSession({
-        ...session,
+      const updated = await mutateSession(ownerId, sessionId, (current) => ({
+        ...current,
+        ...(current.activeSymbol && current.activeSymbol !== symbol
+          ? { summary: "", messages: [], claims: [] }
+          : {}),
         activeSymbol: symbol,
         activeReportId,
-      });
+      }));
+      if (!updated) throw new SessionConflictError(sessionId);
+      session = updated;
     }
 
     const safeHistory = history
@@ -281,6 +297,15 @@ ${visionContext}${recentHistoryText ? `Riwayat Percakapan Sebelumnya:\n${recentH
     setOwnerCookie(response, ownerId);
     return response;
   } catch (error: any) {
+    if (error instanceof SessionConflictError) {
+      return NextResponse.json(
+        {
+          error: "Sesi sedang diperbarui. Silakan coba lagi.",
+          code: "session_conflict",
+        },
+        { status: 409 }
+      );
+    }
     console.error("Error in /api/qa:", error);
     return NextResponse.json(
       { error: error.message || "Gagal memproses pertanyaan lanjutan." },

@@ -17,6 +17,7 @@ const report = {
 const analysisMocks = vi.hoisted(() => ({
   inputs: [] as Array<{ sessionId?: string }>,
 }));
+const casState = vi.hoisted(() => ({ forceConflict: false }));
 
 vi.mock("@/lib/agent/analysis-service", () => ({
   runAnalysis: async (input: { sessionId?: string }) => {
@@ -33,6 +34,18 @@ vi.mock("@/lib/storage/json-cache", () => ({
   },
   cacheDel: async (key: string) => {
     memoryCache.delete(key);
+  },
+  cacheCompareAndSet: async (
+    key: string,
+    expected: unknown,
+    next: unknown
+  ) => {
+    if (casState.forceConflict) return "conflict";
+    const current = memoryCache.get(key);
+    if (current === undefined) return "missing";
+    if (JSON.stringify(current) !== JSON.stringify(expected)) return "conflict";
+    memoryCache.set(key, next);
+    return "ok";
   },
 }));
 
@@ -57,6 +70,7 @@ function request(sessionId = SESSION): NextRequest {
 }
 
 beforeEach(async () => {
+  casState.forceConflict = false;
   await deleteSession(OWNER, SESSION);
 });
 
@@ -83,5 +97,13 @@ describe("/api/analyze active report", () => {
   it("rejects an invalid session id", async () => {
     const response = await POST(request("../escape"));
     expect(response.status).toBe(400);
+  });
+
+  it("returns 409 when the session write keeps conflicting", async () => {
+    casState.forceConflict = true;
+    const response = await POST(request());
+    const body = await response.json();
+    expect(response.status).toBe(409);
+    expect(body.code).toBe("session_conflict");
   });
 });

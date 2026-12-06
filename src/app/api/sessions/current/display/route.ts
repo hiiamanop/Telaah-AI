@@ -11,6 +11,8 @@ import {
 const SESSION_ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
 const MAX_REQUEST_BYTES = 2_500_000;
 
+class DisplayEpochConflict extends Error {}
+
 function validSessionId(value: unknown): value is string {
   return typeof value === "string" && SESSION_ID_PATTERN.test(value);
 }
@@ -91,21 +93,19 @@ export async function PUT(request: NextRequest): Promise<NextResponse> {
   if (!existing) {
     return privateJson({ error: "Sesi tidak ditemukan." }, 404);
   }
-  if (
-    typeof expectedEpoch === "number" &&
-    expectedEpoch !== (existing.displayEpoch ?? 0)
-  ) {
-    return privateJson(
-      { error: "Display sudah berubah.", code: "display_conflict" },
-      409
-    );
-  }
-
   try {
-    const updated = await mutateSession(ownerId, sessionId, (session) => ({
-      ...session,
-      displayMessages: sanitized.messages,
-    }));
+    const updated = await mutateSession(ownerId, sessionId, (session) => {
+      if (
+        typeof expectedEpoch === "number" &&
+        expectedEpoch !== (session.displayEpoch ?? 0)
+      ) {
+        throw new DisplayEpochConflict();
+      }
+      return {
+        ...session,
+        displayMessages: sanitized.messages,
+      };
+    });
     if (!updated) {
       return privateJson(
         { error: "Sesi sedang diperbarui.", code: "session_conflict" },
@@ -120,6 +120,12 @@ export async function PUT(request: NextRequest): Promise<NextResponse> {
       version: updated.version,
     });
   } catch (error) {
+    if (error instanceof DisplayEpochConflict) {
+      return privateJson(
+        { error: "Display sudah berubah.", code: "display_conflict" },
+        409
+      );
+    }
     if (error instanceof SessionConflictError) {
       return privateJson(
         { error: "Sesi sedang diperbarui.", code: "session_conflict" },

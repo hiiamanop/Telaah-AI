@@ -91,7 +91,7 @@
 
 | Check | Result |
 |---|---|
-| `npm test` | 487 passing / 91 files |
+| `npm test` | 489 passing / 91 files |
 | `npx tsc --noEmit` | clean |
 | `npm run lint` | 0 errors; existing warnings only |
 | `npm run build` | succeeds |

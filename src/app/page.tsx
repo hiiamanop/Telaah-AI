@@ -309,7 +309,6 @@ export default function Home() {
       if (first) {
         setActiveChatSession(first.id);
         setMessages(first.messages);
-        void hydrateSessionDisplay(first.id, first.messages);
         setReport(first.report ?? null);
         if (typeof window !== "undefined") {
           const url = new URL(window.location.href);
@@ -322,6 +321,16 @@ export default function Home() {
             window.history.replaceState(null, "", url.toString());
           }
         }
+      }
+      const activeId = activeSessionIdRef.current;
+      const activeSession = activeId
+        ? merged.find((session) => session.id === activeId)
+        : null;
+      if (activeSession) {
+        void hydrateSessionDisplay(
+          activeSession.id,
+          activeSession.messages
+        );
       }
     })();
     return () => {

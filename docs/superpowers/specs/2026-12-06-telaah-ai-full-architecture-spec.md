@@ -525,7 +525,7 @@ retrieval coverage, context coverage, numeric grounding, unit/currency/period co
 
 ### 19.3 Current baseline
 
-- 487 tests / 91 files at the rich-display slice;
+- 489 tests / 91 files at the rich-display slice;
 - clean typecheck and lint;
 - 37-question analysis eval: 30–33/37 across live runs;
 - document retrieval: 6/12;

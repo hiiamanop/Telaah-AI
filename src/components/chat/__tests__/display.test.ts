@@ -102,6 +102,22 @@ describe("display mapping", () => {
     expect(mergeDisplayOverlay(local, [])).toBe(local);
   });
 
+  it("enriches only a shorter matching suffix and keeps earlier text", () => {
+    const local = [
+      message({ id: "old", sender: "user", text: "old question" }),
+      message({ id: "old_a" }),
+      message({ id: "q", sender: "user", text: "new question" }),
+      message({ id: "a" }),
+    ];
+    const serverDisplay = fromDisplayMessages([
+      display({ id: "q", sender: "user", text: "new question" }),
+      display({ id: "a_rich", stockCard: { symbol: "BBRI" } as any }),
+    ]);
+    const merged = mergeDisplayOverlay(local, serverDisplay);
+    expect(merged.map((m) => m.id)).toEqual(["old", "old_a", "q", "a_rich"]);
+    expect(merged[3].stockCard?.symbol).toBe("BBRI");
+  });
+
   it("rejects a same-role display tail with different user text", () => {
     const local = [
       message({ id: "q", sender: "user", text: "Apa margin BBCA?" }),

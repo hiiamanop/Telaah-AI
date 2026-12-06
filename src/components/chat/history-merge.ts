@@ -65,6 +65,7 @@ export function mergeServerSessions(
     return {
       ...base,
       ...local,
+      displayEpoch: summary.displayEpoch ?? local.displayEpoch,
       title:
         local.title === "Obrolan Baru" && summary.title !== "Obrolan Baru"
           ? summary.title

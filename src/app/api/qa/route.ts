@@ -176,7 +176,7 @@ export async function POST(req: NextRequest) {
         at: new Date().toISOString(),
       }));
 
-    if (session.messages.length === 0 && safeHistory.length > 0) {
+    if (!sessionReset && session.messages.length === 0 && safeHistory.length > 0) {
       const seeded = await appendSessionMessages(
         ownerId,
         sessionId,
@@ -211,10 +211,15 @@ export async function POST(req: NextRequest) {
     }
 
     if (detectSectorRequest(question)) {
-      return NextResponse.json({
+      const response = NextResponse.json({
         success: true,
         answer: await buildBankShortlistMessage(),
+        sessionId,
+        sessionReset,
+        displayEpoch: session.displayEpoch ?? 0,
       });
+      setOwnerCookie(response, ownerId);
+      return response;
     }
 
     let visionContext = "";

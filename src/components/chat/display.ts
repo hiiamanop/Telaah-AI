@@ -74,14 +74,17 @@ export function mergeDisplayOverlay(
 ): ChatMessage[] {
   if (displayMessages.length === 0) return localMessages;
   if (localMessages.length === 0) return displayMessages;
-  if (displayMessages.length < localMessages.length) return localMessages;
 
-  const tail = displayMessages.slice(-localMessages.length);
-  const aligns = tail.every(
+  const size = Math.min(displayMessages.length, localMessages.length);
+  const displayTail = displayMessages.slice(-size);
+  const localTail = localMessages.slice(-size);
+  const aligns = displayTail.every(
     (message, index) =>
-      message.sender === localMessages[index].sender &&
+      message.sender === localTail[index].sender &&
       (message.sender === "assistant" ||
-        message.text === localMessages[index].text)
+        message.text === localTail[index].text.slice(0, 4000))
   );
-  return aligns ? tail : localMessages;
+  return aligns
+    ? [...localMessages.slice(0, localMessages.length - size), ...displayTail]
+    : localMessages;
 }

@@ -329,7 +329,7 @@ Completed:
 - theory golden set + fixture/live evaluation; 27/27 live, 1/21 fallback (PR #26);
 - context isolation eval: 13/13 offline + 5/5 live (PR #27);
 - session storage split: meta/messages/display keys, atomic multi-key CAS, metadata-only list, on-demand UI hydration; live 5/5 (PR #28, merged);
-- document retrieval quality: 6/12 → 11/12; heading/index/rerank fixes; 5,871 chunks; index rebuilt on `webos`;
+- document retrieval quality: 6/12 → 11/12; heading/index/rerank fixes; 5,871 chunks; index rebuilt on `webos` with `--all --rebuild`;
 - 539 tests / 96 files, tsc clean, lint clean, build passing.
 
 Remaining:

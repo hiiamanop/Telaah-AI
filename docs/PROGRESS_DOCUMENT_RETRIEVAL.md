@@ -46,7 +46,8 @@
 - 20 documents per symbol; **5,871 chunks** in BM25 and Qdrant.
 - Dense collection: `telaah_document_chunks`, rebuilt clean.
 - Sparse snapshot: `data/rag_index/bm25.json`.
-- Rebuild command: `npm run rag:index -- --all --limit=20 --rebuild` (a single-symbol `--rebuild` is refused).
+- Live report records git SHA, index version, collection, chunk count, and the retrieved top-5 for failures.
+- Rebuild command: `npm run rag:index -- --all --limit=20 --rebuild` (a single-symbol `--rebuild` is refused). Verified end-to-end: 100 documents, 5,871 chunks.
 - Corpus check: `grep -i margin` over the BBCA BM25 chunks returns 0 matches; full MD&A is not in the attachment set.
 
 ## Remaining gap

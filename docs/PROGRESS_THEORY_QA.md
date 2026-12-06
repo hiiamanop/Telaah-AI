@@ -1,8 +1,8 @@
 # Theory QA Progress Tracker
 
 **Last updated:** 2026-12-06  
-**Branch:** `feat/theory-eval`  
-**Status:** Theory QA merged and indexed; theory golden-set evaluation implemented; mixed theory+facts remains.
+**Branch:** `feat/mixed-theory-facts`  
+**Status:** Theory QA merged and indexed; theory golden-set evaluation implemented; mixed theory+facts is implemented (see `docs/PROGRESS_MIXED_QA.md`).
 
 ## Source of truth
 
@@ -16,7 +16,7 @@
 
 ## Scope
 
-Pure theory questions with an active report are answered from theory RAG with citations. Issuer-specific, report-relative, mixed theory+fact, image, and non-theory prompts keep the existing report path.
+Pure theory questions with an active report are answered from theory RAG with citations. Pure theory uses theory RAG; mixed prompts combine report facts with theory in a separate context; issuer-specific, image, and non-theory prompts keep the report path.
 
 ## Progress
 
@@ -104,14 +104,13 @@ Generated theory answers are accepted on 20/21 live questions; rejected outputs 
 
 | Check | Result |
 |---|---|
-| `npm test` | 564 passing / 98 files |
+| `npm test` | 566 passing / 98 files |
 | `npx tsc --noEmit` | clean |
 | `npm run lint` | 0 errors; existing warnings only |
 | `npm run build` | succeeds |
 
 ## Deferred
 
-- Mixed theory + active issuer facts.
 - Confirmed-symbol theory + report synthesis.
 - Theory UI/evidence drawer.
 - Persistent theory BM25.
@@ -120,7 +119,7 @@ Generated theory answers are accepted on 20/21 live questions; rejected outputs 
 
 ## Next
 
-1. Add mixed theory + issuer-fact routing and evaluation.
+1. Surface separate mixed citations in the UI.
 2. Add context-isolation evaluation.
 3. Improve document retrieval and data freshness.
 4. Fine-tuning and portfolio packaging.

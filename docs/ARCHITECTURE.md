@@ -129,7 +129,7 @@ BM25 snapshots · market file cache · optional durable session DB
 | Session store | Partial: owner/session store split into meta, messages, and display keys with atomic multi-key CAS, metadata-only list, bounded display, lazy legacy migration; binary image storage pending |
 | Fine-tuning | Planned; base model is used today |
 | Deployment | Podman pod: app, Redis, Qdrant, scraper, Cloudflare Tunnel |
-| Tests | 564 passing in 98 files |
+| Tests | 566 passing in 98 files |
 | Live eval | 30/37 latest full run; 33/37 and 32/37 in prior runs |
 
 ---
@@ -911,7 +911,7 @@ Evaluation is offline and separate from the request path.
 
 The current implementation has:
 
-- 564 passing in 98 files;
+- 566 passing in 98 files;
 - clean typecheck;
 - zero lint errors;
 - theory corpus/chunking/store/retrieval/CLI foundation;
@@ -1023,7 +1023,7 @@ These remain intentionally separate:
 - Theory and mixed golden-set evals are implemented.
 - Technical fact vs theory eval.
 - Context isolation eval is implemented (13 offline + 5 live).
-- Mixed pipeline eval is implemented (`npm run eval:mixed`); the live mode uses live theory/model with a controlled fact plane.
+- Mixed pipeline eval is implemented (`npm run eval:mixed`); fixture 12/12, live 10/12 with 2 safe fallbacks. The live mode uses live theory/model with a controlled fact plane.
 - Provider-outage and abstention tests.
 
 ### Phase 5 — Fine-tuning

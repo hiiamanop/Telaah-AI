@@ -642,7 +642,7 @@ Operational gaps:
 
 ## 25. Theory QA slice mapping
 
-The current slice implements only the pure-theory portion of this full spec.
+The current slice implements pure theory and mixed theory+facts; a dedicated citation UI remains open.
 
 See `docs/superpowers/specs/2026-12-06-theory-qa-slice-design.md` for:
 

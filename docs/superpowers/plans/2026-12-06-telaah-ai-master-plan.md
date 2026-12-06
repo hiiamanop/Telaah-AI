@@ -80,7 +80,7 @@ Active and completed slice plans:
 | Theory answer service | Done | citations, validation, deterministic fallback |
 | Theory `/api/analyze` no-symbol path | Done | pure conceptual questions |
 | Theory `/api/qa` pure path | Done | merged in PR #14 |
-| Mixed theory + issuer facts | Done | routing, separate theory/fact citations, numeric guard, report context, 12/12 live (0 fallback) |
+| Mixed theory + issuer facts | Done | routing, separate theory/fact citations, numeric guard, report theory context; fixture 12/12, live 10/12 with 2 safe fallbacks |
 | Theory Qdrant population | Done | 41 chunks, 4096 dims, four domains |
 | Theory golden-set evaluation | Done | 27 questions; live route/retrieval/citation/safety 100%; 1/21 deterministic fallback |
 | Context isolation evaluation | Done | 13 offline scenarios + 5 live HTTP scenarios; 18/18 (PR #27) |
@@ -189,7 +189,7 @@ Active and completed slice plans:
 - [x] Route `mixed` questions with explicit interpretation cues.
 - [x] Combine structured facts with domain-filtered theory.
 - [x] Preserve separate citations and numeric grounding; deterministic period/unit verifier remains a follow-up.
-- [x] Add mixed evaluation (12/12 live, 0 fallback).
+- [x] Add mixed evaluation (fixture 12/12; live 10/12 with 2 safe fallbacks).
 - [x] Expose `report.theory` and mixed QA citations.
 
 ### 2.4 Theory evaluation
@@ -331,8 +331,8 @@ Completed:
 - context isolation eval: 13/13 offline + 5/5 live (PR #27);
 - session storage split: meta/messages/display keys, atomic multi-key CAS, metadata-only list, on-demand UI hydration; live 5/5 (PR #28, merged);
 - document retrieval quality: 6/12 → 11/12; heading/index/rerank fixes; 5,871 chunks; index rebuilt on `webos` with `--all --rebuild` (PR #29, merged);
-- mixed theory + issuer facts: routing, separate citations, report theory context, 12/12 live (0 fallback);
-- 564 tests / 98 files, tsc clean, lint clean, build passing.
+- mixed theory + issuer facts: routing, separate citations, report theory context, fixture 12/12, live 10/12 with 2 safe fallbacks;
+- 566 tests / 98 files, tsc clean, lint clean, build passing.
 
 Remaining:
 - fresh review/PR for mixed theory + issuer facts;

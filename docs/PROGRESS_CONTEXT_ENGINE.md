@@ -91,7 +91,7 @@
 
 | Check | Result |
 |---|---|
-| `npm test` | 482 passing / 91 files |
+| `npm test` | 483 passing / 91 files |
 | `npx tsc --noEmit` | clean |
 | `npm run lint` | 0 errors; existing warnings only |
 | `npm run build` | succeeds |
@@ -126,6 +126,9 @@ Run against `https://telaah.hiiamanop.my.id` on the feature branch:
 - [x] After clearing `localStorage` and reloading, the stock card rendered from the server display.
 - [x] A real theory turn was auto-saved to the display endpoint (user + assistant entries).
 - Evidence screenshot: `telaah-rich-restore.png`.
+- Symbol-switch guard: BBCA session with a display card → BBRI QA turn → display count 0, epoch 1, active symbol BBRI, text count 2.
+- A stale display PUT with `expectedEpoch: 0` returned `409 display_conflict`.
+- Oversized display retries without images (helper test).
 
 ## Review fixes
 

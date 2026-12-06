@@ -169,6 +169,31 @@ describe("session display client", () => {
     );
   });
 
+  it("retries without images when the server rejects the payload size", async () => {
+    const fetcher = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse({ error: "too large" }, 413))
+      .mockResolvedValueOnce(jsonResponse({ success: true }));
+    const display = [
+      {
+        id: "m1",
+        sender: "assistant" as const,
+        text: "Halo",
+        timestamp: "13:55",
+        images: ["data:image/png;base64,AAAA"],
+        stockCard: { symbol: "BBCA" },
+      },
+    ];
+    await expect(
+      saveSessionDisplay("chat_a", display, { fetcher })
+    ).resolves.toBe(true);
+    const secondBody = JSON.parse(
+      String((fetcher.mock.calls[1][1] as RequestInit).body)
+    );
+    expect(secondBody.displayMessages[0].images).toBeUndefined();
+    expect(secondBody.displayMessages[0].stockCard.symbol).toBe("BBCA");
+  });
+
   it("saves the display snapshot", async () => {
     const fetcher = vi.fn(async () => jsonResponse({ success: true }));
     const display = [

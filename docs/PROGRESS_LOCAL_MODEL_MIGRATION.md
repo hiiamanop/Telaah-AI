@@ -33,9 +33,9 @@ while keeping the RAG pipeline, grounding, refusal guardrails, and evaluation us
 | Vision model | `qwen3.5:9b-q4_K_M` via Ollama |
 | Embedding provider | OpenCode Go `qwen3-embedding-8b` |
 | Embedding dimensions | 4096 |
-| Qdrant document collection | `telaah_document_chunks`, 5,871 points, 4096 dims |
+| Qdrant document collection | `telaah_document_chunks`, 2,529 points at migration time, 4096 dims |
 | Qdrant report cache | collection exists again; created during live analysis |
-| BM25 sparse snapshot | `data/rag_index/bm25.json`, 5,871 chunks |
+| BM25 sparse snapshot | `data/rag_index/bm25.json`, 2,529 chunks at migration time |
 | Local vision smoke test | Chart screenshot → BBCA, 6100, RSI 56.7, Bullish |
 | App image analysis | `/api/analyze` image request returned a BBCA report at 6100 |
 | App image | rebuilt from `2ef6743` and deployed |
@@ -44,7 +44,7 @@ while keeping the RAG pipeline, grounding, refusal guardrails, and evaluation us
 `/api/health` currently reports:
 
 - app, Redis, Qdrant, scraper, and documents: `ok`
-- documents: 5,871 chunks
+- documents: 2,529 chunks at migration time (current: 5,871, see `docs/ARCHITECTURE.md`)
 - Stockbit: `down` because the refresh token is expired
 
 The app was rebuilt after the refusal/guardrail and metric changes, so the web app now uses the current code.

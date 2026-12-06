@@ -23,6 +23,13 @@ describe("document index plan", () => {
       resolveDocumentIndexPlan({ symbol: "BBCA", all: false, rebuild: true })
         .error
     ).toContain("--all");
+    expect(
+      resolveDocumentIndexPlan({
+        symbols: ["BBCA"],
+        all: false,
+        rebuild: true,
+      }).error
+    ).toContain("--all");
   });
 
   it("deduplicates and normalizes incremental symbols", () => {

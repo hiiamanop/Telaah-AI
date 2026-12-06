@@ -85,14 +85,14 @@ export async function getEmbedding(
   );
   if (!input) return null;
 
-  const maxAttempts = Math.max(
-    1,
-    Number(process.env.EMBEDDING_MAX_ATTEMPTS || 4)
-  );
-  const baseDelayMs = Math.max(
-    1,
-    Number(process.env.EMBEDDING_RETRY_BASE_MS || 500)
-  );
+  const configuredAttempts = Number(process.env.EMBEDDING_MAX_ATTEMPTS);
+  const configuredDelay = Number(process.env.EMBEDDING_RETRY_BASE_MS);
+  const maxAttempts = Number.isFinite(configuredAttempts)
+    ? Math.max(1, configuredAttempts)
+    : 4;
+  const baseDelayMs = Number.isFinite(configuredDelay)
+    ? Math.max(1, configuredDelay)
+    : 500;
 
   for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
     try {

@@ -24,7 +24,7 @@ export const THEORY_GOLDEN_SET: TheoryEvalQuestion[] = [
       shouldUseTheory: true,
       expectedDomain: "fundamental",
       retrievalTerms: ["price-to-book"],
-      answerMustContain: ["price-to-book"],
+      answerMustContain: ["pbv", "nilai buku"],
     },
   },
   {
@@ -46,7 +46,7 @@ export const THEORY_GOLDEN_SET: TheoryEvalQuestion[] = [
       shouldUseTheory: true,
       expectedDomain: "fundamental",
       retrievalTerms: ["discounted cash flow"],
-      answerMustContain: ["discounted cash flow", "sensitif"],
+      answerMustContain: ["dcf", "sensitif"],
     },
   },
   {

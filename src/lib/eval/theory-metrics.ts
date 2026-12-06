@@ -281,12 +281,13 @@ export function renderTheoryMarkdownReport(run: TheoryEvalRun): string {
     "|---|---|---|---|---|---|---|"
   );
   for (const group of run.byCategory) {
+    const guard = group.category === "guard";
     lines.push(
       `| ${group.category} | ${group.total} | ${group.passed} | ${ratio(
         group.passRate
-      )} | ${ratio(group.averages.routeAccuracy)} | ${ratio(
-        group.averages.retrievalAccuracy
-      )} | ${ratio(group.averages.citationCoverage)} |`
+      )} | ${ratio(group.averages.routeAccuracy)} | ${
+        guard ? "—" : ratio(group.averages.retrievalAccuracy)
+      } | ${guard ? "—" : ratio(group.averages.citationCoverage)} |`
     );
   }
   const failures = run.scores.filter((score) => !score.passed);

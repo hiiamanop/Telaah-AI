@@ -218,20 +218,9 @@ Report generation is now covered by tests; repeated full runs should be treated 
 
 ### Document retrieval
 
-The latest document evaluation remains:
+Document retrieval is now **11/12** (Recall@5 91.7%, MRR 0.819, nDCG@5 0.844) after the document-retrieval-quality slice. Details: `docs/PROGRESS_DOCUMENT_RETRIEVAL.md`.
 
-- **6/12 (50%)**
-- Recall@5: 50%
-- MRR: 0.500
-- nDCG@5: 0.500
-
-Known gaps:
-
-- BBCA margin, governance, and segment chunks are not in the top 5.
-- TLKM strategy/prospect content is not indexed.
-- BUMI news questions have no `kind: news` document indexed.
-
-The 4096-dimension embedding migration did not improve document retrieval over the previous 1536-dimension baseline.
+Remaining gap: BBCA `margin` is absent from every indexed attachment; the full annual-report MD&A is not exposed by the scraper. This is a corpus gap, not a ranking failure.
 
 ---
 

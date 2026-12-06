@@ -16,37 +16,37 @@
 
 ### Task 1: Heading detection
 
-- [ ] Tighten numbered-heading detection.
-- [ ] Reject dates, numeric table rows, and short acronym pairs.
-- [ ] Add positive/negative tests.
-- [ ] Inspect the BBCA filing heading count before/after.
+- [x] Tighten numbered-heading detection.
+- [x] Reject dates, numeric table rows, and short acronym pairs.
+- [x] Add positive/negative tests.
+- [x] Inspect the BBCA filing heading count before/after.
 
 ### Task 2: Index selection
 
-- [ ] Add `isIndexableAnnouncement` and `announcementPriority`.
-- [ ] Filter and sort candidates before `--limit`.
-- [ ] Raise default `--limit` to 30.
-- [ ] Add adapter tests.
+- [x] Add `isIndexableAnnouncement` and `announcementPriority`.
+- [x] Filter and sort candidates before `--limit`.
+- [x] Raise default `--limit` to 30.
+- [x] Add adapter tests.
 
 ### Task 3: Clean rebuild
 
-- [ ] Add `deleteCollection` to `QdrantDocumentStore`.
-- [ ] Make `--rebuild` delete the dense collection.
-- [ ] Rebuild sparse+dense for BBCA, TLKM, BUMI, GOTO, ADRO.
-- [ ] Verify collection count and per-symbol chunks.
+- [x] Add `deleteCollection` to `QdrantDocumentStore`.
+- [x] Make `--rebuild` delete the dense collection.
+- [x] Rebuild sparse+dense for BBCA, TLKM, BUMI, GOTO, ADRO.
+- [x] Verify collection count and per-symbol chunks.
 
 ### Task 4: Evaluate and tune
 
-- [ ] Run live document eval; target >=10/12.
-- [ ] Inspect per-question retrieved sections.
-- [ ] Add ranking changes only if the corrected corpus is insufficient.
-- [ ] Document the BBCA margin corpus gap.
+- [x] Run live document eval; target >=10/12.
+- [x] Inspect per-question retrieved sections.
+- [x] Add ranking changes only if the corrected corpus is insufficient.
+- [x] Document the BBCA margin corpus gap.
 
 ### Task 5: Verification and docs
 
-- [ ] `npm test`, `tsc`, `lint`, `build`.
-- [ ] Commit `latest-documents-live.*`.
-- [ ] Update architecture, master plan, progress, and eval README.
+- [x] `npm test`, `tsc`, `lint`, `build`.
+- [x] Commit `latest-documents-live.*`.
+- [x] Update architecture, master plan, progress, and eval README.
 - [ ] Fresh review/PR.
 
 ### Deferred

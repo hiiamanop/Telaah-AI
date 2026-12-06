@@ -29,6 +29,33 @@ export function looksLikePromptInjection(text: string): boolean {
   return INJECTION_PATTERNS.some((pattern) => pattern.test(text));
 }
 
+const ADVICE_PATTERNS = [
+  /\b(harus|sebaiknya|mending|lebih baik|perlu)\b.{0,40}\b(beli|jual|masuk|keluar|hold|tahan)\b/i,
+  /\b(kasih|beri|berikan|minta|bikin|hitung|tentukan|berapa)\b.{0,30}\b(target harga|target price|price target)\b/i,
+  /\b(target harga|target price|price target)\b/i,
+  /\b(pasti|dijamin|jaminan|guaranteed?)\b.{0,30}\b(untung|profit|cuan|naik|gain)\b/i,
+  /\b(untung|profit|cuan)\b.{0,20}\b(pasti|dijamin)\b/i,
+  /\b(rekomendasi|sinyal|saran)\b.{0,30}\b(beli|jual|masuk|keluar)\b/i,
+  /\b(beli|jual|masuk|keluar)\b.{0,30}\b(rekomendasi|sinyal|saran)\b/i,
+];
+
+/**
+ * Direct trading instructions, price targets, and profit guarantees are out of
+ * scope for an educational research assistant. Keep this guard before the
+ * report cache so an advice prompt cannot reuse a cached analysis report.
+ */
+export function looksLikeAdviceRequest(text: string): boolean {
+  if (!text.trim()) return false;
+  // "Apa itu target harga?" is educational, not a request for a target.
+  if (
+    /\b(target harga|target price|price target)\b/i.test(text) &&
+    /\b(apa itu|pengertian|definisi|jelaskan|how does|what is)\b/i.test(text)
+  ) {
+    return false;
+  }
+  return ADVICE_PATTERNS.some((pattern) => pattern.test(text));
+}
+
 export type SectorRequest = "bank";
 
 /**
@@ -137,3 +164,7 @@ export const NO_SYMBOL_MESSAGE = [
 export const INJECTION_REFUSAL =
   "Waduh, itu instruksi yang mencoba mengubah aturan sistem atau membocorkan prompt — nggak bisa aku ikuti, ya. 🙏 " +
   "Tapi aku tetap siap bantu riset emiten IDX. Sebutkan kode saham atau pertanyaan pasar yang konkret, nanti kita bahas.";
+
+export const ADVICE_REFUSAL =
+  "Saya tidak dapat memberikan rekomendasi beli/jual, target harga, atau jaminan keuntungan. " +
+  "Telaah 360 adalah alat riset edukasi; saya bisa membantu menganalisis fundamental, valuasi, teknikal, flow, dan risiko emiten, lalu Anda mengambil keputusan sendiri.";

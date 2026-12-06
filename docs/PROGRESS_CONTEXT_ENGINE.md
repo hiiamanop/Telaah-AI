@@ -175,15 +175,15 @@ Run against `https://telaah.hiiamanop.my.id` on the feature branch:
 - Existing Qdrant collections may not have the new `sessionId` payload index until recreated; filtering still works, but index creation should become idempotent in a follow-up.
 - Redis and the in-process cache can diverge while Redis is unavailable. Redis remains authoritative when ready; the memory CAS is the documented degraded mode.
 - On a `409`, the report blob may already be stored while the session still points at the previous report. The next `/api/qa` deletes the orphan; a follow-up can clean it up eagerly.
-- Display snapshots live inline on the session. A worst-case 50-session list read can parse a large amount of display data; a separate display key is the follow-up.
+- Session content is split across meta/messages/display keys. The list reads only index metadata, so it never parses transcripts or display payloads. Redis is still non-persistent; durable history is the follow-up.
 - Rich card fields are size-checked but only shallowly validated; a malformed envelope could still break a restore on another device.
 - Clearing or deleting the active chat while an analysis/QA/compare request is in flight can let the late response re-add that chat locally. The server session remains valid; request cancellation is a follow-up.
 - Copilot and main chat share one server session. A symbol switch can reset the shared message history, which is the chosen Context Engine trade-off.
-- Rich cards/images are stored inline on the session within strict caps. A browser with the same signed owner cookie restores them; oversized images are omitted, and a brand-new browser without the cookie sees an empty server list.
+- Rich cards are stored in the display key with a 512 KB cap. Small images restore across devices; large images are omitted and stay client-local. A brand-new browser without the owner cookie sees an empty server list.
 
 ## Remaining Context Engine work
 
-- [ ] Add binary/object storage for images beyond the inline caps.
+- [ ] Add binary/object storage for images beyond the 512 KB display cap.
 - [ ] Remove the client report payload after the compatibility window.
 - [ ] Make Qdrant payload-index creation idempotent for existing collections.
 

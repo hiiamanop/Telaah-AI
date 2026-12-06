@@ -1,8 +1,8 @@
 # Context Engine Progress Tracker
 
 **Last updated:** 2026-12-06  
-**Branch:** `feat/context-cache-scoping`  
-**Status:** Active-report ownership and analysis cache scoping implemented; CAS and full UI migration remain.
+**Branch:** `feat/context-session-cas`  
+**Status:** Active-report ownership, analysis cache scoping, and session write CAS implemented; full UI migration remains.
 
 ## Source of truth
 
@@ -31,12 +31,21 @@
 - [x] Global callers only read `global` entries; session callers only read their own.
 - [x] Session-agnostic callers keep global cache.
 - [x] Exact-key and Qdrant cache-scoping tests.
+- [x] Redis Lua compare-and-set plus in-process CAS fallback.
+- [x] Redis `SET NX` insert-if-absent; `createSession` is idempotent.
+- [x] `saveSession` rejects stale versions instead of overwriting newer state.
+- [x] `mutateSession` retries bounded read-modify-write operations.
+- [x] Concurrent message appends preserve both messages.
+- [x] Repeated same-symbol application preserves concurrent messages.
+- [x] `/api/analyze` and `/api/qa` write active state through `mutateSession`.
+- [x] Exhausted retries return `409 session_conflict`.
+- [x] Redis CAS, reset-retry, and insert-if-absent tests.
 
 ## Verification
 
 | Check | Result |
 |---|---|
-| `npm test` | 407 passing / 82 files |
+| `npm test` | 420 passing / 83 files |
 | `npx tsc --noEmit` | clean |
 | `npm run lint` | 0 errors; existing warnings only |
 | `npm run build` | succeeds |
@@ -57,10 +66,11 @@
 
 - The cache scope uses the client-supplied conversation ID plus the signed owner cookie at the API boundary. The cache token itself does not include a `userId`; this is acceptable for the current single-owner deployment but must be bound to `userId` before multi-user or shared-cache use.
 - Existing Qdrant collections may not have the new `sessionId` payload index until recreated; filtering still works, but index creation should become idempotent in a follow-up.
+- Redis and the in-process cache can diverge while Redis is unavailable. Redis remains authoritative when ready; the memory CAS is the documented degraded mode.
+- On a `409`, the report blob may already be stored while the session still points at the previous report. The next `/api/qa` deletes the orphan; a follow-up can clean it up eagerly.
 
 ## Remaining Context Engine work
 
-- [ ] Optimistic CAS/version checks for concurrent session writes.
 - [ ] Full migration from localStorage session IDs to server-issued IDs.
 - [ ] Unify image/legacy analysis path with active-report ownership.
 - [ ] Remove client report payload after UI migration.
@@ -68,6 +78,6 @@
 
 ## Next
 
-1. Fresh review and merge cache scoping.
-2. Implement CAS/concurrency checks.
-3. Complete UI migration and unify image/legacy analysis.
+1. Fresh review and merge session CAS.
+2. Complete UI migration and unify image/legacy analysis.
+3. Add context-isolation evaluation.

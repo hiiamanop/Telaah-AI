@@ -19,6 +19,7 @@ import {
 const mocks = vi.hoisted(() => ({
   prompts: [] as string[],
 }));
+const casState = vi.hoisted(() => ({ forceConflict: false }));
 const memoryCache = vi.hoisted(() => new Map<string, unknown>());
 
 vi.mock("@/lib/storage/json-cache", () => ({
@@ -28,6 +29,23 @@ vi.mock("@/lib/storage/json-cache", () => ({
   },
   cacheDel: async (key: string) => {
     memoryCache.delete(key);
+  },
+  cacheSetIfAbsent: async (key: string, value: unknown) => {
+    if (memoryCache.has(key)) return false;
+    memoryCache.set(key, value);
+    return true;
+  },
+  cacheCompareAndSet: async (
+    key: string,
+    expected: unknown,
+    next: unknown
+  ) => {
+    if (casState.forceConflict) return "conflict";
+    const current = memoryCache.get(key);
+    if (current === undefined) return "missing";
+    if (JSON.stringify(current) !== JSON.stringify(expected)) return "conflict";
+    memoryCache.set(key, next);
+    return "ok";
   },
 }));
 
@@ -107,6 +125,7 @@ async function bindReport(
 
 beforeEach(async () => {
   mocks.prompts.length = 0;
+  casState.forceConflict = false;
   await deleteSession(OWNER, SESSION);
   await deleteSession(OTHER_OWNER, SESSION);
   await deleteSessionReport(OWNER, SESSION);
@@ -163,5 +182,15 @@ describe("/api/qa active report", () => {
     const active = await getSessionReport(OWNER, SESSION);
     expect(session?.activeSymbol).toBe("BBRI");
     expect(active?.symbol).toBe("BBRI");
+  });
+
+  it("returns 409 when session history keeps conflicting", async () => {
+    await bindReport(OWNER, report("BBCA"));
+    casState.forceConflict = true;
+
+    const response = await POST(request("Harga BBCA sekarang?", OWNER));
+    const body = await response.json();
+    expect(response.status).toBe(409);
+    expect(body.code).toBe("session_conflict");
   });
 });

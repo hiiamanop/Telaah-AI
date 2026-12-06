@@ -16,12 +16,13 @@ import {
 } from "@/lib/vector/qdrant";
 import { getOwnerId, setOwnerCookie } from "@/lib/session/cookie";
 import {
+  SessionConflictError,
+  applyActiveSymbol,
   createSession,
   getSession,
+  mutateSession,
   newOwnerId,
   newSessionId,
-  resetSession,
-  saveSession,
 } from "@/lib/session/store";
 import { storeSessionReport } from "@/lib/session/report";
 
@@ -32,21 +33,20 @@ async function persistActiveReport(
 ): Promise<NextResponse> {
   const ownerId = getOwnerId(req) ?? newOwnerId();
   const sessionId = requestedSessionId ?? newSessionId();
-  let session =
-    (await getSession(ownerId, sessionId)) ??
-    (await createSession(ownerId, sessionId));
-  const symbol = report.symbol.toUpperCase();
-
-  if (session.activeSymbol && session.activeSymbol !== symbol) {
-    session = await resetSession(ownerId, sessionId, symbol);
+  const existing = await getSession(ownerId, sessionId);
+  if (!existing) {
+    await createSession(ownerId, sessionId);
   }
-
+  const symbol = report.symbol.toUpperCase();
   const activeReportId = await storeSessionReport(ownerId, sessionId, report);
-  session = await saveSession({
-    ...session,
-    activeSymbol: symbol,
+
+  const session = await mutateSession(ownerId, sessionId, (current) => ({
+    ...applyActiveSymbol(current, symbol),
     activeReportId,
-  });
+  }));
+  if (!session) {
+    throw new SessionConflictError(sessionId);
+  }
 
   const response = NextResponse.json({
     success: true,
@@ -117,7 +117,7 @@ export async function POST(req: NextRequest) {
           classification: result.classification,
         });
       }
-      return persistActiveReport(req, requestedSessionId, result.report);
+      return await persistActiveReport(req, requestedSessionId, result.report);
     }
 
     // Step 0: Stage 1 Pipeline (Vision Extraction with Multimodal Claude 3.7 Sonnet)
@@ -291,6 +291,15 @@ BAHAS DENGAN MENDALAM:
 
     return NextResponse.json({ success: true, report });
   } catch (error: any) {
+    if (error instanceof SessionConflictError) {
+      return NextResponse.json(
+        {
+          error: "Sesi sedang diperbarui. Silakan coba lagi.",
+          code: "session_conflict",
+        },
+        { status: 409 }
+      );
+    }
     console.error("Error in /api/analyze:", error);
     return NextResponse.json(
       {

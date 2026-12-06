@@ -67,6 +67,99 @@ export async function cacheSet<T>(
   }
 }
 
+export async function cacheSetIfAbsent<T>(
+  key: string,
+  value: T,
+  ttlSeconds: number
+): Promise<boolean> {
+  const fullKey = `${PREFIX}${key}`;
+  const ttl = Math.max(1, ttlSeconds);
+
+  const client = await getRedisReady(250);
+  if (client) {
+    try {
+      const result = await client.set(
+        fullKey,
+        JSON.stringify(value),
+        "EX",
+        ttl,
+        "NX"
+      );
+      if (result === "OK") {
+        memorySet(fullKey, value, ttl);
+        return true;
+      }
+      return false;
+    } catch {
+      // Fall back to the in-process insert below.
+    }
+  }
+
+  if (memoryGet<T>(fullKey) !== null) return false;
+  memorySet(fullKey, value, ttl);
+  return true;
+}
+
+export type CacheCasResult = "ok" | "conflict" | "missing";
+
+const CAS_SCRIPT = `
+local current = redis.call("GET", KEYS[1])
+if not current then return 0 end
+if current ~= ARGV[1] then return -1 end
+redis.call("SET", KEYS[1], ARGV[2], "EX", tonumber(ARGV[3]))
+return 1
+`;
+
+/**
+ * Replace a cached value only when the stored snapshot still matches
+ * `expected`. Redis compares the serialized value atomically; the in-process
+ * fallback compares and writes in one synchronous block.
+ */
+export async function cacheCompareAndSet<T>(
+  key: string,
+  expected: T,
+  next: T,
+  ttlSeconds: number
+): Promise<CacheCasResult> {
+  const fullKey = `${PREFIX}${key}`;
+  const expectedJson = JSON.stringify(expected);
+  const nextJson = JSON.stringify(next);
+  const ttl = Math.max(1, ttlSeconds);
+
+  const client = await getRedisReady(250);
+  if (client) {
+    try {
+      const result = Number(
+        await client.eval(
+          CAS_SCRIPT,
+          1,
+          fullKey,
+          expectedJson,
+          nextJson,
+          String(ttl)
+        )
+      );
+      if (result === 1) {
+        memorySet(fullKey, next, ttl);
+        return "ok";
+      }
+      if (result === 0) {
+        memory.delete(fullKey);
+        return "missing";
+      }
+      return "conflict";
+    } catch {
+      // Fall back to the in-process compare-and-set below.
+    }
+  }
+
+  const current = memoryGet<T>(fullKey);
+  if (current === null) return "missing";
+  if (JSON.stringify(current) !== expectedJson) return "conflict";
+  memorySet(fullKey, next, ttl);
+  return "ok";
+}
+
 export async function cacheDel(key: string): Promise<void> {
   const fullKey = `${PREFIX}${key}`;
   memory.delete(fullKey);

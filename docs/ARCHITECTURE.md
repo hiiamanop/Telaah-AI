@@ -1,6 +1,6 @@
 # Telaah-AI Architecture
 
-Status: revised 2026-12-06. This document describes the target runtime architecture and marks which parts are already implemented. The local-first migration is deployed. The Context Engine foundation and the theory knowledge data/retrieval foundation are partially implemented; theory synthesis integration and the fine-tuning loop remain planned extensions.
+Status: revised 2026-12-06. This document describes the target runtime architecture and marks which parts are already implemented. The local-first migration is deployed. The Context Engine foundation and the theory knowledge data/retrieval/answer path are partially implemented; confirmed-symbol QA mixing, theory evaluation, and the fine-tuning loop remain planned extensions.
 
 Implementation legend:
 
@@ -126,7 +126,7 @@ BM25 snapshots · market file cache · optional durable session DB
 | Session store | Partial: server store, signed owner cookie, and QA history isolation implemented; active-report ownership and analysis-cache scoping pending |
 | Fine-tuning | Planned; base model is used today |
 | Deployment | Podman pod: app, Redis, Qdrant, scraper, Cloudflare Tunnel |
-| Tests | 370 passing in 75 files |
+| Tests | 377 passing in 77 files |
 | Live eval | 30/37 latest full run; 33/37 and 32/37 in prior runs |
 
 ---
@@ -444,7 +444,7 @@ Global cache is allowed only for outputs that do not depend on session claims or
 
 ## 7. Theory knowledge: fundamental and technical
 
-This is the extension of the existing static-knowledge plane. The corpus, chunker, Qdrant store, lexical fallback, domain router, and CLI are implemented; synthesis integration and theory evaluation are follow-ups.
+This is the extension of the existing static-knowledge plane. The corpus, chunker, Qdrant store, lexical fallback, domain router, CLI, and cited theory answer service are implemented. `/api/analyze` uses it for no-symbol conceptual questions; confirmed-symbol QA mixing, a theory UI, and theory evaluation are follow-ups.
 
 ### 7.1 Purpose
 
@@ -897,7 +897,7 @@ Evaluation is offline and separate from the request path.
 
 The current implementation has:
 
-- 370 passing tests in 75 files;
+- 377 passing tests in 77 files;
 - clean typecheck;
 - zero lint errors;
 - theory corpus/chunking/store/retrieval/CLI foundation;
@@ -913,7 +913,7 @@ Known limitations:
 - `valuation.historical_valuation` is missing for some issuers.
 - BUMI document cash flow is in USD and 9M, while the structured period is Q2; the model must not convert or relabel it.
 - Some technical answers derive percentages not present in context.
-- Document retrieval is 6/12. Theory retrieval exists as a library/CLI but the theory Qdrant index is not populated yet, and synthesis/UI integration is pending.
+- Document retrieval is 6/12. Theory retrieval and no-symbol theory answers are implemented, but the theory Qdrant index is not populated yet and confirmed-symbol QA/UI integration is pending.
 - QA history isolation is server-side; active-report ownership, exact/semantic cache scoping, and multi-user isolation are still pending.
 - Client conversation IDs still come from `localStorage`; the server treats them as selectors within a signed owner cookie.
 - Technical fact evaluation exists in the analysis golden set; technical theory evaluation is still planned.
@@ -1050,6 +1050,8 @@ These remain intentionally separate:
 | Trading plan | `src/lib/quant/tradingPlan.ts` | Implemented |
 | Harmonic patterns | `src/lib/harmonic/*` | Implemented |
 | Theory RAG | `src/lib/theory/*` | Partial |
+| Theory answer service | `src/lib/theory/answer.ts` | Partial |
+| Conceptual analysis route | `src/lib/agent/analysis-service.ts` | Partial |
 | Context Engine | `src/lib/context/*` | Partial |
 | Session store | `src/lib/session/*` | Implemented |
 | Session API | `src/app/api/sessions/current/route.ts` | Implemented |

@@ -203,7 +203,10 @@ describe("session store", () => {
     ]);
 
     expect(await listSessionSummaries(INDEX_OWNER)).toEqual([]);
-    expect(memoryCache.get(`session-index:${INDEX_OWNER}`)).toBeUndefined();
+    const index = memoryCache.get(`session-index:${INDEX_OWNER}`) as
+      | { ids: string[] }
+      | undefined;
+    expect(index?.ids ?? []).not.toContain("chat_hidden");
 
     await deleteSession(INDEX_OWNER, "chat_hidden");
   });

@@ -19,10 +19,6 @@ export function toChatMessages(messages: SessionMessage[]): ChatMessage[] {
   }));
 }
 
-/**
- * Server summaries define session existence and order. Local entries keep
- * rich cards/images; a longer server transcript wins over a shorter local one.
- */
 export function removeChatSession(
   sessions: ChatSession[],
   sessionId: string
@@ -40,6 +36,10 @@ export function pickHydratedActiveSession(
   return sessions[0] ?? null;
 }
 
+/**
+ * Server summaries define session existence and order. Local entries keep
+ * rich cards/images; a longer server transcript wins over a shorter local one.
+ */
 export function mergeServerSessions(
   serverSessions: SessionSummary[],
   localSessions: ChatSession[]

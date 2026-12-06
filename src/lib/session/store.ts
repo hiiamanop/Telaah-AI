@@ -222,6 +222,7 @@ export async function saveSession(
 
   const next: SessionContext = {
     ...session,
+    discoverable: session.discoverable ?? current.discoverable,
     version: current.version + 1,
     updatedAt: new Date().toISOString(),
     expiresAt: expiryIso(),

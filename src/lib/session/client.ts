@@ -58,10 +58,6 @@ export async function createServerSessionId(
   }
 }
 
-/**
- * Read the owner-scoped session list. Invalid entries are dropped rather than
- * failing the whole list.
- */
 export async function deleteServerSession(
   sessionId: string,
   fetcher: SessionFetch = fetch
@@ -88,6 +84,10 @@ export async function deleteAllServerSessions(
   }
 }
 
+/**
+ * Read the owner-scoped session list. Invalid entries are dropped rather than
+ * failing the whole list.
+ */
 export async function fetchServerSessions(
   fetcher: SessionFetch = fetch
 ): Promise<SessionSummary[]> {

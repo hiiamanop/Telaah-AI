@@ -78,7 +78,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         sessions={sessions}
         activeSessionId={activeSessionId}
         onSelectSession={(id) => goHome(`session=${encodeURIComponent(id)}`)}
-        onTogglePinSession={(id) => persist(sessions.map((s) => s.id === id ? { ...s, isPinned: !s.isPinned } : s))}
+        onTogglePinSession={(id) =>
+          persist(
+            sessionsRef.current.map((s) =>
+              s.id === id ? { ...s, isPinned: !s.isPinned } : s
+            )
+          )
+        }
         onDeleteSession={async (id) => {
           if (await deleteServerSession(id)) {
             persist(removeChatSession(sessionsRef.current, id));

@@ -15,6 +15,12 @@ import {
 } from "./conversation";
 import { buildBankShortlistMessage } from "@/lib/screener/bank-screener";
 import { answerTheoryQuestion } from "@/lib/theory/answer";
+import { THEORY_VERSION } from "@/lib/theory/corpus";
+import {
+  extractIssuerMentions,
+  retrieveTheoryKnowledge,
+  routeMixedTheoryQuery,
+} from "@/lib/theory/retrieval";
 import { getMarketProvider } from "@/lib/market";
 import { hasNewerFundamentalUpdate } from "@/lib/market/financial-overrides";
 import {
@@ -67,8 +73,14 @@ function documentCacheVersion(
   prompt: string,
   symbol?: string
 ): string | undefined {
-  if (!routeDocumentQuery(prompt, { symbol }).useDocuments) return undefined;
-  return getDocumentIndexVersion();
+  const parts: string[] = [];
+  if (routeDocumentQuery(prompt, { symbol }).useDocuments) {
+    parts.push(getDocumentIndexVersion());
+  }
+  if (routeMixedTheoryQuery(prompt, { reportActive: Boolean(symbol) }).useTheory) {
+    parts.push(`theory:${THEORY_VERSION}`);
+  }
+  return parts.length > 0 ? parts.join("|") : undefined;
 }
 
 export type AnalysisResult =
@@ -320,6 +332,30 @@ export async function runAnalysis(input: AnalysisInput): Promise<AnalysisResult>
     );
   }
 
+  const questionTickers = extractIssuerMentions(prompt);
+  const mixedRoute = routeMixedTheoryQuery(prompt, {
+    reportActive: Boolean(targetSymbol),
+  });
+  const sameIssuer =
+    questionTickers.length === 0 ||
+    questionTickers.every((ticker) => ticker === targetSymbol);
+  const theoryHits =
+    mixedRoute.useTheory && sameIssuer
+      ? await retrieveTheoryKnowledge(prompt, {
+          limit: 3,
+          domains: mixedRoute.domains,
+        })
+      : [];
+  if (mixedRoute.useTheory && !sameIssuer) {
+    evidence.dataLimitations.push(
+      "Pertanyaan menyebut emiten lain; konteks teori tidak dicampur dengan laporan emiten aktif."
+    );
+  } else if (mixedRoute.useTheory && theoryHits.length === 0) {
+    evidence.dataLimitations.push(
+      "Materi teori yang relevan belum tersedia; jawaban dibatasi pada fakta emiten."
+    );
+  }
+
   // Step 4: Synthesis Guard & Final Report Generation
   const report = await synthesizeIntelligenceReport(
     evidence,
@@ -327,7 +363,8 @@ export async function runAnalysis(input: AnalysisInput): Promise<AnalysisResult>
     mode,
     classification.intent,
     classification.claims,
-    documentEvidence.documents
+    documentEvidence.documents,
+    theoryHits
   );
 
   // Step 5: Save the exact prompt result and asynchronously update Qdrant.

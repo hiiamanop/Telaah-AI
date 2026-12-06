@@ -13,6 +13,7 @@ import type {
   ValuationData,
 } from "../sectors/types";
 import type { RetrievedDocument } from "../rag/types";
+import type { TheorySearchHit } from "../theory/types";
 
 export interface SynthesisFinancialPeriod {
   date: string;
@@ -250,6 +251,15 @@ export interface SynthesisContext {
     module: string;
     asOfDate: string;
     summary: string;
+  }>;
+  theory: Array<{
+    evidenceId: string;
+    title: string;
+    section: string;
+    domain: string;
+    text: string;
+    source: string;
+    sourceUrl?: string;
   }>;
   documents: Array<{
     evidenceId: string;
@@ -630,7 +640,8 @@ export function buildSynthesisContext(
   evidence: EvidenceCollectionResult,
   claims: AtomicClaim[] = [],
   latestPeriodLabel: string | null = null,
-  documents: RetrievedDocument[] = []
+  documents: RetrievedDocument[] = [],
+  theoryHits: TheorySearchHit[] = []
 ): SynthesisContext {
   const overview = evidence.overview as CompanyOverview | undefined;
   const valuation = evidence.valuation as ValuationData | undefined;
@@ -674,6 +685,15 @@ export function buildSynthesisContext(
         asOfDate: record.asOfDate,
         summary: truncate(record.summary, 220),
       })),
+    theory: theoryHits.slice(0, 3).map((hit) => ({
+      evidenceId: hit.chunk.evidenceId,
+      title: hit.chunk.title,
+      section: hit.chunk.section,
+      domain: hit.chunk.domain,
+      text: truncate(hit.chunk.text, 1000),
+      source: hit.chunk.source,
+      sourceUrl: hit.chunk.sourceUrl,
+    })),
     documents: documents.slice(0, 8).map((document) => ({
       evidenceId: document.evidenceId,
       documentId: document.documentId,

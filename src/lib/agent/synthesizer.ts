@@ -7,6 +7,7 @@ import {
 } from "./synthesis-context";
 import { groundingLimitations, verifySynthesisGrounding } from "./grounding";
 import type { RetrievedDocument } from "../rag/types";
+import type { TheorySearchHit } from "../theory/types";
 import {
   AnalysisMode,
   AtomicClaim,
@@ -43,7 +44,8 @@ export async function synthesizeIntelligenceReport(
   mode: AnalysisMode,
   intent: IntentType,
   claims: AtomicClaim[],
-  documents: RetrievedDocument[] = []
+  documents: RetrievedDocument[] = [],
+  theoryHits: TheorySearchHit[] = []
 ): Promise<CompanyIntelligenceReport> {
   const systemPrompt = `Anda adalah "Equity Research Synthesizer" untuk Telaah 360 Terminal, asisten riset pasar modal Bursa Efek Indonesia (IDX).
 Tugas: Menyusun ringkasan riset institusional yang objektif, presisi, dan berbasis data resmi bursa (gaya Bloomberg Brief / Equity Research Note).
@@ -67,7 +69,8 @@ STANDAR GAYA PENULISAN INSTITUSIONAL (ANTI-AI SLOP):
    - JANGAN mengonversi mata uang, satuan, atau periode. Salin persis dari konteks: "US$43,18 juta" tetap "US$43,18 juta"; jangan menjadi "Rp 43,18 miliar". "9M 2026" tetap "9M 2026"; jangan menjadi "Q2 2026". Jika sumber dan periode berbeda dari \`financials.latest\`, sebutkan perbedaannya.
    - JIKA \`peerLens.peers\` kosong atau \`peerLens.status\` bukan "available", JANGAN menyebut rata-rata peer atau angka peer; tulis "data peer belum tersedia".
    - JIKA \`valuation.historical_valuation\` null, tulis "riwayat valuasi belum tersedia"; jangan mengarang riwayat valuasi.
-   - SITASI: sertakan 'usedEvidenceIds' berisi id dari 'evidence[].id' yang mendukung jawaban, dan 'evidenceIds' per klaim. Jangan mengarang id di luar daftar evidence.
+   - SITASI: sertakan 'usedEvidenceIds' berisi id dari 'evidence[].id', 'documents[].evidenceId', atau 'theory[].evidenceId' yang mendukung jawaban, dan 'evidenceIds' per klaim. Jangan mengarang id di luar daftar tersebut.
+   - MODE TEORI + FAKTA: jika 'theory' tidak kosong, gunakan teori hanya untuk definisi, interpretasi, asumsi, dan batas. Angka, harga, level, periode, dan kondisi emiten WAJIB berasal dari financials/valuation/technical/documents. JANGAN memakai angka contoh dari teori sebagai nilai emiten. Sitasi klaim teori dengan id 'theory_...'; sitasi angka emiten dengan id evidence/doc. Jika teori dan fakta tidak sejalan, sebutkan perbedaannya.
 3. EXECUTIVE SUMMARY:
    - Tulis 1-2 paragraf padat terstruktur:
      Paragraf 1: Posisi bisnis, margin laba, dan kesehatan neraca (DER/kas).
@@ -100,7 +103,8 @@ Jawab HANYA dalam format JSON valid berikut:
     evidence,
     claims,
     quarterLabel(evidence.financials.latestPeriodDate),
-    documents
+    documents,
+    theoryHits
   );
   const userInstruction = buildSynthesisUserPrompt(context, userPrompt);
 
@@ -173,12 +177,14 @@ Jawab HANYA dalam format JSON valid berikut:
     };
   });
 
+  const groundingContext = { ...context, theory: [] };
   const grounding = verifySynthesisGrounding({
     answer: `${response.directAnswer ?? ""}\n\n${response.executiveSummary ?? ""}`,
-    contextText: JSON.stringify(context),
+    contextText: JSON.stringify(groundingContext),
     evidenceIds: [
       ...context.evidence.map((item) => item.id),
       ...context.documents.map((document) => document.evidenceId),
+      ...context.theory.map((item) => item.evidenceId),
     ],
     citedEvidenceIds: response.usedEvidenceIds,
     claimEvidenceIds: evaluatedClaims.flatMap(
@@ -221,6 +227,15 @@ Jawab HANYA dalam format JSON valid berikut:
     dataVersion: REPORT_DATA_VERSION,
     dataLimitations: evidence.dataLimitations,
     documents,
+    theory: theoryHits.map((hit) => ({
+      evidenceId: hit.chunk.evidenceId,
+      title: hit.chunk.title,
+      section: hit.chunk.section,
+      domain: hit.chunk.domain,
+      text: hit.chunk.text,
+      source: hit.chunk.source,
+      sourceUrl: hit.chunk.sourceUrl,
+    })),
     grounding,
     synthesisFailed: Boolean(synthesisError),
     synthesisError,

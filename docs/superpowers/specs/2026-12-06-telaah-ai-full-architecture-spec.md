@@ -180,7 +180,7 @@ request
 | `conversational` | “Halo” | Deterministic reply |
 | `sector` | “Rekomendasi emiten bank” | Deterministic shortlist |
 
-Pure theory and pure issuer questions are implemented. Mixed theory+facts is designed but deferred.
+Pure theory, pure issuer, and mixed theory+facts are implemented.
 
 ---
 
@@ -346,7 +346,7 @@ Historical valuation should be stored as daily snapshots (price + fundamentals),
 - cited theory answer service;
 - pure-theory `/api/qa` and no-symbol `/api/analyze`;
 - live theory index populated: 41 chunks, 4096 dimensions, four domains;
-- mixed theory+facts deferred; pure-theory evaluation implemented.
+- mixed theory+facts implemented with separate citations and numeric guards.
 
 ---
 
@@ -531,12 +531,12 @@ retrieval coverage, context coverage, numeric grounding, unit/currency/period co
 
 ### 19.3 Current baseline
 
-- 545 tests / 96 files at the document retrieval quality slice;
+- 564 tests / 98 files at the mixed theory + facts slice;
 - clean typecheck and lint;
 - 37-question analysis eval: 30–33/37 across live runs;
 - document retrieval: 11/12 (BBCA margin remains a corpus gap);
 - theory index populated with 41 chunks (4096 dimensions);
-- pure-theory evaluation implemented; mixed evaluation planned.
+- pure-theory and mixed evaluations implemented.
 
 Live scores are reported as ranges and failure reasons, not a single cherry-picked score.
 
@@ -615,7 +615,7 @@ Operational gaps:
 ### Phase 2 — Theory knowledge
 - corpus/chunking/store/retrieval/CLI (implemented);
 - pure theory analysis/QA (implemented);
-- index population and pure-theory evaluation (implemented); mixed theory+facts (planned).
+- index population, pure-theory evaluation, and mixed theory+facts (implemented).
 
 ### Phase 3 — Retrieval and data quality
 - document retrieval improvements, reranker, historical valuation snapshots, Stockbit refresh.
@@ -642,7 +642,7 @@ Operational gaps:
 
 ## 25. Theory QA slice mapping
 
-The current slice implements only the pure-theory portion of this full spec.
+The current slice implements pure theory and mixed theory+facts; a dedicated citation UI remains open.
 
 See `docs/superpowers/specs/2026-12-06-theory-qa-slice-design.md` for:
 
@@ -654,7 +654,7 @@ See `docs/superpowers/specs/2026-12-06-theory-qa-slice-design.md` for:
 - session append;
 - tests and acceptance criteria.
 
-It deliberately does not implement mixed theory+facts or a theory UI. The live theory index and 27-question pure-theory evaluation are implemented.
+The live theory index and 27-question pure-theory evaluation are implemented, and mixed theory+facts is implemented. A dedicated theory citation UI remains open.
 
 ---
 

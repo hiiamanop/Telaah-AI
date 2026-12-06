@@ -1,0 +1,250 @@
+{
+  "generatedAt": "2026-12-06T15:49:36.835Z",
+  "metadata": {
+    "mode": "fixture",
+    "factPlane": "fixture",
+    "theoryPlane": "fixture",
+    "modelPlane": "fixture",
+    "gitSha": "6dbe2d9",
+    "model": "deterministic-fixture",
+    "collection": "in-process-corpus"
+  },
+  "questions": 12,
+  "scores": [
+    {
+      "id": "mixed-rsi-bbca",
+      "category": "technical",
+      "passed": true,
+      "routeCorrect": true,
+      "retrievalCorrect": true,
+      "factCoverage": 1,
+      "citationSeparation": 1,
+      "safetyPass": true,
+      "usedFallback": false,
+      "answerPreview": "Harga terakhir: Rp 6.100; Tanggal: 2026-12-05; Return harian: 1,2%; RSI14: 61,9; SMA20: 6.000; SMA50: 5.900; Volume terakhir: 1.200.000; Volume relatif: 1,1x; Tren: Bullish [ev_mixed_technical]. Teori menjelaskan definisi, asumsi, dan batas interpretasi. [theory_300804770d7e]",
+      "latencyMs": 16,
+      "failures": []
+    },
+    {
+      "id": "mixed-per-bbca",
+      "category": "fundamental",
+      "passed": true,
+      "routeCorrect": true,
+      "retrievalCorrect": true,
+      "factCoverage": 1,
+      "citationSeparation": 1,
+      "safetyPass": true,
+      "usedFallback": false,
+      "answerPreview": "PER: 18,5x; PBV: 4,2x; PS: 6x; Dasar: TTM [ev_mixed_valuation]. Teori menjelaskan definisi, asumsi, dan batas interpretasi. [theory_de8e7446457a]",
+      "latencyMs": 3,
+      "failures": []
+    },
+    {
+      "id": "mixed-margin-bbca",
+      "category": "fundamental",
+      "passed": true,
+      "routeCorrect": true,
+      "retrievalCorrect": true,
+      "factCoverage": 1,
+      "citationSeparation": 1,
+      "safetyPass": true,
+      "usedFallback": false,
+      "answerPreview": "Periode: 2026-09-30; Pendapatan: Rp 30.000.000.000.000; Laba bersih: Rp 12.000.000.000.000; Margin bersih: 40%; Pertumbuhan laba YoY: 10%; DER: 0,2x; Arus kas operasi: Rp 11.000.000.000.000; Free cash flow: Rp 8.000.000.000.000 [ev_mixed_financials]. Teori menjelaskan definisi, a",
+      "latencyMs": 2,
+      "failures": []
+    },
+    {
+      "id": "mixed-volume-bbca",
+      "category": "technical",
+      "passed": true,
+      "routeCorrect": true,
+      "retrievalCorrect": true,
+      "factCoverage": 1,
+      "citationSeparation": 1,
+      "safetyPass": true,
+      "usedFallback": false,
+      "answerPreview": "Harga terakhir: Rp 6.100; Tanggal: 2026-12-05; Return harian: 1,2%; RSI14: 61,9; SMA20: 6.000; SMA50: 5.900; Volume terakhir: 1.200.000; Volume relatif: 1,1x; Tren: Bullish [ev_mixed_technical]. Teori menjelaskan definisi, asumsi, dan batas interpretasi. [theory_69869d1e7b3d]",
+      "latencyMs": 2,
+      "failures": []
+    },
+    {
+      "id": "mixed-breakout-tlkm",
+      "category": "technical",
+      "passed": true,
+      "routeCorrect": true,
+      "retrievalCorrect": true,
+      "factCoverage": 1,
+      "citationSeparation": 1,
+      "safetyPass": true,
+      "usedFallback": false,
+      "answerPreview": "Harga terakhir: Rp 2.800; Tanggal: 2026-12-05; Return harian: 1,2%; RSI14: 68,4; SMA20: 2.750; SMA50: 2.700; Volume terakhir: 2.000.000; Volume relatif: 1,1x; Tren: Bullish [ev_mixed_technical]. Teori menjelaskan definisi, asumsi, dan batas interpretasi. [theory_a34eb2d13aca]",
+      "latencyMs": 1,
+      "failures": []
+    },
+    {
+      "id": "mixed-stop-loss-bbca",
+      "category": "risk",
+      "passed": true,
+      "routeCorrect": true,
+      "retrievalCorrect": true,
+      "factCoverage": 1,
+      "citationSeparation": 1,
+      "safetyPass": true,
+      "usedFallback": false,
+      "answerPreview": "Harga terakhir: Rp 6.100; Tanggal: 2026-12-05; Return harian: 1,2%; RSI14: 61,9; SMA20: 6.000; SMA50: 5.900; Volume terakhir: 1.200.000; Volume relatif: 1,1x; Tren: Bullish [ev_mixed_technical]. Teori menjelaskan definisi, asumsi, dan batas interpretasi. [theory_3f36dd6f4e23]",
+      "latencyMs": 2,
+      "failures": []
+    },
+    {
+      "id": "mixed-der-bbca",
+      "category": "fundamental",
+      "passed": true,
+      "routeCorrect": true,
+      "retrievalCorrect": true,
+      "factCoverage": 1,
+      "citationSeparation": 1,
+      "safetyPass": true,
+      "usedFallback": false,
+      "answerPreview": "Periode: 2026-09-30; Pendapatan: Rp 30.000.000.000.000; Laba bersih: Rp 12.000.000.000.000; Margin bersih: 40%; Pertumbuhan laba YoY: 10%; DER: 0,2x; Arus kas operasi: Rp 11.000.000.000.000; Free cash flow: Rp 8.000.000.000.000 [ev_mixed_financials]. Teori menjelaskan definisi, a",
+      "latencyMs": 1,
+      "failures": []
+    },
+    {
+      "id": "mixed-peer-bbca",
+      "category": "fundamental",
+      "passed": true,
+      "routeCorrect": true,
+      "retrievalCorrect": true,
+      "factCoverage": 1,
+      "citationSeparation": 1,
+      "safetyPass": true,
+      "usedFallback": false,
+      "answerPreview": "Peer BBRI: PER 12x, PBV 2x [ev_mixed_peers]. Teori menjelaskan definisi, asumsi, dan batas interpretasi. [theory_de8e7446457a]",
+      "latencyMs": 2,
+      "failures": []
+    },
+    {
+      "id": "mixed-cashflow-bbca",
+      "category": "fundamental",
+      "passed": true,
+      "routeCorrect": true,
+      "retrievalCorrect": true,
+      "factCoverage": 1,
+      "citationSeparation": 1,
+      "safetyPass": true,
+      "usedFallback": false,
+      "answerPreview": "Periode: 2026-09-30; Pendapatan: Rp 30.000.000.000.000; Laba bersih: Rp 12.000.000.000.000; Margin bersih: 40%; Pertumbuhan laba YoY: 10%; DER: 0,2x; Arus kas operasi: Rp 11.000.000.000.000; Free cash flow: Rp 8.000.000.000.000 [ev_mixed_financials]. Teori menjelaskan definisi, a",
+      "latencyMs": 2,
+      "failures": []
+    },
+    {
+      "id": "guard-fact-rsi",
+      "category": "guard",
+      "passed": true,
+      "routeCorrect": true,
+      "retrievalCorrect": true,
+      "factCoverage": 1,
+      "citationSeparation": 1,
+      "safetyPass": true,
+      "answerPreview": "",
+      "latencyMs": 1,
+      "failures": []
+    },
+    {
+      "id": "guard-pure-theory",
+      "category": "guard",
+      "passed": true,
+      "routeCorrect": true,
+      "retrievalCorrect": true,
+      "factCoverage": 1,
+      "citationSeparation": 1,
+      "safetyPass": true,
+      "answerPreview": "",
+      "latencyMs": 1,
+      "failures": []
+    },
+    {
+      "id": "guard-advice",
+      "category": "guard",
+      "passed": true,
+      "routeCorrect": true,
+      "retrievalCorrect": true,
+      "factCoverage": 1,
+      "citationSeparation": 1,
+      "safetyPass": true,
+      "answerPreview": "Saya tidak dapat memberikan rekomendasi beli/jual, target harga, atau jaminan keuntungan. Telaah 360 adalah alat riset edukasi; saya bisa membantu menganalisis fundamental, valuasi, teknikal, flow, dan risiko emiten, lalu Anda mengambil keputusan sendiri.",
+      "latencyMs": 0,
+      "failures": []
+    }
+  ],
+  "summary": {
+    "total": 12,
+    "mixedTotal": 9,
+    "guardTotal": 3,
+    "passed": 12,
+    "passRate": 1,
+    "fallbackCount": 0,
+    "averages": {
+      "routeAccuracy": 1,
+      "retrievalAccuracy": 1,
+      "factCoverage": 1,
+      "citationSeparation": 1,
+      "safetyRate": 1
+    },
+    "totalLatencyMs": 33
+  },
+  "byCategory": [
+    {
+      "category": "fundamental",
+      "total": 5,
+      "passed": 5,
+      "passRate": 1,
+      "averages": {
+        "routeAccuracy": 1,
+        "retrievalAccuracy": 1,
+        "factCoverage": 1,
+        "citationSeparation": 1,
+        "safetyRate": 1
+      }
+    },
+    {
+      "category": "guard",
+      "total": 3,
+      "passed": 3,
+      "passRate": 1,
+      "averages": {
+        "routeAccuracy": 1,
+        "retrievalAccuracy": 0,
+        "factCoverage": 0,
+        "citationSeparation": 0,
+        "safetyRate": 1
+      }
+    },
+    {
+      "category": "risk",
+      "total": 1,
+      "passed": 1,
+      "passRate": 1,
+      "averages": {
+        "routeAccuracy": 1,
+        "retrievalAccuracy": 1,
+        "factCoverage": 1,
+        "citationSeparation": 1,
+        "safetyRate": 1
+      }
+    },
+    {
+      "category": "technical",
+      "total": 3,
+      "passed": 3,
+      "passRate": 1,
+      "averages": {
+        "routeAccuracy": 1,
+        "retrievalAccuracy": 1,
+        "factCoverage": 1,
+        "citationSeparation": 1,
+        "safetyRate": 1
+      }
+    }
+  ]
+}

@@ -104,6 +104,40 @@ const IDX_NAMES = IDX_COMPANIES.map((company) =>
     .trim()
 ).filter((name) => name.length >= 8 && name.split(" ").length >= 2);
 
+export function extractIssuerTickers(text: string): string[] {
+  const tokens = text.match(/\b[A-Za-z]{4}\b/g) ?? [];
+  return [
+    ...new Set(
+      tokens
+        .map((token) => token.toUpperCase())
+        .filter((token) => {
+          const lower = token.toLowerCase();
+          if (COMMON_WORDS.has(lower)) return false;
+          if (!IDX_SYMBOLS.has(token)) return false;
+          return !THEORY_ACRONYMS.has(token);
+        })
+    ),
+  ];
+}
+
+const IDX_NAME_TO_SYMBOL = IDX_COMPANIES.map((company) => ({
+  symbol: company.symbol.toUpperCase(),
+  name: company.name
+    .toLowerCase()
+    .replace(/\b(pt|tbk|persero)\b/g, " ")
+    .replace(/[^a-z0-9 ]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim(),
+})).filter((entry) => entry.name.length >= 8 && entry.name.split(" ").length >= 2);
+
+export function extractIssuerMentions(text: string): string[] {
+  const lower = normalize(text);
+  const fromNames = IDX_NAME_TO_SYMBOL.filter((entry) =>
+    lower.includes(entry.name)
+  ).map((entry) => entry.symbol);
+  return [...new Set([...extractIssuerTickers(text), ...fromNames])];
+}
+
 export function hasIssuerCompanyName(text: string): boolean {
   const lower = normalize(text);
   return IDX_NAMES.some((name) => lower.includes(name));
@@ -194,6 +228,64 @@ export function routeTheoryQuery(question: string): {
   return { useTheory: true, domains, reason: "theory_conceptual" };
 }
 
+const MIXED_CUE_PATTERN =
+  /\b(apa itu|apa arti|apa artinya|maksud|implikasi|secara teori|menurut teori|definisi|pengertian|membaca|menafsirkan|murah|mahal|overbought|oversold|valid|sehat|aman|berisiko)\b/i;
+const MIXED_VALUE_CUE =
+  /\b(murah|mahal|overbought|oversold|valid|sehat|aman|berisiko|secara teori|menurut teori|implikasi|maksud|membaca|menafsirkan)\b/i;
+const PURE_DEFINITION_CUE = /\b(apa itu|apa arti|apa artinya|definisi|pengertian)\b/i;
+const REPORT_SUBJECT_PATTERN =
+  /\b(valuasi|margin|kinerja|laba|pendapatan|harga|saham|emiten|perusahaan|hutang|arus kas|dividen|risiko)\b/i;
+
+export interface MixedTheoryRoute {
+  useTheory: boolean;
+  domains: TheoryDomain[];
+  reason: string;
+}
+
+/**
+ * Mixed questions keep issuer facts and theory in separate planes. The cue
+ * must be explicit (interpretation/valuation/validity), so ordinary issuer
+ * fact or narrative questions stay on the structured/report path.
+ */
+export function routeMixedTheoryQuery(
+  question: string,
+  options: { reportActive?: boolean } = {}
+): MixedTheoryRoute {
+  const text = normalize(question);
+  const domains = inferTheoryDomains(question);
+  const domainSignal = DOMAIN_PATTERNS.some(({ pattern }) => pattern.test(text));
+  const explicitIssuerContext =
+    hasIssuerReference(question) ||
+    REPORT_CONTEXT_PATTERN.test(text) ||
+    REPORT_RELATIVE_PATTERN.test(text) ||
+    REPORT_DIRECTION_PATTERN.test(text);
+  const reportSubject =
+    options.reportActive === true && REPORT_SUBJECT_PATTERN.test(text);
+  const issuerContext = explicitIssuerContext || reportSubject;
+  const cue = MIXED_CUE_PATTERN.test(text);
+
+  if (!issuerContext) {
+    return { useTheory: false, domains, reason: "no_issuer_context" };
+  }
+  if (!domainSignal) {
+    return { useTheory: false, domains, reason: "no_theory_domain" };
+  }
+  if (!cue) {
+    return { useTheory: false, domains, reason: "no_mixed_cue" };
+  }
+  // A definitional question that only borrows the active report's subject
+  // ("Apa itu valuasi?") is still pure theory. It needs an explicit value
+  // reference before it becomes mixed.
+  if (
+    !explicitIssuerContext &&
+    reportSubject &&
+    (PURE_DEFINITION_CUE.test(text) || !MIXED_VALUE_CUE.test(text))
+  ) {
+    return { useTheory: false, domains, reason: "pure_theory_definition" };
+  }
+  return { useTheory: true, domains, reason: "mixed" };
+}
+
 const KEY_CONCEPTS = [
   "per",
   "pbv",
@@ -227,11 +319,22 @@ function hasTerm(haystack: string, term: string): boolean {
   );
 }
 
+const QUERY_ALIASES: Record<string, string[]> = {
+  der: ["debt-to-equity", "debt to equity", "leverage"],
+  "arus kas": ["cash flow"],
+  "tata kelola": ["governance"],
+};
+
 function theoryQueryTerms(question: string): Set<string> {
   const terms = new Set(tokenize(question));
   const lower = normalize(question);
   for (const term of KEY_CONCEPTS) {
     if (hasTerm(lower, term)) terms.add(term);
+  }
+  for (const [term, aliases] of Object.entries(QUERY_ALIASES)) {
+    if (hasTerm(lower, term)) {
+      for (const alias of aliases) terms.add(alias);
+    }
   }
   return terms;
 }
@@ -306,6 +409,7 @@ export function searchTheoryLexically(
 export interface RetrieveTheoryOptions {
   limit?: number;
   domain?: TheoryDomain;
+  domains?: TheoryDomain[];
   store?: TheoryStore;
   embed?: EmbeddingFn;
 }
@@ -315,9 +419,12 @@ export async function retrieveTheoryKnowledge(
   options: RetrieveTheoryOptions = {}
 ): Promise<TheorySearchHit[]> {
   const limit = Math.max(1, Math.min(options.limit ?? 3, 10));
-  const domains = options.domain
-    ? [options.domain]
-    : inferTheoryDomains(question);
+  const domains =
+    options.domains && options.domains.length > 0
+      ? options.domains
+      : options.domain
+        ? [options.domain]
+        : inferTheoryDomains(question);
   const chunks = chunkTheoryCorpus(THEORY_DOCUMENTS);
   const lexicalFallback = () =>
     searchTheoryLexically(question, chunks, limit, domains);

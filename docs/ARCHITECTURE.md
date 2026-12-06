@@ -1,6 +1,6 @@
 # Telaah-AI Architecture
 
-Status: revised 2026-12-06. This document describes the target runtime architecture and marks which parts are already implemented. The local-first migration is deployed. The Context Engine and theory knowledge path are implemented, including theory evaluation; mixed theory+fact QA and the fine-tuning loop remain planned extensions.
+Status: revised 2026-12-06. This document describes the target runtime architecture and marks which parts are already implemented. The local-first migration is deployed. The Context Engine, theory knowledge path, and mixed theory+fact QA are implemented, including evaluation; the fine-tuning loop remains a planned extension.
 
 Implementation legend:
 
@@ -124,12 +124,12 @@ BM25 snapshots · market file cache · optional durable session DB
 | Embeddings | OpenCode Go `qwen3-embedding-8b`, 4096 dimensions |
 | Document collection | Qdrant `telaah_document_chunks`, 5,871 points |
 | BM25 | `data/rag_index/bm25.json`, 5,871 chunks |
-| Theory collection | Partial: `telaah_theory_chunks`, corpus/chunking/store/retrieval/answer/CLI, and pure-theory QA implemented; 41 chunks populated; mixed/UI/eval pending |
+| Theory collection | Partial: `telaah_theory_chunks`, corpus/chunking/store/retrieval/answer/CLI, pure-theory and mixed QA implemented; 41 chunks populated |
 | Harmonic knowledge | Specialized technical RAG collection; empty after migration and requires re-ingest |
 | Session store | Partial: owner/session store split into meta, messages, and display keys with atomic multi-key CAS, metadata-only list, bounded display, lazy legacy migration; binary image storage pending |
 | Fine-tuning | Planned; base model is used today |
 | Deployment | Podman pod: app, Redis, Qdrant, scraper, Cloudflare Tunnel |
-| Tests | 545 passing in 96 files |
+| Tests | 566 passing in 98 files |
 | Live eval | 30/37 latest full run; 33/37 and 32/37 in prior runs |
 
 ---
@@ -459,7 +459,7 @@ Target expansion (not shipped yet): `userId`, `contextHash`, `theoryVersion`, an
 
 ## 7. Theory knowledge: fundamental and technical
 
-This is the extension of the existing static-knowledge plane. The corpus, chunker, Qdrant store, lexical fallback, domain router, CLI, cited theory answer service, and 27-question theory evaluation are implemented. `/api/analyze` uses it for no-symbol conceptual questions and `/api/qa` uses it for pure theory questions with an active report; mixed theory+fact QA and a theory UI remain follow-ups.
+This is the extension of the existing static-knowledge plane. The corpus, chunker, Qdrant store, lexical fallback, domain router, CLI, cited theory answer service, 27-question theory evaluation, and mixed theory+fact QA are implemented. `/api/analyze` uses theory for no-symbol conceptual questions and mixed prompts; `/api/qa` handles pure theory and mixed theory+facts with separate citations. A dedicated theory citation UI remains a follow-up.
 
 ### 7.1 Purpose
 
@@ -911,7 +911,7 @@ Evaluation is offline and separate from the request path.
 
 The current implementation has:
 
-- 545 passing in 96 files;
+- 566 passing in 98 files;
 - clean typecheck;
 - zero lint errors;
 - theory corpus/chunking/store/retrieval/CLI foundation;
@@ -927,7 +927,7 @@ Known limitations:
 - `valuation.historical_valuation` is missing for some issuers.
 - BUMI document cash flow is in USD and 9M, while the structured period is Q2; the model must not convert or relabel it.
 - Some technical answers derive percentages not present in context.
-- Document retrieval is 11/12 (Recall@5 91.7%, MRR 0.819, nDCG@5 0.844). The remaining BBCA margin question is a corpus gap: no indexed attachment contains `margin` or the full annual-report MD&A. Theory retrieval, no-symbol theory answers, pure-theory QA, and a 41-chunk theory index are implemented; mixed theory+fact QA/UI integration is pending.
+- Document retrieval is 11/12 (Recall@5 91.7%, MRR 0.819, nDCG@5 0.844). The remaining BBCA margin question is a corpus gap: no indexed attachment contains `margin` or the full annual-report MD&A. Theory retrieval, no-symbol theory answers, pure-theory QA, and a 41-chunk theory index are implemented; mixed theory+fact QA is implemented; a dedicated citation UI remains pending.
 - QA history isolation, text/image active-report ownership, session-aware exact/semantic cache scoping, atomic session-write CAS, server-issued IDs, metadata-only list, on-demand transcripts, and bounded rich display are implemented; durable history and binary image storage remain pending.
 - Rich cards are stored in a separate display key with a 512 KB cap; large base64 images are omitted, and `localStorage` remains a fallback cache.
 - Theory evaluation is live (27 questions; 100% route/retrieval/citation/safety); 1/21 theory answers still uses the deterministic fallback (`cash-flow`).
@@ -978,7 +978,7 @@ Planned hardening:
 These remain intentionally separate:
 
 1. **Image analysis path** — local Qwen 3.5 vision plus the inline analysis pipeline; report ownership is unified with the text path.
-2. **`/api/qa`** — server-session active-report copilot with a client-report compatibility fallback; pure theory uses theory RAG, while report-specific and mixed prompts still use the report path. Full server-session chat remains planned.
+2. **`/api/qa`** — server-session active-report copilot with a client-report compatibility fallback; pure theory uses theory RAG; mixed prompts combine report facts with theory; report-specific prompts use the report path. Full server-session chat remains planned.
 3. **`/api/compare`** — provider-level comparison; has no document RAG or theory RAG.
 4. **Ingestion coverage** — filings adapter exists; news ingestion is not scheduled.
 5. **Reranker** — heuristic only; no cross-encoder yet.
@@ -1020,10 +1020,10 @@ These remain intentionally separate:
 
 ### Phase 4 — Evaluation expansion
 
-- Theory golden-set eval is implemented; extend it for mixed answers.
+- Theory and mixed golden-set evals are implemented.
 - Technical fact vs theory eval.
 - Context isolation eval is implemented (13 offline + 5 live).
-- End-to-end mixed eval.
+- Mixed pipeline eval is implemented (`npm run eval:mixed`); fixture 12/12, live 12/12 with 0 fallback. The live mode uses live theory/model with a controlled fact plane.
 - Provider-outage and abstention tests.
 
 ### Phase 5 — Fine-tuning
@@ -1123,8 +1123,8 @@ These remain intentionally separate:
 
 1. Write ADRs for context isolation, theory knowledge, and fine-tuning.
 2. Add object storage for large image attachments beyond the inline caps.
-3. Add mixed theory + issuer-fact routing.
-4. Add mixed theory evaluation and binary image storage.
+3. Surface separate theory/fact citations in the UI.
+4. Add binary image storage.
 5. Add deterministic unit/currency/period and technical-level verification.
 6. Add scheduled theory index refresh.
 7. Improve document retrieval for BBCA/TLKM/BUMI.

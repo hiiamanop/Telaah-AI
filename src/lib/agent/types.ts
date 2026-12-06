@@ -16,6 +16,7 @@ import {
 } from "../sectors/types";
 import type { GroundingReport } from "./grounding";
 import type { RetrievedDocument } from "../rag/types";
+import type { TheoryDomain } from "../theory/types";
 
 export type AnalysisMode = "quick" | "full";
 
@@ -104,6 +105,16 @@ export interface EventsTimelineData {
   suspensions: any[];
 }
 
+export interface ReportTheorySource {
+  evidenceId: string;
+  title: string;
+  section: string;
+  domain: TheoryDomain;
+  text: string;
+  source: string;
+  sourceUrl?: string;
+}
+
 export interface CompanyIntelligenceReport {
   id: string;
   symbol: string;
@@ -141,6 +152,7 @@ export interface CompanyIntelligenceReport {
   dataVersion: number;
   dataLimitations: string[];
   documents?: RetrievedDocument[];
+  theory?: ReportTheorySource[];
   grounding?: GroundingReport;
   synthesisFailed?: boolean;
   synthesisError?: string;

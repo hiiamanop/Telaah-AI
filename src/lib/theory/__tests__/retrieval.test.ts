@@ -2,8 +2,11 @@ import { describe, expect, it, vi } from "vitest";
 import { chunkTheoryCorpus } from "../chunk";
 import { THEORY_DOCUMENTS } from "../corpus";
 import {
+  extractIssuerMentions,
+  extractIssuerTickers,
   inferTheoryDomains,
   retrieveTheoryKnowledge,
+  routeMixedTheoryQuery,
   routeTheoryQuery,
   searchTheoryLexically,
 } from "../retrieval";
@@ -42,6 +45,27 @@ describe("theory routing", () => {
     expect(routeTheoryQuery("Apa itu MACD?").useTheory).toBe(true);
     expect(routeTheoryQuery("Apa itu CASA?").useTheory).toBe(true);
     expect(routeTheoryQuery("Apa itu VWAP?").useTheory).toBe(true);
+  });
+
+  it("extracts explicit issuer tickers without theory acronyms", () => {
+    expect(extractIssuerTickers("Apakah PER TLKM 14,2x murah?")).toEqual([
+      "TLKM",
+    ]);
+    expect(extractIssuerTickers("Apa itu RSI dan MACD?")).toEqual([]);
+    expect(extractIssuerTickers("Bandingkan BBCA dan TLKM")).toEqual([
+      "BBCA",
+      "TLKM",
+    ]);
+  });
+
+  it("extracts issuer company names as symbols", () => {
+    expect(extractIssuerMentions("Apakah PER Bank Mandiri murah?")).toEqual([
+      "BMRI",
+    ]);
+    expect(extractIssuerMentions("Bandingkan BBCA dan TLKM")).toEqual([
+      "BBCA",
+      "TLKM",
+    ]);
   });
 
   it("does not treat common Indonesian words as tickers", () => {
@@ -103,6 +127,65 @@ describe("theory routing", () => {
       "fundamental",
       "technical",
     ]);
+  });
+});
+
+describe("mixed theory routing", () => {
+  it("routes interpretation questions with issuer facts", () => {
+    expect(routeMixedTheoryQuery("RSI BBCA 72, apa artinya?")).toMatchObject({
+      useTheory: true,
+      domains: ["technical"],
+      reason: "mixed",
+    });
+    expect(
+      routeMixedTheoryQuery("Apakah PER BBCA 10x murah?")
+    ).toMatchObject({
+      useTheory: true,
+      domains: ["fundamental"],
+    });
+    expect(
+      routeMixedTheoryQuery("Apakah breakout TLKM valid?")
+    ).toMatchObject({
+      useTheory: true,
+      domains: ["technical"],
+    });
+  });
+
+  it("keeps pure facts, pure theory, and issuer narrative separate", () => {
+    expect(routeMixedTheoryQuery("Berapa RSI BBCA?").useTheory).toBe(false);
+    expect(routeMixedTheoryQuery("Harga BBCA sekarang?").useTheory).toBe(false);
+    expect(routeMixedTheoryQuery("Apa itu RSI?").useTheory).toBe(false);
+    expect(
+      routeMixedTheoryQuery("Apa itu RSI?", { reportActive: true }).useTheory
+    ).toBe(false);
+    for (const question of [
+      "Apa itu valuasi?",
+      "Apa itu harga wajar?",
+      "Apa itu margin laba?",
+      "Apa itu RSI saat saham naik?",
+    ]) {
+      expect(
+        routeMixedTheoryQuery(question, { reportActive: true }).useTheory,
+        question
+      ).toBe(false);
+    }
+    expect(
+      routeMixedTheoryQuery("Apakah margin BBCA turun?", {
+        reportActive: true,
+      }).useTheory
+    ).toBe(false);
+    expect(routeMixedTheoryQuery("Kenapa margin BBCA turun?").useTheory).toBe(
+      false
+    );
+  });
+
+  it("requires an explicit interpretation cue", () => {
+    expect(
+      routeMixedTheoryQuery("Jelaskan bisnis Bank Mandiri").useTheory
+    ).toBe(false);
+    expect(
+      routeMixedTheoryQuery("Apa arti NPL BBCA 2%?").useTheory
+    ).toBe(true);
   });
 });
 

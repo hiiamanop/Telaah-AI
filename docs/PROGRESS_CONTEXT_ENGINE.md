@@ -128,7 +128,7 @@ Run against `https://telaah.hiiamanop.my.id` on the feature branch:
 - Evidence screenshot: `telaah-rich-restore.png`.
 - Symbol-switch guard: BBCA session with a display card → BBRI QA turn → display count 0, epoch 1, active symbol BBRI, text count 2.
 - A stale display PUT with `expectedEpoch: 0` returned `409 display_conflict`.
-- QA symbol switches also return `sessionReset` + `displayEpoch`, so the UI can trim and resync.
+- QA symbol switches also return `sessionReset` + `displayEpoch`: BBCA→BBRI produced reset `true`, epoch `1`, active BBRI, display `0`, text `2`.
 - Oversized snapshots are pre-shrunk client-side; a 413 still retries without images/rich cards.
 
 ## Review fixes

@@ -51,14 +51,13 @@ async function liveJson<T>(
   init: RequestInit = {}
 ): Promise<LiveResponse<T>> {
   const response = await liveFetch(client, path, init);
-  if (!response.ok) {
-    return { status: response.status, ok: false, body: null };
+  let body: T | null = null;
+  try {
+    body = (await response.json()) as T;
+  } catch {
+    body = null;
   }
-  return {
-    status: response.status,
-    ok: true,
-    body: (await response.json()) as T,
-  };
+  return { status: response.status, ok: response.ok, body };
 }
 
 async function createLiveSession(client: LiveClient): Promise<string | null> {

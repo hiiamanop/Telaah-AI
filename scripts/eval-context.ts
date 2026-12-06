@@ -78,11 +78,17 @@ function gitSha(): string {
     const sha = execSync("git rev-parse --short HEAD", {
       encoding: "utf8",
     }).trim();
+    const ignored = ["data/", "docs/portfolio/evals/", ".env.bak"];
     const dirty = execSync("git status --porcelain --untracked-files=normal", {
       encoding: "utf8",
     })
       .split("\n")
-      .filter((line) => line.trim() && !line.includes(" data/") && !line.includes(" docs/portfolio/evals/"))
+      .map((line) => line.trim())
+      .filter((line) => line.length > 0)
+      .filter((line) => {
+        const file = line.slice(2).trim();
+        return !ignored.some((prefix) => file.startsWith(prefix));
+      })
       .join("\n")
       .trim();
     return dirty ? `${sha}-dirty` : sha;

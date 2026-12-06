@@ -161,90 +161,207 @@ function cleanAndParseJson<T = any>(rawContent: string, selectedModel: string): 
   }
 }
 
-export async function callOpenRouter<T = any>({
-  systemPrompt,
-  userPrompt,
-  model,
-  responseFormat = "json",
-  temperature = 0.1,
-  maxTokens = 4000,
-}: {
+type ApiStyle = "ollama" | "openai";
+
+interface LlmConfig {
+  style: ApiStyle;
+  baseUrl: string;
+  apiKey: string;
+  model: string;
+  label: string;
+}
+
+interface CallOptions {
   systemPrompt: string;
   userPrompt: string;
   model?: string;
   responseFormat?: "json" | "text";
   temperature?: number;
   maxTokens?: number;
-}): Promise<T> {
-  const apiKey = process.env.OPENROUTER_API_KEY || "";
-  // Model Qwen 3.5 397B dengan deepthink (reasoning) dimatikan: menghasilkan output instan (3-5 detik) tanpa token bloat
-  const primaryModel = model || process.env.OPENROUTER_MODEL || "qwen/qwen3.5-397b-a17b";
-  const fallbackModel = "openai/gpt-4o-mini";
+}
 
-  if (!apiKey) {
-    throw new Error("OPENROUTER_API_KEY tidak ditemukan di environment.");
+function primaryConfig(modelOverride?: string): LlmConfig {
+  const provider = (process.env.LLM_PROVIDER || "openrouter").toLowerCase();
+  const rawStyle = (
+    process.env.LLM_API_STYLE ||
+    (provider === "local" ? "ollama" : "openai")
+  ).toLowerCase();
+  return {
+    style: rawStyle === "ollama" ? "ollama" : "openai",
+    baseUrl: (process.env.LLM_BASE_URL || "https://openrouter.ai/api/v1")
+      .trim()
+      .replace(/\/+$/, ""),
+    apiKey: process.env.LLM_API_KEY || process.env.OPENROUTER_API_KEY || "",
+    model:
+      modelOverride ||
+      process.env.LLM_MODEL ||
+      process.env.OPENROUTER_MODEL ||
+      "qwen/qwen3.5-397b-a17b",
+    label: provider,
+  };
+}
+
+function fallbackConfig(): LlmConfig | null {
+  const baseUrl = process.env.LLM_FALLBACK_BASE_URL?.trim();
+  const model = process.env.LLM_FALLBACK_MODEL?.trim();
+  if (!baseUrl || !model) return null;
+  const rawStyle = (
+    process.env.LLM_FALLBACK_API_STYLE || "openai"
+  ).toLowerCase();
+  return {
+    style: rawStyle === "ollama" ? "ollama" : "openai",
+    baseUrl: baseUrl.replace(/\/+$/, ""),
+    apiKey: process.env.LLM_FALLBACK_API_KEY || "",
+    model,
+    label: "fallback",
+  };
+}
+
+function parseContent<T>(
+  rawContent: string,
+  model: string,
+  responseFormat: "json" | "text"
+): T {
+  if (responseFormat === "json") {
+    return cleanAndParseJson<T>(rawContent, model);
+  }
+  return rawContent
+    .replace(/<think>[\s\S]*?<\/think>/gi, "")
+    .trim() as unknown as T;
+}
+
+async function makeOllamaRequest<T>(
+  config: LlmConfig,
+  options: CallOptions
+): Promise<T> {
+  const base = config.baseUrl.replace(/\/v1$/i, "");
+  const responseFormat = options.responseFormat ?? "json";
+  const payload: Record<string, unknown> = {
+    model: config.model,
+    stream: false,
+    think: false,
+    messages: [
+      { role: "system", content: options.systemPrompt },
+      { role: "user", content: options.userPrompt },
+    ],
+    options: {
+      temperature: options.temperature ?? 0.1,
+      num_predict: options.maxTokens ?? 4000,
+      num_ctx: Number(process.env.LLM_CONTEXT_LENGTH || 16384),
+    },
+  };
+  if (responseFormat === "json") payload.format = "json";
+
+  const res = await fetch(`${base}/api/chat`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      ...(config.apiKey ? { Authorization: `Bearer ${config.apiKey}` } : {}),
+    },
+    body: JSON.stringify(payload),
+    signal: AbortSignal.timeout(
+      Number(process.env.LLM_TIMEOUT_MS || 300_000)
+    ),
+  });
+
+  if (!res.ok) {
+    const errText = await res.text().catch(() => res.statusText);
+    throw new Error(`Ollama error [${res.status}]: ${errText}`);
   }
 
-  // Helper internal untuk memanggil OpenRouter dengan model tertentu
-  async function makeRequest(modelToUse: string): Promise<T> {
-    const isReasoningModel = modelToUse.includes("r1");
+  const data = await res.json();
+  const rawContent = data?.message?.content;
+  if (!rawContent) {
+    throw new Error(
+      `Ollama mengembalikan respons kosong dari model ${config.model}.`
+    );
+  }
+  return parseContent<T>(rawContent, config.model, responseFormat);
+}
 
-    const payload: any = {
-      model: modelToUse,
-      temperature,
-      max_tokens: maxTokens,
-      // Matikan deepthink/reasoning khusus Qwen 3.5 agar respon secepat kilat (3-5 detik)
-      reasoning: { effort: "none" },
-      // Mencegah degenerate repetition loop di level sampling tokenizer
-      frequency_penalty: 0.3,
-      presence_penalty: 0.2,
-      messages: [
-        { role: "system", content: systemPrompt },
-        { role: "user", content: userPrompt },
-      ],
-    };
-
-    if (responseFormat === "json" && !isReasoningModel) {
-      payload.response_format = { type: "json_object" };
-    }
-
-    const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
-        "HTTP-Referer": "https://telaah360.local",
-        "X-Title": "Telaah 360",
-      },
-      body: JSON.stringify(payload),
-    });
-
-    if (!res.ok) {
-      const errText = await res.text().catch(() => res.statusText);
-      throw new Error(`OpenRouter error [${res.status}]: ${errText}`);
-    }
-
-    const data = await res.json();
-    const rawContent = data.choices?.[0]?.message?.content;
-    if (!rawContent) {
-      throw new Error(`OpenRouter mengembalikan respons kosong dari model ${modelToUse}.`);
-    }
-
-    if (responseFormat === "json") {
-      return cleanAndParseJson<T>(rawContent, modelToUse);
-    }
-
-    const cleanText = rawContent.replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
-    return cleanText as unknown as T;
+async function makeOpenAiRequest<T>(
+  config: LlmConfig,
+  options: CallOptions
+): Promise<T> {
+  if (!config.apiKey) {
+    throw new Error("LLM_API_KEY atau OPENROUTER_API_KEY tidak ditemukan.");
+  }
+  const isOpenRouter =
+    config.baseUrl.includes("openrouter.ai") || config.label === "openrouter";
+  const responseFormat = options.responseFormat ?? "json";
+  const payload: Record<string, unknown> = {
+    model: config.model,
+    temperature: options.temperature ?? 0.1,
+    max_tokens: options.maxTokens ?? 4000,
+    messages: [
+      { role: "system", content: options.systemPrompt },
+      { role: "user", content: options.userPrompt },
+    ],
+  };
+  if (isOpenRouter) {
+    payload.reasoning = { effort: "none" };
+    payload.frequency_penalty = 0.3;
+    payload.presence_penalty = 0.2;
+  }
+  if (responseFormat === "json") {
+    payload.response_format = { type: "json_object" };
   }
 
+  const res = await fetch(`${config.baseUrl}/chat/completions`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${config.apiKey}`,
+      "Content-Type": "application/json",
+      ...(isOpenRouter
+        ? {
+            "HTTP-Referer": "https://telaah360.local",
+            "X-Title": "Telaah 360",
+          }
+        : {}),
+    },
+    body: JSON.stringify(payload),
+    signal: AbortSignal.timeout(
+      Number(process.env.LLM_TIMEOUT_MS || 300_000)
+    ),
+  });
+
+  if (!res.ok) {
+    const errText = await res.text().catch(() => res.statusText);
+    throw new Error(`${config.label} error [${res.status}]: ${errText}`);
+  }
+
+  const data = await res.json();
+  const rawContent = data?.choices?.[0]?.message?.content;
+  if (!rawContent) {
+    throw new Error(
+      `${config.label} mengembalikan respons kosong dari model ${config.model}.`
+    );
+  }
+  return parseContent<T>(rawContent, config.model, responseFormat);
+}
+
+async function makeRequest<T>(
+  config: LlmConfig,
+  options: CallOptions
+): Promise<T> {
+  return config.style === "ollama"
+    ? makeOllamaRequest<T>(config, options)
+    : makeOpenAiRequest<T>(config, options);
+}
+
+export async function callOpenRouter<T = any>(
+  options: CallOptions
+): Promise<T> {
+  const primary = primaryConfig(options.model);
   try {
-    return await makeRequest(primaryModel);
+    return await makeRequest<T>(primary, options);
   } catch (primaryError: any) {
-    if (primaryModel !== fallbackModel) {
-      console.warn(`[OpenRouter] Model ${primaryModel} gagal (${primaryError.message}). Mencoba fallback ke ${fallbackModel}...`);
-      return await makeRequest(fallbackModel);
-    }
-    throw primaryError;
+    const fallback = fallbackConfig();
+    if (!fallback) throw primaryError;
+    console.warn(
+      `[LLM] ${primary.label}/${primary.model} gagal (${primaryError.message}). ` +
+        `Mencoba fallback ${fallback.label}/${fallback.model}...`
+    );
+    return await makeRequest<T>(fallback, options);
   }
 }

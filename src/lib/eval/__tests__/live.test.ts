@@ -52,15 +52,23 @@ describe("live eval adapter", () => {
     expect(sample.contextText).toContain("tidak dapat memberikan rekomendasi");
   });
 
-  it("keeps comparison explicitly unwired", async () => {
-    const generator = createLiveEvalGenerator({});
-    await expect(
-      generator({
-        ...BASE,
-        id: "cmp",
-        route: "comparison",
-        comparisonSymbol: "BBRI",
-      })
-    ).rejects.toThrow("comparison route is not wired");
+  it("uses the comparison sample runner for comparison routes", async () => {
+    const expected = { answer: "BBCA vs BBRI" };
+    const generator = createLiveEvalGenerator({
+      comparisonSample: async () => expected,
+      analyze: async () => {
+        throw new Error("analyze should not be called for comparison routes");
+      },
+      analyzeSample: async () => {
+        throw new Error("analyzeSample should not be called for comparison routes");
+      },
+    });
+    const sample = await generator({
+      ...BASE,
+      id: "cmp",
+      route: "comparison",
+      comparisonSymbol: "BBRI",
+    });
+    expect(sample).toBe(expected);
   });
 });

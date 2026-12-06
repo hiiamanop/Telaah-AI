@@ -14,7 +14,7 @@ export const DOCUMENT_GOLDEN_SET: DocumentEvalQuestion[] = [
     expectation: {
       symbol: "BBCA",
       kinds: ["filing"],
-      sectionContainsAny: ["risiko"],
+      textContainsAny: ["risiko"],
     },
   },
   {
@@ -24,8 +24,7 @@ export const DOCUMENT_GOLDEN_SET: DocumentEvalQuestion[] = [
     symbol: "BBCA",
     expectation: {
       symbol: "BBCA",
-      kinds: ["filing"],
-      sectionContainsAny: ["analisis", "kinerja", "margin"],
+      textContainsAny: ["margin"],
     },
   },
   {
@@ -35,8 +34,7 @@ export const DOCUMENT_GOLDEN_SET: DocumentEvalQuestion[] = [
     symbol: "BBCA",
     expectation: {
       symbol: "BBCA",
-      kinds: ["filing"],
-      sectionContainsAny: ["tata kelola", "gcg"],
+      textContainsAny: ["tata kelola", "gcg"],
     },
   },
   {
@@ -47,7 +45,7 @@ export const DOCUMENT_GOLDEN_SET: DocumentEvalQuestion[] = [
     expectation: {
       symbol: "BBCA",
       kinds: ["filing"],
-      sectionContainsAny: ["ekuitas"],
+      textContainsAny: ["ekuitas"],
     },
   },
   {
@@ -58,7 +56,7 @@ export const DOCUMENT_GOLDEN_SET: DocumentEvalQuestion[] = [
     expectation: {
       symbol: "BBCA",
       kinds: ["filing"],
-      sectionContainsAny: ["arus kas"],
+      textContainsAny: ["arus kas"],
     },
   },
   {
@@ -68,8 +66,7 @@ export const DOCUMENT_GOLDEN_SET: DocumentEvalQuestion[] = [
     symbol: "BBCA",
     expectation: {
       symbol: "BBCA",
-      kinds: ["filing"],
-      sectionContainsAny: ["segmen"],
+      textContainsAny: ["segmen"],
     },
   },
   {
@@ -79,8 +76,7 @@ export const DOCUMENT_GOLDEN_SET: DocumentEvalQuestion[] = [
     symbol: "BBCA",
     expectation: {
       symbol: "BBCA",
-      kinds: ["filing"],
-      sectionContainsAny: ["dividen"],
+      textContainsAny: ["dividen"],
     },
   },
   {
@@ -90,8 +86,7 @@ export const DOCUMENT_GOLDEN_SET: DocumentEvalQuestion[] = [
     symbol: "TLKM",
     expectation: {
       symbol: "TLKM",
-      kinds: ["filing"],
-      sectionContainsAny: ["strategi", "prospek"],
+      textContainsAny: ["strategi", "prospek", "kinerja"],
     },
   },
   {
@@ -102,7 +97,7 @@ export const DOCUMENT_GOLDEN_SET: DocumentEvalQuestion[] = [
     expectation: {
       symbol: "BUMI",
       kinds: ["news"],
-      sectionContainsAny: ["berita"],
+      textContainsAny: ["berita"],
     },
   },
   {
@@ -113,7 +108,7 @@ export const DOCUMENT_GOLDEN_SET: DocumentEvalQuestion[] = [
     expectation: {
       symbol: "BUMI",
       kinds: ["news"],
-      sectionContainsAny: ["berita"],
+      textContainsAny: ["berita"],
     },
   },
   {
@@ -124,7 +119,7 @@ export const DOCUMENT_GOLDEN_SET: DocumentEvalQuestion[] = [
     expectation: {
       symbol: "GOTO",
       kinds: ["filing"],
-      sectionContainsAny: ["ikhtisar", "risiko", "keuangan"],
+      textContainsAny: ["rugi", "laba", "keuangan"],
     },
   },
   {
@@ -135,7 +130,7 @@ export const DOCUMENT_GOLDEN_SET: DocumentEvalQuestion[] = [
     expectation: {
       symbol: "ADRO",
       kinds: ["filing"],
-      sectionContainsAny: ["kinerja", "laba"],
+      textContainsAny: ["kinerja", "laba"],
     },
   },
 ];

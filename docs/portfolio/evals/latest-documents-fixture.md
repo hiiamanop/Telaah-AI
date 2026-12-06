@@ -1,6 +1,6 @@
 # Document Evaluation Report
 
-Generated: 2026-12-05T04:13:32.144Z
+Generated: 2026-12-05T14:57:51.834Z
 
 Top-k: 5
 
@@ -18,7 +18,7 @@ Top-k: 5
 | Citation precision | 0.0% |
 | Citation recall | 0.0% |
 | Numeric grounding | 0.0% |
-| Total latency | 2 ms |
+| Total latency | 1 ms |
 
 ## By category
 

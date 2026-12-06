@@ -3,11 +3,13 @@ import { executeEvidencePlan } from "./coordinator";
 import { synthesizeIntelligenceReport } from "./synthesizer";
 import { AnalysisMode, CompanyIntelligenceReport } from "./types";
 import {
+  ADVICE_REFUSAL,
   INJECTION_REFUSAL,
   NO_SYMBOL_MESSAGE,
   conversationalReply,
   detectConversationalIntent,
   detectSectorRequest,
+  looksLikeAdviceRequest,
   looksLikePromptInjection,
   sanitizeUserPrompt,
 } from "./conversation";
@@ -107,6 +109,9 @@ export async function runAnalysis(input: AnalysisInput): Promise<AnalysisResult>
   }
   if (looksLikePromptInjection(prompt)) {
     return { type: "message", message: INJECTION_REFUSAL };
+  }
+  if (looksLikeAdviceRequest(prompt)) {
+    return { type: "message", message: ADVICE_REFUSAL };
   }
 
   if (

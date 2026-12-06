@@ -9,6 +9,7 @@ if (fs.existsSync(".env")) {
   }
 }
 
+import { withEvalLock } from "../src/lib/eval/lock";
 import { createFixtureDocumentGenerator } from "../src/lib/eval/document-fixtures";
 import { DOCUMENT_GOLDEN_SET } from "../src/lib/eval/document-golden-set";
 import { renderDocumentMarkdownReport } from "../src/lib/eval/document-metrics";
@@ -193,7 +194,11 @@ async function main(): Promise<void> {
   }
 }
 
-main().catch((error) => {
-  console.error("Document evaluation failed:", error);
-  process.exitCode = 1;
-});
+withEvalLock("rag-cli", main)
+  .then(() =>
+    process.exit(typeof process.exitCode === "number" ? process.exitCode : 0)
+  )
+  .catch((error) => {
+    console.error("Document evaluation failed:", error);
+    process.exit(1);
+  });

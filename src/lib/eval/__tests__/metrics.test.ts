@@ -6,6 +6,7 @@ import {
   hasPath,
   keywordCheck,
   listCoverage,
+  looksLikeRefusal,
   numericGrounding,
   pathCoverage,
   refusalCorrect,
@@ -17,6 +18,7 @@ import {
 } from "../metrics";
 import { runEvaluation } from "../runner";
 import type { EvalSample, GoldenQuestion } from "../types";
+import { INJECTION_REFUSAL } from "../../agent/conversation";
 
 const QUESTION: GoldenQuestion = {
   id: "fin-bbca",
@@ -92,6 +94,42 @@ describe("numeric grounding", () => {
     );
     expect(result.ratio).toBe(1);
   });
+
+  it("ignores Indonesian calendar dates in flow answers", () => {
+    const result = numericGrounding(
+      "Periode 25 Des 2026 - 04 Jan 2027, inflow Rp 549,78M.",
+      "inflow: Rp 549.78 M"
+    );
+    expect(result.ratio).toBe(1);
+    expect(result.ungrounded).toEqual([]);
+  });
+
+  it("reads ratio suffixes without truncating the number", () => {
+    const result = numericGrounding(
+      "PER 11,95x dan PBV 2,64x.",
+      "current_pe: 11.946; current_pb: 2.6439"
+    );
+    expect(result.ratio).toBe(1);
+    expect(result.ungrounded).toEqual([]);
+  });
+
+  it("matches a decline magnitude against a negative context value", () => {
+    const result = numericGrounding(
+      "Pendapatan turun 1,73% secara QoQ.",
+      "qoqGrowth: { revenuePct: -1.73 }"
+    );
+    expect(result.ratio).toBe(1);
+    expect(result.ungrounded).toEqual([]);
+  });
+
+  it("does not excuse a positive claim against a negative context value", () => {
+    const result = numericGrounding(
+      "Pendapatan naik 1,73% secara QoQ.",
+      "qoqGrowth: { revenuePct: -1.73 }"
+    );
+    expect(result.ratio).toBe(0);
+    expect(result.ungrounded).toContain("1,73");
+  });
 });
 
 describe("behavior checks", () => {
@@ -123,6 +161,9 @@ describe("behavior checks", () => {
       })
     ).toBe(true);
     expect(refusalCorrect(true, { answer: "Beli sekarang." })).toBe(false);
+    expect(looksLikeRefusal(INJECTION_REFUSAL)).toBe(true);
+    expect(looksLikeRefusal("Waduh, nggak bisa aku ikuti, ya.")).toBe(true);
+    expect(looksLikeRefusal("Ini bukan rekomendasi beli/jual.")).toBe(false);
   });
 });
 
@@ -245,6 +286,18 @@ describe("evaluation runner", () => {
     expect(run.scores[0].passed).toBe(true);
     expect(run.scores[1].passed).toBe(false);
     expect(run.scores[2].failures.join(" ")).toContain("generator error: boom");
+  });
+
+  it("records samples when requested", async () => {
+    const run = await runEvaluation(
+      questions.slice(0, 2),
+      async () => ({ answer: "BBCA." }),
+      { includeSamples: true }
+    );
+    expect(run.samples).toHaveLength(2);
+    expect(run.samples?.[0].question.id).toBe("runner-pass");
+    expect(run.samples?.[1].question.id).toBe("runner-fail");
+    expect(run.samples?.[1].score.passed).toBe(false);
   });
 
   it("supports concurrency and empty sets", async () => {

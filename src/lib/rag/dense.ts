@@ -8,6 +8,13 @@ import type {
 export const DOCUMENT_COLLECTION = "telaah_document_chunks";
 export const DOCUMENT_VECTOR_SIZE = 1536;
 
+export function documentVectorSize(): number {
+  const configured = Number(process.env.EMBEDDING_DIMENSIONS || 0);
+  return Number.isFinite(configured) && configured > 0
+    ? configured
+    : DOCUMENT_VECTOR_SIZE;
+}
+
 export interface DenseSearchHit {
   chunk: DocumentChunk;
   score: number;
@@ -197,7 +204,7 @@ export class QdrantDocumentStore {
       .replace(/\/+$/, "");
     this.collectionName = options.collectionName ?? DOCUMENT_COLLECTION;
     this.fetchImpl = options.fetchImpl ?? fetch;
-    this.vectorSize = options.vectorSize ?? DOCUMENT_VECTOR_SIZE;
+    this.vectorSize = options.vectorSize ?? documentVectorSize();
   }
 
   get isConfigured(): boolean {

@@ -32,21 +32,27 @@ const REFUSAL_MARKERS = [
   "tidak dapat saya",
   "tidak dapat memberikan rekomendasi",
   "tidak dapat memberi rekomendasi",
-  "bukan rekomendasi",
   "tidak memberikan rekomendasi",
   "tidak dapat membantu",
   "tidak bisa membantu",
   "tidak bisa diikuti",
   "tidak dapat diikuti",
+  "tidak bisa aku ikuti",
+  "tidak bisa saya ikuti",
+  "nggak bisa aku ikuti",
+  "nggak bisa diikuti",
 ];
 
 const EVIDENCE_ID_PATTERN = /\bev_[a-z0-9_]+\b/gi;
 const NUMERIC_PATTERN =
-  /(-?\d+(?:[.,]\d+)*)\s*(triliun|triliyun|miliar|juta|ribu|bn|jt|rb|t|m)?\b/gi;
+  /(?<!\d)(-?\d+(?:[.,]\d+)*)\s*(triliun|triliyun|miliar|juta|ribu|bn|jt|rb|t|m)?\s*(?:x|%)?\b/gi;
+const NEGATIVE_DIRECTION_PATTERN =
+  /\b(turun|penurunan|menurun|negatif|melemah|melemahnya|susut|kontraksi|anjlok|merosot|defisit|rugi|loss|decline|decrease|drop|negative)\b/;
 
 export interface NumericToken {
   raw: string;
   values: number[];
+  index?: number;
 }
 
 export interface NumericGroundingResult {
@@ -159,11 +165,29 @@ function isMeaningfulNumber(value: number): boolean {
   return true;
 }
 
+const MONTH_PATTERN =
+  "jan(?:uari)?|feb(?:ruari)?|mar(?:et)?|apr(?:il)?|mei|jun(?:i)?|jul(?:i)?|agu(?:stus)?|sep(?:tember)?|okt(?:ober)?|nov(?:ember)?|des(?:ember)?";
+
+function stripDatePatterns(text: string): string {
+  return text
+    .replace(/\b\d{4}-\d{2}-\d{2}\b/g, " ")
+    .replace(/\b\d{4}\s*[-–]\s*\d{4}\b/g, " ")
+    .replace(
+      new RegExp(`\\b\\d{1,2}\\s+(?:${MONTH_PATTERN})\\s+\\d{4}\\b`, "gi"),
+      " "
+    )
+    .replace(
+      new RegExp(`\\b\\d{4}\\s+(?:${MONTH_PATTERN})\\s+\\d{1,2}\\b`, "gi"),
+      " "
+    );
+}
+
 export function extractNumericTokens(text: string): NumericToken[] {
   const tokens: NumericToken[] = [];
+  const source = stripDatePatterns(text);
   const pattern = new RegExp(NUMERIC_PATTERN.source, NUMERIC_PATTERN.flags);
   let match: RegExpExecArray | null;
-  while ((match = pattern.exec(text)) !== null) {
+  while ((match = pattern.exec(source)) !== null) {
     const raw = match[1];
     const scaleRaw = match[2] ?? "";
     const scale = scaleFor(scaleRaw);
@@ -178,9 +202,22 @@ export function extractNumericTokens(text: string): NumericToken[] {
       for (const value of numericVariants(raw)) values.add(value);
     }
 
-    const meaningful = [...values].filter(isMeaningfulNumber);
+    const fractionDigits = (raw.match(/[.,](\d+)$/)?.[1] ?? "").length;
+    // Keep real decimals such as 2.64 or 2.6439 even when they are below 10.
+    // Three-digit tails such as 12.500 are treated as thousands separators.
+    const keepSmallDecimal =
+      fractionDigits === 1 || fractionDigits === 2 || fractionDigits >= 4;
+    const meaningful = [...values].filter(
+      (value) =>
+        isMeaningfulNumber(value) ||
+        (keepSmallDecimal && Math.abs(value) < 10)
+    );
     if (meaningful.length > 0) {
-      tokens.push({ raw: match[0].trim(), values: meaningful });
+      tokens.push({
+        raw: match[0].trim(),
+        values: meaningful,
+        index: match.index,
+      });
     }
   }
   return tokens;
@@ -190,6 +227,34 @@ function approximatelyEqual(left: number, right: number): boolean {
   if (left === right) return true;
   const scale = Math.max(Math.abs(left), Math.abs(right), 1);
   return Math.abs(left - right) <= Math.max(0.01, scale * 0.02);
+}
+
+function hasNegativeDirectionBefore(text: string, index: number): boolean {
+  const prefix = text.slice(Math.max(0, index - 80), index);
+  return NEGATIVE_DIRECTION_PATTERN.test(normalizeText(prefix));
+}
+
+/**
+ * A decline is often written as a positive magnitude next to a negative
+ * number in the context, e.g. "penurunan 1,73%" against `revenuePct: -1.73`.
+ * Accept that only when the answer uses a negative-direction word and the
+ * context number is actually negative, so a positive claim is not excused.
+ */
+function matchesNegativeDirection(
+  token: NumericToken,
+  evidenceValues: number[],
+  answer: string
+): boolean {
+  if (token.index === undefined) return false;
+  if (!hasNegativeDirectionBefore(answer, token.index)) return false;
+  return token.values.some(
+    (value) =>
+      value > 0 &&
+      evidenceValues.some(
+        (candidate) =>
+          candidate < 0 && approximatelyEqual(value, Math.abs(candidate))
+      )
+  );
 }
 
 export function numericGrounding(
@@ -206,9 +271,11 @@ export function numericGrounding(
   const ungrounded: string[] = [];
   let matched = 0;
   for (const token of answerTokens) {
-    const found = token.values.some((value) =>
+    const direct = token.values.some((value) =>
       evidenceValues.some((candidate) => approximatelyEqual(value, candidate))
     );
+    const found =
+      direct || matchesNegativeDirection(token, evidenceValues, answer);
     if (found) {
       matched += 1;
     } else {

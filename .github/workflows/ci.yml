@@ -41,6 +41,9 @@ jobs:
           npm run eval
           npm run eval:docs
 
+      - name: Document fixture evaluation
+        run: npm run eval:docs -- --fixtures
+
       - name: Lint
         run: npm run lint
 

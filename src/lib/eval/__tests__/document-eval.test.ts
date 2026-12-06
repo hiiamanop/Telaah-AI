@@ -197,6 +197,7 @@ describe("document golden set", () => {
       const expectation = question.expectation;
       const measurable =
         (expectation.sectionContainsAny?.length ?? 0) > 0 ||
+        (expectation.textContainsAny?.length ?? 0) > 0 ||
         (expectation.titleContainsAny?.length ?? 0) > 0 ||
         Boolean(expectation.documentId) ||
         Boolean(expectation.evidenceId) ||

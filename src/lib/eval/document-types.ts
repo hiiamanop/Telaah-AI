@@ -18,6 +18,7 @@ export interface DocumentExpectation {
   documentId?: string;
   titleContainsAny?: string[];
   sectionContainsAny?: string[];
+  textContainsAny?: string[];
   page?: number;
   evidenceId?: string;
   mustContain?: string[];

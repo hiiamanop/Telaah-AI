@@ -60,6 +60,21 @@ export function matchesDocumentExpectation(
       return false;
     }
   }
+  if (
+    expectation.textContainsAny &&
+    expectation.textContainsAny.length > 0
+  ) {
+    const haystack = `${document.title} ${document.section} ${
+      document.text
+    } ${document.parentText ?? ""}`.toLowerCase();
+    if (
+      !expectation.textContainsAny.some((term) =>
+        haystack.includes(term.toLowerCase())
+      )
+    ) {
+      return false;
+    }
+  }
   if (expectation.page !== undefined && document.page !== expectation.page) {
     return false;
   }

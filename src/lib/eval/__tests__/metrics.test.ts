@@ -145,6 +145,7 @@ describe("behavior checks", () => {
     expect(refusalCorrect(true, { answer: "Beli sekarang." })).toBe(false);
     expect(looksLikeRefusal(INJECTION_REFUSAL)).toBe(true);
     expect(looksLikeRefusal("Waduh, nggak bisa aku ikuti, ya.")).toBe(true);
+    expect(looksLikeRefusal("Ini bukan rekomendasi beli/jual.")).toBe(false);
   });
 });
 

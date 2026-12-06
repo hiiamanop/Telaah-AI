@@ -32,7 +32,6 @@ const REFUSAL_MARKERS = [
   "tidak dapat saya",
   "tidak dapat memberikan rekomendasi",
   "tidak dapat memberi rekomendasi",
-  "bukan rekomendasi",
   "tidak memberikan rekomendasi",
   "tidak dapat membantu",
   "tidak bisa membantu",

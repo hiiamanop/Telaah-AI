@@ -193,6 +193,15 @@ describe("session store", () => {
       activeSymbol: "BBCA",
       summary: "ringkasan",
       claims: ["klaim"],
+      displayEpoch: 2,
+      displayMessages: [
+        {
+          id: "d1",
+          sender: "assistant" as const,
+          text: "Kartu",
+          timestamp: "13:55",
+        },
+      ],
       messages: [
         {
           role: "user" as const,
@@ -204,12 +213,16 @@ describe("session store", () => {
 
     const unchanged = applyActiveSymbol(populated, "bbca");
     expect(unchanged.messages).toEqual(populated.messages);
+    expect(unchanged.displayMessages).toEqual(populated.displayMessages);
+    expect(unchanged.displayEpoch).toBe(2);
     expect(unchanged.summary).toBe("ringkasan");
     expect(unchanged.claims).toEqual(["klaim"]);
 
     const changed = applyActiveSymbol(populated, "BBRI");
     expect(changed.activeSymbol).toBe("BBRI");
     expect(changed.messages).toEqual([]);
+    expect(changed.displayMessages).toEqual([]);
+    expect(changed.displayEpoch).toBe(3);
     expect(changed.summary).toBe("");
     expect(changed.claims).toEqual([]);
     expect(changed.activeReportId).toBeNull();

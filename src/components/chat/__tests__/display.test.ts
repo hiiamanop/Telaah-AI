@@ -3,7 +3,7 @@ import type { DisplayMessage } from "@/lib/session/types";
 import {
   fromDisplayMessages,
   hasRichDisplay,
-  shouldUseServerDisplay,
+  mergeDisplayOverlay,
   toDisplayMessages,
 } from "../display";
 import type { ChatMessage } from "../types";
@@ -53,31 +53,51 @@ describe("display mapping", () => {
     );
   });
 
-  it("uses the server display when it is longer", () => {
-    expect(
-      shouldUseServerDisplay(
-        fromDisplayMessages([display(), display({ id: "m2" })]),
-        [message()]
-      )
-    ).toBe(true);
+  it("overlays display onto an equal-length text transcript", () => {
+    const merged = mergeDisplayOverlay(
+      [message(), message({ id: "m2", sender: "user" })],
+      fromDisplayMessages([
+        display({ stockCard: { symbol: "BBCA" } as any }),
+        display({ id: "m2", sender: "user" }),
+      ])
+    );
+    expect(merged).toHaveLength(2);
+    expect(merged[0].stockCard?.symbol).toBe("BBCA");
   });
 
-  it("uses the server display for equal-length text-only history", () => {
-    expect(
-      shouldUseServerDisplay(fromDisplayMessages([display()]), [message()])
-    ).toBe(true);
+  it("drops old display turns and keeps the authoritative tail", () => {
+    const merged = mergeDisplayOverlay(
+      [message({ id: "new_user", sender: "user" }), message({ id: "new_bot" })],
+      fromDisplayMessages([
+        display({ id: "old1" }),
+        display({ id: "old2", sender: "user" }),
+        display({ id: "old3" }),
+        display({ id: "new_user", sender: "user" }),
+        display({ id: "new_bot" }),
+      ])
+    );
+    expect(merged.map((m) => m.id)).toEqual(["new_user", "new_bot"]);
   });
 
-  it("keeps equal-length local rich history", () => {
-    expect(
-      shouldUseServerDisplay(
-        fromDisplayMessages([display()]),
-        [message({ stockCard: { highlights: [] } as any })]
-      )
-    ).toBe(false);
+  it("keeps local messages when roles do not align", () => {
+    const local = [message({ id: "local", sender: "user" })];
+    const merged = mergeDisplayOverlay(
+      local,
+      fromDisplayMessages([display({ sender: "assistant" })])
+    );
+    expect(merged).toBe(local);
+  });
+
+  it("uses display for a display-only session", () => {
+    const merged = mergeDisplayOverlay(
+      [],
+      fromDisplayMessages([display()])
+    );
+    expect(merged).toHaveLength(1);
   });
 
   it("ignores an empty server display", () => {
-    expect(shouldUseServerDisplay([], [message()])).toBe(false);
+    const local = [message()];
+    expect(mergeDisplayOverlay(local, [])).toBe(local);
   });
 });

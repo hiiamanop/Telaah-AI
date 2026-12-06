@@ -81,12 +81,17 @@
 - [x] Display cleared on real symbol changes.
 - [x] UI saves snapshots after message updates and hydrates rich cards/images on load/switch.
 - [x] Sanitizer tests for invalid fields, images, per-message caps, and total-size rejection.
+- [x] `displayEpoch` + `expectedEpoch` prevents stale snapshots from repopulating a reset display.
+- [x] Symbol-switch response carries `sessionReset`; the UI commits only the current turn.
+- [x] Display hydration overlays only the authoritative text tail; it never adds older turns.
+- [x] Request body cap plus image-stripping/text-only retry on `413`.
+- [x] `409` mapping for exhausted display CAS conflicts.
 
 ## Verification
 
 | Check | Result |
 |---|---|
-| `npm test` | 477 passing / 91 files |
+| `npm test` | 482 passing / 91 files |
 | `npx tsc --noEmit` | clean |
 | `npm run lint` | 0 errors; existing warnings only |
 | `npm run build` | succeeds |
@@ -140,6 +145,8 @@ Run against `https://telaah.hiiamanop.my.id` on the feature branch:
 - Existing Qdrant collections may not have the new `sessionId` payload index until recreated; filtering still works, but index creation should become idempotent in a follow-up.
 - Redis and the in-process cache can diverge while Redis is unavailable. Redis remains authoritative when ready; the memory CAS is the documented degraded mode.
 - On a `409`, the report blob may already be stored while the session still points at the previous report. The next `/api/qa` deletes the orphan; a follow-up can clean it up eagerly.
+- Display snapshots live inline on the session. A worst-case 50-session list read can parse a large amount of display data; a separate display key is the follow-up.
+- Rich card fields are size-checked but only shallowly validated; a malformed envelope could still break a restore on another device.
 - Clearing or deleting the active chat while an analysis/QA/compare request is in flight can let the late response re-add that chat locally. The server session remains valid; request cancellation is a follow-up.
 - Copilot and main chat share one server session. A symbol switch can reset the shared message history, which is the chosen Context Engine trade-off.
 - Rich cards/images are stored inline on the session within strict caps. A browser with the same signed owner cookie restores them; oversized images are omitted, and a brand-new browser without the cookie sees an empty server list.

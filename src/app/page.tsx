@@ -38,7 +38,8 @@ import {
 } from "@/components/chat/history-merge";
 import {
   fromDisplayMessages,
-  shouldUseServerDisplay,
+  mergeDisplayOverlay,
+  selectReportTurn,
   toDisplayMessages,
 } from "@/components/chat/display";
 import { AnalysisMode, CompanyIntelligenceReport } from "@/lib/agent/types";
@@ -350,6 +351,7 @@ export default function Home() {
         date: new Date().toLocaleDateString("id-ID"),
         messages: [],
         report: null,
+        displayEpoch: 0,
       };
       persistSessions([
         newSession,
@@ -381,19 +383,22 @@ export default function Home() {
     sessionId: string,
     fallbackMessages: ChatMessage[]
   ) => {
-    const display = await fetchSessionDisplay(sessionId);
-    if (display.length === 0) return;
-    const richMessages = fromDisplayMessages(display);
-    if (!shouldUseServerDisplay(richMessages, fallbackMessages)) return;
+    const snapshot = await fetchSessionDisplay(sessionId);
+    const richMessages = fromDisplayMessages(snapshot.messages);
+    const merged = mergeDisplayOverlay(fallbackMessages, richMessages);
 
     const updated = sessionsRef.current.map((session) =>
       session.id === sessionId
-        ? { ...session, messages: richMessages }
+        ? {
+            ...session,
+            messages: merged,
+            displayEpoch: snapshot.epoch,
+          }
         : session
     );
     persistSessions(updated);
     if (activeSessionIdRef.current === sessionId) {
-      setMessages(richMessages);
+      setMessages(merged);
     }
   };
 
@@ -808,7 +813,8 @@ export default function Home() {
   const updateActiveSession = (
     updatedMessages: ChatMessage[],
     newReport?: CompanyIntelligenceReport | null,
-    sessionIdOverride?: string
+    sessionIdOverride?: string,
+    displayEpochOverride?: number
   ) => {
     const currentId = sessionIdOverride ?? activeSessionIdRef.current;
     let currentList = [...sessionsRef.current];
@@ -822,6 +828,7 @@ export default function Home() {
         date: new Date().toLocaleDateString("id-ID"),
         messages: updatedMessages,
         report: newReport || report,
+        displayEpoch: displayEpochOverride ?? 0,
       });
     } else {
       currentList = currentList.map((s) => {
@@ -831,6 +838,7 @@ export default function Home() {
             title: s.title === "Obrolan Baru" && updatedMessages[0] ? updatedMessages[0].text.slice(0, 26) : s.title,
             messages: updatedMessages,
             report: newReport !== undefined ? newReport : s.report,
+            displayEpoch: displayEpochOverride ?? s.displayEpoch,
           };
         }
         return s;
@@ -844,7 +852,8 @@ export default function Home() {
     if (updatedSession) {
       void saveSessionDisplay(
         currentId,
-        toDisplayMessages(updatedSession.messages)
+        toDisplayMessages(updatedSession.messages),
+        { expectedEpoch: updatedSession.displayEpoch }
       );
     }
 
@@ -876,9 +885,15 @@ export default function Home() {
 
     const commitMessages = (
       nextMessages: ChatMessage[],
-      nextReport?: CompanyIntelligenceReport | null
+      nextReport?: CompanyIntelligenceReport | null,
+      displayEpoch?: number
     ) => {
-      updateActiveSession(nextMessages, nextReport, analysisSessionId);
+      updateActiveSession(
+        nextMessages,
+        nextReport,
+        analysisSessionId,
+        displayEpoch
+      );
       if (activeSessionIdRef.current === analysisSessionId) {
         setMessages(nextMessages);
       }
@@ -1028,8 +1043,12 @@ export default function Home() {
           },
         };
 
-        const finalMsgs = [...baseMessages, botReply];
-        commitMessages(finalMsgs, rep);
+        const turnMessages = selectReportTurn(
+          baseMessages,
+          data.sessionReset === true
+        );
+        const finalMsgs = [...turnMessages, botReply];
+        commitMessages(finalMsgs, rep, data.displayEpoch);
       }
     } catch (err: any) {
       if (activeSessionIdRef.current === analysisSessionId) {

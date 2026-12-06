@@ -4,6 +4,7 @@ import { SESSION_COOKIE_NAME, signOwnerCookie } from "@/lib/session/cookie";
 import { createSession, deleteSession, getSession } from "@/lib/session/store";
 
 const memoryCache = vi.hoisted(() => new Map<string, unknown>());
+const casState = vi.hoisted(() => ({ conflicts: 0 }));
 vi.mock("@/lib/storage/json-cache", () => ({
   cacheGet: async (key: string) => memoryCache.get(key) ?? null,
   cacheSet: async (key: string, value: unknown) => {
@@ -22,6 +23,10 @@ vi.mock("@/lib/storage/json-cache", () => ({
     expected: unknown,
     next: unknown
   ) => {
+    if (casState.conflicts > 0) {
+      casState.conflicts -= 1;
+      return "conflict";
+    }
     const current = memoryCache.get(key);
     if (current === undefined) return "missing";
     if (JSON.stringify(current) !== JSON.stringify(expected)) return "conflict";
@@ -54,7 +59,8 @@ function getRequest(owner?: string): NextRequest {
 
 function putRequest(
   owner: string | undefined,
-  displayMessages: unknown
+  displayMessages: unknown,
+  expectedEpoch?: number
 ): NextRequest {
   return new NextRequest("http://localhost/api/sessions/current/display", {
     method: "PUT",
@@ -62,7 +68,11 @@ function putRequest(
       "content-type": "application/json",
       ...(owner ? { cookie: cookie(owner) } : {}),
     },
-    body: JSON.stringify({ sessionId: SESSION, displayMessages }),
+    body: JSON.stringify({
+      sessionId: SESSION,
+      displayMessages,
+      ...(expectedEpoch === undefined ? {} : { expectedEpoch }),
+    }),
   });
 }
 
@@ -77,6 +87,7 @@ function display(text = "Halo") {
 }
 
 beforeEach(async () => {
+  casState.conflicts = 0;
   await deleteSession(OWNER, SESSION);
   await deleteSession(OTHER_OWNER, SESSION);
   await createSession(OWNER, SESSION);
@@ -120,5 +131,37 @@ describe("/api/sessions/current/display", () => {
   it("rejects a session id that is not owned", async () => {
     const response = await PUT(putRequest(OTHER_OWNER, [display()]));
     expect(response.status).toBe(404);
+  });
+
+  it("rejects a stale display epoch", async () => {
+    const response = await PUT(putRequest(OWNER, [display()], 99));
+    expect(response.status).toBe(409);
+    const body = await response.json();
+    expect(body.code).toBe("display_conflict");
+  });
+
+  it("maps exhausted CAS conflicts to 409", async () => {
+    casState.conflicts = 3;
+    const response = await PUT(putRequest(OWNER, [display()]));
+    expect(response.status).toBe(409);
+    const body = await response.json();
+    expect(body.code).toBe("session_conflict");
+  });
+
+  it("rejects an oversized body before parsing", async () => {
+    const request = new NextRequest(
+      "http://localhost/api/sessions/current/display",
+      {
+        method: "PUT",
+        headers: {
+          "content-type": "application/json",
+          cookie: cookie(OWNER),
+          "content-length": "3000000",
+        },
+        body: "{}",
+      }
+    );
+    const response = await PUT(request);
+    expect(response.status).toBe(413);
   });
 });

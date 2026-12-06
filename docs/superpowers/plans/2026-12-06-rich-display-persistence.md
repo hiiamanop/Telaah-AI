@@ -36,16 +36,17 @@
 
 - [x] Add `GET`/`PUT /api/sessions/current/display`.
 - [x] Add client fetch/save helpers.
-- [x] Add API tests for owner isolation, empty GET, PUT conflict, and size rejection.
-- [x] Add client helper tests.
+- [x] Add API tests for owner isolation, empty GET, epoch conflict, CAS conflict, and size rejection.
+- [x] Add client helper tests, including image-stripping retry on 413.
 - [x] Run focused tests.
 
 ### Task 4: UI hydration and save
 
 - [x] Map `ChatMessage` to/from `DisplayMessage`.
-- [x] Save a display snapshot after session message updates.
-- [x] Hydrate display on first load and chat switch with the length/richness guard.
-- [x] Add merge tests.
+- [x] Save a display snapshot after session message updates with `expectedEpoch`.
+- [x] Hydrate display on first load and chat switch using a tail-only overlay.
+- [x] Reset the local transcript when the analyze response reports `sessionReset`.
+- [x] Add merge, turn-selection, and symbol-switch tests.
 - [x] Run focused tests.
 
 ### Task 5: Verification

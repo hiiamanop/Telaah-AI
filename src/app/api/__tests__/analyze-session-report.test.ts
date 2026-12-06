@@ -1,10 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
-import { SESSION_COOKIE_NAME, verifyOwnerCookie } from "@/lib/session/cookie";
 import {
+  SESSION_COOKIE_NAME,
+  signOwnerCookie,
+  verifyOwnerCookie,
+} from "@/lib/session/cookie";
+import {
+  createSession,
   deleteSession,
   getSession,
   listSessionSummaries,
+  saveSession,
 } from "@/lib/session/store";
 import { getSessionReport } from "@/lib/session/report";
 
@@ -76,6 +82,30 @@ function request(sessionId = SESSION): NextRequest {
       mode: "quick",
       confirmedSymbol: "BBCA",
       sessionId,
+    }),
+  });
+}
+
+function requestFor(
+  prompt: string,
+  symbol: string,
+  owner?: string
+): NextRequest {
+  return new NextRequest("http://localhost/api/analyze", {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      ...(owner
+        ? {
+            cookie: `${SESSION_COOKIE_NAME}=${signOwnerCookie(owner, SECRET)}`,
+          }
+        : {}),
+    },
+    body: JSON.stringify({
+      prompt,
+      mode: "quick",
+      confirmedSymbol: symbol,
+      sessionId: SESSION,
     }),
   });
 }
@@ -173,5 +203,54 @@ describe("/api/analyze active report", () => {
     const body = await response.json();
     expect(response.status).toBe(409);
     expect(body.code).toBe("session_conflict");
+  });
+
+  it("resets old-symbol messages and display on a symbol switch", async () => {
+    const created = await createSession(OWNER, SESSION);
+    await saveSession({
+      ...created,
+      activeSymbol: "BBCA",
+      activeReportId: "old-report",
+      messages: [
+        { role: "user", text: "Analisis BBCA", at: "2026-12-06T00:00:00.000Z" },
+        { role: "assistant", text: "Ringkasan BBCA", at: "2026-12-06T00:01:00.000Z" },
+      ],
+      displayMessages: [
+        {
+          id: "old",
+          sender: "assistant",
+          text: "Kartu BBCA",
+          timestamp: "13:55",
+          stockCard: { symbol: "BBCA" },
+        },
+      ],
+      displayEpoch: 0,
+    });
+
+    analysisMocks.result = {
+      type: "report",
+      report: {
+        ...report,
+        symbol: "BBRI",
+        companyName: "Bank Rakyat Indonesia",
+        directAnswer: "Ringkasan BBRI",
+      },
+    };
+
+    const response = await POST(requestFor("Analisis BBRI", "BBRI", OWNER));
+    const body = await response.json();
+    expect(response.status).toBe(200);
+    expect(body.sessionReset).toBe(true);
+    expect(body.displayEpoch).toBe(1);
+
+    const owner = ownerFrom(response);
+    const session = await getSession(owner as string, SESSION);
+    expect(session?.activeSymbol).toBe("BBRI");
+    expect(session?.displayMessages).toEqual([]);
+    expect(session?.displayEpoch).toBe(1);
+    expect(session?.messages.map((message) => message.text)).toEqual([
+      "Analisis BBRI",
+      "Ringkasan BBRI",
+    ]);
   });
 });

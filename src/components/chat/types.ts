@@ -40,4 +40,5 @@ export interface ChatSession {
   messages: ChatMessage[];
   report?: CompanyIntelligenceReport | null;
   isPinned?: boolean;
+  displayEpoch?: number;
 }

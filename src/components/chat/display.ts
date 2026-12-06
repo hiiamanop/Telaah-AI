@@ -57,14 +57,28 @@ export function fromDisplayMessages(
   }));
 }
 
-export function shouldUseServerDisplay(
-  serverMessages: ChatMessage[],
-  localMessages: ChatMessage[]
-): boolean {
-  if (serverMessages.length === 0) return false;
-  if (serverMessages.length > localMessages.length) return true;
-  return (
-    serverMessages.length === localMessages.length &&
-    !hasRichDisplay(localMessages)
+/**
+ * Treat text history as the source of truth. Display can only enrich the tail
+ * that corresponds to existing local turns; it must never add older turns.
+ */
+export function selectReportTurn(
+  messages: ChatMessage[],
+  reset: boolean
+): ChatMessage[] {
+  return reset ? messages.slice(-1) : messages;
+}
+
+export function mergeDisplayOverlay(
+  localMessages: ChatMessage[],
+  displayMessages: ChatMessage[]
+): ChatMessage[] {
+  if (displayMessages.length === 0) return localMessages;
+  if (localMessages.length === 0) return displayMessages;
+  if (displayMessages.length < localMessages.length) return localMessages;
+
+  const tail = displayMessages.slice(-localMessages.length);
+  const rolesAlign = tail.every(
+    (message, index) => message.sender === localMessages[index].sender
   );
+  return rolesAlign ? tail : localMessages;
 }

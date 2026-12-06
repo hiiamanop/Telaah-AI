@@ -164,6 +164,7 @@ export async function createSession(
     summary: "",
     messages: [],
     displayMessages: [],
+    displayEpoch: 0,
     claims: [],
     preferences: {},
     discoverable: options.discoverable ?? true,
@@ -300,6 +301,7 @@ export function applyActiveSymbol(
     summary: "",
     messages: [],
     displayMessages: [],
+    displayEpoch: (session.displayEpoch ?? 0) + 1,
     claims: [],
   };
 }
@@ -316,6 +318,7 @@ export async function resetSession(
     summary: "",
     messages: [],
     displayMessages: [],
+    displayEpoch: (session.displayEpoch ?? 0) + 1,
     claims: [],
   });
 

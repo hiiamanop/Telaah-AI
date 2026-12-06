@@ -2,9 +2,14 @@ import { NextRequest, NextResponse } from "next/server";
 import { RATE_LIMIT_RULES, guardRateLimit } from "@/lib/security/rate-limit";
 import { getOwnerId } from "@/lib/session/cookie";
 import { sanitizeDisplayMessages } from "@/lib/session/display";
-import { getSession, mutateSession } from "@/lib/session/store";
+import {
+  SessionConflictError,
+  getSession,
+  mutateSession,
+} from "@/lib/session/store";
 
 const SESSION_ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
+const MAX_REQUEST_BYTES = 2_500_000;
 
 function validSessionId(value: unknown): value is string {
   return typeof value === "string" && SESSION_ID_PATTERN.test(value);
@@ -32,13 +37,18 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
 
   const ownerId = getOwnerId(request);
   if (!ownerId) {
-    return privateJson({ success: true, displayMessages: [] });
+    return privateJson({
+      success: true,
+      displayMessages: [],
+      displayEpoch: 0,
+    });
   }
 
   const session = await getSession(ownerId, sessionId);
   return privateJson({
     success: true,
     displayMessages: session?.displayMessages ?? [],
+    displayEpoch: session?.displayEpoch ?? 0,
   });
 }
 
@@ -50,12 +60,18 @@ export async function PUT(request: NextRequest): Promise<NextResponse> {
   );
   if (limited) return limited;
 
+  const contentLength = Number(request.headers.get("content-length") ?? 0);
+  if (Number.isFinite(contentLength) && contentLength > MAX_REQUEST_BYTES) {
+    return privateJson({ error: "Display terlalu besar." }, 413);
+  }
+
   const body = await request.json().catch(() => null);
   const sessionId = (body as { sessionId?: unknown } | null)?.sessionId;
   if (!validSessionId(sessionId)) {
     return privateJson({ error: "sessionId tidak valid." }, 400);
   }
 
+  const expectedEpoch = (body as { expectedEpoch?: unknown }).expectedEpoch;
   const sanitized = sanitizeDisplayMessages(
     (body as { displayMessages?: unknown }).displayMessages
   );
@@ -75,21 +91,41 @@ export async function PUT(request: NextRequest): Promise<NextResponse> {
   if (!existing) {
     return privateJson({ error: "Sesi tidak ditemukan." }, 404);
   }
-
-  const updated = await mutateSession(ownerId, sessionId, (session) => ({
-    ...session,
-    displayMessages: sanitized.messages,
-  }));
-  if (!updated) {
+  if (
+    typeof expectedEpoch === "number" &&
+    expectedEpoch !== (existing.displayEpoch ?? 0)
+  ) {
     return privateJson(
-      { error: "Sesi sedang diperbarui.", code: "session_conflict" },
+      { error: "Display sudah berubah.", code: "display_conflict" },
       409
     );
   }
 
-  return privateJson({
-    success: true,
-    displayMessages: updated.displayMessages ?? [],
-    version: updated.version,
-  });
+  try {
+    const updated = await mutateSession(ownerId, sessionId, (session) => ({
+      ...session,
+      displayMessages: sanitized.messages,
+    }));
+    if (!updated) {
+      return privateJson(
+        { error: "Sesi sedang diperbarui.", code: "session_conflict" },
+        409
+      );
+    }
+
+    return privateJson({
+      success: true,
+      displayMessages: updated.displayMessages ?? [],
+      displayEpoch: updated.displayEpoch ?? 0,
+      version: updated.version,
+    });
+  } catch (error) {
+    if (error instanceof SessionConflictError) {
+      return privateJson(
+        { error: "Sesi sedang diperbarui.", code: "session_conflict" },
+        409
+      );
+    }
+    throw error;
+  }
 }

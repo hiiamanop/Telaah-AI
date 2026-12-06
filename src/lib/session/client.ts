@@ -78,35 +78,80 @@ export async function deleteServerSession(
   }
 }
 
+export interface SessionDisplaySnapshot {
+  messages: DisplayMessage[];
+  epoch: number;
+}
+
 export async function fetchSessionDisplay(
   sessionId: string,
   fetcher: SessionFetch = fetch
-): Promise<DisplayMessage[]> {
+): Promise<SessionDisplaySnapshot> {
   try {
     const response = await fetcher(
       `/api/sessions/current/display?sessionId=${encodeURIComponent(sessionId)}`,
       { method: "GET" }
     );
-    if (!response.ok) return [];
-    const data = (await response.json()) as { displayMessages?: unknown };
+    if (!response.ok) return { messages: [], epoch: 0 };
+    const data = (await response.json()) as {
+      displayMessages?: unknown;
+      displayEpoch?: unknown;
+    };
     const sanitized = sanitizeDisplayMessages(data.displayMessages);
-    return sanitized.ok ? sanitized.messages : [];
+    return {
+      messages: sanitized.ok ? sanitized.messages : [],
+      epoch:
+        typeof data.displayEpoch === "number" ? data.displayEpoch : 0,
+    };
   } catch {
-    return [];
+    return { messages: [], epoch: 0 };
   }
+}
+
+export interface SaveSessionDisplayOptions {
+  expectedEpoch?: number;
+  fetcher?: SessionFetch;
 }
 
 export async function saveSessionDisplay(
   sessionId: string,
   displayMessages: DisplayMessage[],
-  fetcher: SessionFetch = fetch
+  options: SaveSessionDisplayOptions = {}
 ): Promise<boolean> {
-  try {
-    const response = await fetcher("/api/sessions/current/display", {
+  const fetcher = options.fetcher ?? fetch;
+  const send = async (messages: DisplayMessage[]): Promise<Response> =>
+    fetcher("/api/sessions/current/display", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ sessionId, displayMessages }),
+      body: JSON.stringify({
+        sessionId,
+        displayMessages: messages,
+        ...(typeof options.expectedEpoch === "number"
+          ? { expectedEpoch: options.expectedEpoch }
+          : {}),
+      }),
     });
+
+  try {
+    let response = await send(displayMessages);
+    if (response.status !== 413) return response.ok;
+
+    const withoutImages = displayMessages.map((message) => {
+      const copy = { ...message };
+      delete copy.images;
+      return copy;
+    });
+    response = await send(withoutImages);
+    if (response.status !== 413) return response.ok;
+
+    const textOnly = withoutImages.map((message) => {
+      const copy = { ...message };
+      delete copy.stockCard;
+      delete copy.compareCard;
+      delete copy.factCheckCard;
+      return copy;
+    });
+    response = await send(textOnly);
     return response.ok;
   } catch {
     return false;

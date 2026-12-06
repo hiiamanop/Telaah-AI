@@ -102,10 +102,16 @@ async function persistActiveReport(
     normalizedReport
   );
 
-  const session = await mutateSession(ownerId, sessionId, (current) => ({
-    ...applyActiveSymbol(current, symbol),
-    activeReportId,
-  }));
+  let sessionReset = false;
+  const session = await mutateSession(ownerId, sessionId, (current) => {
+    const symbolChanged =
+      Boolean(current.activeSymbol) && current.activeSymbol !== symbol;
+    if (symbolChanged) sessionReset = true;
+    return {
+      ...applyActiveSymbol(current, symbol),
+      activeReportId,
+    };
+  });
   if (!session) {
     throw new SessionConflictError(sessionId);
   }
@@ -118,6 +124,8 @@ async function persistActiveReport(
     success: true,
     report: normalizedReport,
     sessionId: session.id,
+    sessionReset,
+    displayEpoch: session.displayEpoch ?? 0,
   });
   setOwnerCookie(response, ownerId);
   return response;

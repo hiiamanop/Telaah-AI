@@ -155,12 +155,14 @@ describe("session display client", () => {
             isLoading: true,
           },
         ],
+        displayEpoch: 3,
       })
     );
-    const messages = await fetchSessionDisplay("chat_a", fetcher);
-    expect(messages).toHaveLength(1);
-    expect(messages[0].stockCard?.symbol).toBe("BBCA");
-    expect(messages[0]).not.toHaveProperty("isLoading");
+    const snapshot = await fetchSessionDisplay("chat_a", fetcher);
+    expect(snapshot.messages).toHaveLength(1);
+    expect(snapshot.messages[0].stockCard?.symbol).toBe("BBCA");
+    expect(snapshot.messages[0]).not.toHaveProperty("isLoading");
+    expect(snapshot.epoch).toBe(3);
     expect(fetcher).toHaveBeenCalledWith(
       "/api/sessions/current/display?sessionId=chat_a",
       { method: "GET" }
@@ -178,7 +180,10 @@ describe("session display client", () => {
       },
     ];
     await expect(
-      saveSessionDisplay("chat_a", display, fetcher)
+      saveSessionDisplay("chat_a", display, {
+        fetcher,
+        expectedEpoch: 3,
+      })
     ).resolves.toBe(true);
     expect(fetcher).toHaveBeenCalledWith(
       "/api/sessions/current/display",
@@ -187,6 +192,7 @@ describe("session display client", () => {
         body: JSON.stringify({
           sessionId: "chat_a",
           displayMessages: display,
+          expectedEpoch: 3,
         }),
       })
     );

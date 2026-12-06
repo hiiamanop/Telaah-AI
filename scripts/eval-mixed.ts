@@ -123,6 +123,7 @@ function sampleFor(
     domains: options.route.domains,
     usedFallback: options.usedFallback,
     fallbackReason: options.fallbackReason,
+    diagnostics: options.diagnostics,
     latencyMs: options.latencyMs,
   };
 }

@@ -20,7 +20,7 @@
 - **Bank/financial guard**: sector, industry, and issuer-name detection; real-data check caught missing Yahoo sector metadata for BBCA.
 - **Report integration**: `report.dcf`, `ev_dcf_01`, synthesis `context.dcf`, `DcfModule` card.
 - **Core E2E already on `main`**: session store and CAS, active-report ownership, cache scoping, document RAG, theory QA, mixed theory+facts, context-isolation eval.
-- **Demo documentation**: this scope freeze and DCF progress record.
+- **Demo documentation**: this scope freeze, DCF progress record, and the 15-slide evaluation deck at `docs/Telaah-Evaluation-Deck.pptx`.
 
 ## Deferred backlog (post-demo)
 

@@ -233,6 +233,7 @@ Recommendation: build Option A and reuse the eval harness from Telaah-AI. If tim
 ### 3.5 Evidence artifacts to publish
 
 - Architecture diagram.
+- Evaluation deck: `docs/Telaah-Evaluation-Deck.pptx` (15 slides, with speaker notes).
 - Golden dataset and rubric.
 - Raw evaluation results, including failures.
 - Before/after table for one improvement.

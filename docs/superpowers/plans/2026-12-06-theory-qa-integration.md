@@ -8,7 +8,7 @@
 
 **Tech Stack:** TypeScript, existing `/api/qa` session infrastructure, existing theory answer service, Vitest.
 
-**Spec:** `docs/ARCHITECTURE.md` sections 5.3 and 7.
+**Spec:** `docs/superpowers/specs/2026-12-06-theory-qa-integration-design.md` (inherits `docs/ARCHITECTURE.md`).
 
 ## Global Constraints
 

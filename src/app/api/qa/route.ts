@@ -12,6 +12,7 @@ import { RATE_LIMIT_RULES, guardRateLimit } from "@/lib/security/rate-limit";
 import { CompanyIntelligenceReport } from "@/lib/agent/types";
 import { extractValuationMultiples } from "@/lib/sectors/types";
 import { getOwnerId, setOwnerCookie } from "@/lib/session/cookie";
+import { answerTheoryQuestion } from "@/lib/theory/answer";
 import {
   appendSessionMessages,
   createSession,
@@ -66,13 +67,6 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: true, answer: INJECTION_REFUSAL });
     }
 
-    if (detectSectorRequest(question)) {
-      return NextResponse.json({
-        success: true,
-        answer: await buildBankShortlistMessage(),
-      });
-    }
-
     const ownerId = getOwnerId(req) ?? newOwnerId();
     const sessionId = requestedSessionId ?? newSessionId();
     const symbol = report.symbol.toUpperCase();
@@ -109,6 +103,36 @@ export async function POST(req: NextRequest) {
         safeHistory
       );
       if (seeded) session = seeded;
+    }
+
+    if (images.length === 0) {
+      const theoryAnswer = await answerTheoryQuestion(question);
+      if (theoryAnswer) {
+        const now = new Date().toISOString();
+        await appendSessionMessages(ownerId, sessionId, [
+          {
+            role: "user",
+            text: question || "Pertanyaan teori",
+            at: now,
+          },
+          { role: "assistant", text: theoryAnswer.answer, at: now },
+        ]);
+        const response = NextResponse.json({
+          success: true,
+          answer: theoryAnswer.answer,
+          citations: theoryAnswer.citations,
+          sessionId,
+        });
+        setOwnerCookie(response, ownerId);
+        return response;
+      }
+    }
+
+    if (detectSectorRequest(question)) {
+      return NextResponse.json({
+        success: true,
+        answer: await buildBankShortlistMessage(),
+      });
     }
 
     let visionContext = "";

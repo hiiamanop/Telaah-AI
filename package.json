@@ -12,6 +12,7 @@
     "eval": "tsx scripts/eval.ts",
     "eval:docs": "tsx scripts/eval-documents.ts",
     "eval:theory": "tsx scripts/eval-theory.ts",
+    "eval:context": "tsx scripts/eval-context.ts",
     "rag:index": "tsx scripts/rag-index.ts",
     "rag:search": "tsx scripts/rag-search.ts"
   },

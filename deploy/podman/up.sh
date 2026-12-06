@@ -30,7 +30,7 @@ if podman pod exists telaah-pod; then
 fi
 
 echo "Creating pod ..."
-podman pod create --name telaah-pod --restart=unless-stopped -p 127.0.0.1:3000:3000 -p 127.0.0.1:8001:8001
+podman pod create --name telaah-pod --restart=unless-stopped -p 127.0.0.1:3000:3000 -p 127.0.0.1:8001:8001 -p 127.0.0.1:6333:6333
 
 echo "Starting Redis ..."
 podman run -d \

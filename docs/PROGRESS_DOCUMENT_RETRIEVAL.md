@@ -2,7 +2,7 @@
 
 **Last updated:** 2026-12-06  
 **Branch:** `feat/document-retrieval-quality`  
-**Status:** 11/12 live retrieval; the remaining BBCA margin question is a corpus gap, not a ranking failure.
+**Status:** 11/12 live retrieval; merged in PR #29. The remaining BBCA margin question is a corpus gap, not a ranking failure.
 
 ## Source of truth
 
@@ -74,7 +74,7 @@ Next options:
 
 ## Next
 
-1. Fresh review/PR for this slice.
-2. Mixed theory + issuer facts.
+1. Mixed theory + issuer facts.
+2. Full annual-report ingestion for the margin gap.
 3. Durable session history and object storage.
 4. Full annual-report ingestion for the margin gap.

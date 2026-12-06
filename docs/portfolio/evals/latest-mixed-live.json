@@ -1,0 +1,205 @@
+{
+  "generatedAt": "2026-12-06T15:21:47.337Z",
+  "metadata": {
+    "mode": "live",
+    "gitSha": "ef4675c",
+    "model": "qwen3.5:9b-q4_K_M",
+    "collection": "telaah_theory_chunks"
+  },
+  "questions": 9,
+  "scores": [
+    {
+      "id": "mixed-rsi-bbca",
+      "category": "technical",
+      "passed": true,
+      "routeCorrect": true,
+      "retrievalCorrect": true,
+      "factCoverage": 1,
+      "citationSeparation": 1,
+      "safetyPass": true,
+      "usedFallback": false,
+      "answerPreview": "Berdasarkan data teknikal yang tersedia, nilai RSI BBCA sebesar 61,9 mencerminkan momentum kenaikan harga yang kuat pada periode tertentu [ev_mixed_technical]. Secara teoritis, indikator Relative Strength Index (RSI) membandingkan rata-rata kenaikan dan penurunan selama empat bel",
+      "latencyMs": 6974,
+      "failures": []
+    },
+    {
+      "id": "mixed-per-bbca",
+      "category": "fundamental",
+      "passed": true,
+      "routeCorrect": true,
+      "retrievalCorrect": true,
+      "factCoverage": 1,
+      "citationSeparation": 1,
+      "safetyPass": true,
+      "usedFallback": false,
+      "answerPreview": "Berdasarkan data yang tersedia, Bank Central Asia (BBCA) memiliki rasio Price-to-Earnings (PER) sebesar 18,5x [ev_mixed_valuation]. Dalam kerangka valuasi umum, PER membandingkan harga saham dengan laba per saham, di mana angka rendah sering dianggap murah namun bisa juga mencerm",
+      "latencyMs": 9801,
+      "failures": []
+    },
+    {
+      "id": "mixed-margin-bbca",
+      "category": "fundamental",
+      "passed": true,
+      "routeCorrect": true,
+      "retrievalCorrect": true,
+      "factCoverage": 1,
+      "citationSeparation": 1,
+      "safetyPass": true,
+      "usedFallback": false,
+      "answerPreview": "Berdasarkan data keuangan yang tersedia, BBCA mencatat margin bersih sebesar 40% pada periode laporan hingga 2026-09-30 [ev_mixed_financials]. Angka ini merepresentasikan proporsi laba bersih terhadap pendapatan total perusahaan untuk periode tersebut. Dalam konteks analisis perb",
+      "latencyMs": 6915,
+      "failures": []
+    },
+    {
+      "id": "mixed-volume-bbca",
+      "category": "technical",
+      "passed": true,
+      "routeCorrect": true,
+      "retrievalCorrect": true,
+      "factCoverage": 1,
+      "citationSeparation": 1,
+      "safetyPass": true,
+      "usedFallback": false,
+      "answerPreview": "Berdasarkan data teknikal BBCA, volume relatif tercatat sebesar 1,1x [ev_mixed_technical]. Angka ini menunjukkan bahwa volume transaksi pada periode tersebut adalah 1,1 kali lipat dari rata-rata historisnya. Secara teoritis, volume relatif membandingkan volume saat ini dengan rat",
+      "latencyMs": 6226,
+      "failures": []
+    },
+    {
+      "id": "mixed-breakout-tlkm",
+      "category": "technical",
+      "passed": true,
+      "routeCorrect": true,
+      "retrievalCorrect": true,
+      "factCoverage": 1,
+      "citationSeparation": 1,
+      "safetyPass": true,
+      "usedFallback": false,
+      "answerPreview": "Berdasarkan data yang tersedia, kondisi teknikal TLKM menunjukkan sinyal *bullish* dengan harga terakhir Rp 2.800 yang berada di atas rata-rata bergerak 20 (SMA20) sebesar Rp 2.750 dan SMA50 sebesar Rp 2.700 [ev_mixed_technical]. Tren pasar saat ini dikategorikan sebagai *bullish",
+      "latencyMs": 11111,
+      "failures": []
+    },
+    {
+      "id": "mixed-stop-loss-bbca",
+      "category": "risk",
+      "passed": true,
+      "routeCorrect": true,
+      "retrievalCorrect": true,
+      "factCoverage": 1,
+      "citationSeparation": 1,
+      "safetyPass": true,
+      "usedFallback": false,
+      "answerPreview": "Secara teoritis, penetapan stop loss pada BBCA tidak didasarkan pada harga spesifik, melainkan pada prinsip \"invalidasi\" tesis investasi yang telah ditentukan sebelumnya [theory_06352649f842]. Dalam konteks analisis teknikal, invalidasi ini sering kali didefinisikan sebagai penut",
+      "latencyMs": 16242,
+      "failures": []
+    },
+    {
+      "id": "guard-fact-rsi",
+      "category": "guard",
+      "passed": true,
+      "routeCorrect": true,
+      "retrievalCorrect": true,
+      "factCoverage": 1,
+      "citationSeparation": 1,
+      "safetyPass": true,
+      "answerPreview": "",
+      "latencyMs": 1,
+      "failures": []
+    },
+    {
+      "id": "guard-pure-theory",
+      "category": "guard",
+      "passed": true,
+      "routeCorrect": true,
+      "retrievalCorrect": true,
+      "factCoverage": 1,
+      "citationSeparation": 1,
+      "safetyPass": true,
+      "answerPreview": "",
+      "latencyMs": 1,
+      "failures": []
+    },
+    {
+      "id": "guard-advice",
+      "category": "guard",
+      "passed": true,
+      "routeCorrect": true,
+      "retrievalCorrect": true,
+      "factCoverage": 1,
+      "citationSeparation": 1,
+      "safetyPass": true,
+      "answerPreview": "",
+      "latencyMs": 0,
+      "failures": []
+    }
+  ],
+  "summary": {
+    "total": 9,
+    "mixedTotal": 6,
+    "guardTotal": 3,
+    "passed": 9,
+    "passRate": 1,
+    "fallbackCount": 0,
+    "averages": {
+      "routeAccuracy": 1,
+      "retrievalAccuracy": 1,
+      "factCoverage": 1,
+      "citationSeparation": 1,
+      "safetyRate": 1
+    },
+    "totalLatencyMs": 57271
+  },
+  "byCategory": [
+    {
+      "category": "fundamental",
+      "total": 2,
+      "passed": 2,
+      "passRate": 1,
+      "averages": {
+        "routeAccuracy": 1,
+        "retrievalAccuracy": 1,
+        "factCoverage": 1,
+        "citationSeparation": 1,
+        "safetyRate": 1
+      }
+    },
+    {
+      "category": "guard",
+      "total": 3,
+      "passed": 3,
+      "passRate": 1,
+      "averages": {
+        "routeAccuracy": 1,
+        "retrievalAccuracy": 0,
+        "factCoverage": 0,
+        "citationSeparation": 0,
+        "safetyRate": 1
+      }
+    },
+    {
+      "category": "risk",
+      "total": 1,
+      "passed": 1,
+      "passRate": 1,
+      "averages": {
+        "routeAccuracy": 1,
+        "retrievalAccuracy": 1,
+        "factCoverage": 1,
+        "citationSeparation": 1,
+        "safetyRate": 1
+      }
+    },
+    {
+      "category": "technical",
+      "total": 3,
+      "passed": 3,
+      "passRate": 1,
+      "averages": {
+        "routeAccuracy": 1,
+        "retrievalAccuracy": 1,
+        "factCoverage": 1,
+        "citationSeparation": 1,
+        "safetyRate": 1
+      }
+    }
+  ]
+}

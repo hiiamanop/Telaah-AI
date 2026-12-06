@@ -1,7 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const redisState = vi.hoisted(() => ({
-  client: null as null | { eval: (...args: any[]) => Promise<number> },
+  client: null as null | {
+    eval: (...args: any[]) => Promise<number>;
+    set?: (...args: any[]) => Promise<"OK" | null>;
+  },
 }));
 
 vi.mock("../redis", () => ({
@@ -109,5 +112,29 @@ describe("cache set-if-absent", () => {
     await expect(cacheSetIfAbsent(k, { version: 1 }, 60)).resolves.toBe(true);
     await expect(cacheSetIfAbsent(k, { version: 2 }, 60)).resolves.toBe(false);
     await expect(cacheGet(k)).resolves.toEqual({ version: 1 });
+  });
+
+  it("uses SET NX EX on the redis path", async () => {
+    const store = new Map<string, string>();
+    const setMock = vi.fn(
+      async (redisKey: string, value: string) => {
+        if (store.has(redisKey)) return null;
+        store.set(redisKey, value);
+        return "OK" as const;
+      }
+    );
+    redisState.client = { eval: vi.fn(), set: setMock };
+
+    const k = key("insert-redis");
+    const value = { version: 1 };
+    await expect(cacheSetIfAbsent(k, value, 60)).resolves.toBe(true);
+    await expect(cacheSetIfAbsent(k, { version: 2 }, 60)).resolves.toBe(false);
+    expect(setMock).toHaveBeenCalledWith(
+      `telaah:cache:${k}`,
+      JSON.stringify(value),
+      "EX",
+      60,
+      "NX"
+    );
   });
 });

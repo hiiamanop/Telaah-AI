@@ -280,7 +280,7 @@ Completed:
 - active-report ownership merged (PR #16);
 - analysis exact cache and Qdrant report cache session-scoped (PR #17);
 - session writes use Redis Lua CAS with bounded retries and 409 conflicts;
-- 419 tests / 83 files, tsc clean, lint clean, build passing.
+- 420 tests / 83 files, tsc clean, lint clean, build passing.
 
 Remaining:
 - fresh review/PR for session CAS;

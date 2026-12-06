@@ -129,7 +129,7 @@ BM25 snapshots · market file cache · optional durable session DB
 | Session store | Partial: server store, signed cookie, QA history isolation, text-path active-report ownership, cache scoping, and CAS implemented; UI migration pending |
 | Fine-tuning | Planned; base model is used today |
 | Deployment | Podman pod: app, Redis, Qdrant, scraper, Cloudflare Tunnel |
-| Tests | 419 passing in 83 files |
+| Tests | 420 passing in 83 files |
 | Live eval | 30/37 latest full run; 33/37 and 32/37 in prior runs |
 
 ---
@@ -902,7 +902,7 @@ Evaluation is offline and separate from the request path.
 
 The current implementation has:
 
-- 419 passing tests in 83 files;
+- 420 passing tests in 83 files;
 - clean typecheck;
 - zero lint errors;
 - theory corpus/chunking/store/retrieval/CLI foundation;

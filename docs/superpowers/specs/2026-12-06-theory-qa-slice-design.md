@@ -1,9 +1,9 @@
 # Theory QA Slice Design Spec
 
-**Date:** 2026-12-06  
-**Status:** Slice spec under the full architecture spec  
-**Parent full spec:** `docs/superpowers/specs/2026-12-06-telaah-ai-full-architecture-spec.md`  
-**Runtime reference:** `docs/ARCHITECTURE.md`  
+**Date:** 2026-12-06
+**Status:** Slice spec under the full architecture spec
+**Parent full spec:** `docs/superpowers/specs/2026-12-06-telaah-ai-full-architecture-spec.md`
+**Runtime reference:** `docs/ARCHITECTURE.md`
 **Implementation plan:** `docs/superpowers/plans/2026-12-06-theory-qa-integration.md`
 
 ---

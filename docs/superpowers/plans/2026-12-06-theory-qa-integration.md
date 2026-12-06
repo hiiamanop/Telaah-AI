@@ -8,7 +8,7 @@
 
 **Tech Stack:** TypeScript, existing `/api/qa` session infrastructure, existing theory answer service, Vitest.
 
-**Spec:** `docs/superpowers/specs/2026-12-06-telaah-ai-full-architecture-spec.md`  
+**Spec:** `docs/superpowers/specs/2026-12-06-telaah-ai-full-architecture-spec.md`
 **Slice spec:** `docs/superpowers/specs/2026-12-06-theory-qa-slice-design.md`
 
 ## Global Constraints

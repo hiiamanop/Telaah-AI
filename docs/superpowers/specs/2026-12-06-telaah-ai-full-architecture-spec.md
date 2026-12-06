@@ -1,9 +1,9 @@
 # Telaah-AI Full Architecture Design Spec
 
-**Date:** 2026-12-06  
-**Status:** Binding design spec for the full Telaah-AI architecture  
-**Runtime reference:** `docs/ARCHITECTURE.md`  
-**Current slice plan:** `docs/superpowers/plans/2026-12-06-theory-qa-integration.md`  
+**Date:** 2026-12-06
+**Status:** Binding design spec for the full Telaah-AI architecture
+**Runtime reference:** `docs/ARCHITECTURE.md`
+**Current slice plan:** `docs/superpowers/plans/2026-12-06-theory-qa-integration.md`
 **Current slice spec:** `docs/superpowers/specs/2026-12-06-theory-qa-slice-design.md`
 
 This spec covers the whole architecture, not only the current Theory QA slice. `docs/ARCHITECTURE.md` remains the detailed runtime reference; this document is the design authority for how the pieces fit together.

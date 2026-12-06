@@ -82,7 +82,7 @@ function gitSha(): string {
       encoding: "utf8",
     })
       .split("\n")
-      .filter((line) => line.trim() && !line.includes(" data/"))
+      .filter((line) => line.trim() && !line.includes(" data/") && !line.includes(" docs/portfolio/evals/"))
       .join("\n")
       .trim();
     return dirty ? `${sha}-dirty` : sha;

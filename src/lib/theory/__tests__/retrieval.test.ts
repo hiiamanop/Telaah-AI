@@ -1,0 +1,194 @@
+import { describe, expect, it, vi } from "vitest";
+import { chunkTheoryCorpus } from "../chunk";
+import { THEORY_DOCUMENTS } from "../corpus";
+import {
+  inferTheoryDomains,
+  retrieveTheoryKnowledge,
+  routeTheoryQuery,
+  searchTheoryLexically,
+} from "../retrieval";
+import type { TheoryChunk, TheorySearchHit } from "../types";
+
+const chunks = chunkTheoryCorpus(THEORY_DOCUMENTS);
+
+describe("theory routing", () => {
+  it("routes technical concepts", () => {
+    const route = routeTheoryQuery("Apa itu RSI?");
+    expect(route.useTheory).toBe(true);
+    expect(route.domains).toContain("technical");
+    expect(route.reason).toBe("theory_conceptual");
+  });
+
+  it("routes fundamental concepts", () => {
+    expect(routeTheoryQuery("Apa itu PER?").domains).toContain("fundamental");
+  });
+
+  it("routes risk concepts", () => {
+    expect(routeTheoryQuery("Bagaimana menentukan stop loss?").domains).toContain(
+      "risk"
+    );
+  });
+
+  it("routes market microstructure concepts", () => {
+    expect(routeTheoryQuery("Apa itu ARA/ARB?").domains).toContain("market");
+  });
+
+  it("does not route issuer fact questions", () => {
+    expect(routeTheoryQuery("RSI BBCA berapa?").useTheory).toBe(false);
+    expect(routeTheoryQuery("Harga BBCA sekarang?").useTheory).toBe(false);
+  });
+
+  it("does not treat technical acronyms as issuer tickers", () => {
+    expect(routeTheoryQuery("Apa itu MACD?").useTheory).toBe(true);
+    expect(routeTheoryQuery("Apa itu CASA?").useTheory).toBe(true);
+    expect(routeTheoryQuery("Apa itu VWAP?").useTheory).toBe(true);
+  });
+
+  it("allows interpretation of an issuer's technical value", () => {
+    expect(routeTheoryQuery("RSI BBCA 72, apa artinya?").useTheory).toBe(true);
+    expect(routeTheoryQuery("Apa itu nilai buku?").useTheory).toBe(true);
+  });
+
+  it("infers mixed domains for a mixed conceptual question", () => {
+    expect(inferTheoryDomains("Jelaskan valuasi dan RSI")).toEqual([
+      "fundamental",
+      "technical",
+    ]);
+  });
+});
+
+describe("theory lexical retrieval", () => {
+  it("retrieves technical indicators", () => {
+    const hits = searchTheoryLexically("Apa itu RSI?", chunks);
+    expect(hits.length).toBeGreaterThan(0);
+    expect(hits[0].chunk.domain).toBe("technical");
+    expect(hits[0].chunk.text).toMatch(/RSI/);
+  });
+
+  it("retrieves fundamental valuation", () => {
+    const hits = searchTheoryLexically("Apa itu PER?", chunks);
+    expect(hits[0].chunk.domain).toBe("fundamental");
+    expect(hits[0].chunk.title).toMatch(/valuasi/i);
+  });
+
+  it("returns an empty list for an empty corpus", () => {
+    expect(searchTheoryLexically("Apa itu RSI?", [], 5)).toEqual([]);
+  });
+
+  it("keeps a canonical stop-loss question in the risk domain", () => {
+    const hits = searchTheoryLexically("Bagaimana menentukan stop loss?", chunks);
+    expect(hits.length).toBeGreaterThan(0);
+    expect(hits[0].chunk.domain).toBe("risk");
+  });
+
+  it("does not let a substring such as cara select the ARA/ARB market chunk", () => {
+    const hits = searchTheoryLexically("Bagaimana cara backtest?", chunks);
+    expect(hits.length).toBeGreaterThan(0);
+    expect(hits[0].chunk.domain).not.toBe("market");
+  });
+});
+
+describe("theory retrieval orchestration", () => {
+  function hit(chunk: TheoryChunk, score = 1): TheorySearchHit {
+    return { chunk, score };
+  }
+
+  it("uses domain-filtered dense search", async () => {
+    const search = vi.fn(
+      async (_vector: number[], options: { domain?: string } | undefined) =>
+        chunks
+          .filter(
+            (chunk) => !options?.domain || chunk.domain === options.domain
+          )
+          .slice(0, 1)
+          .map((chunk) => hit(chunk, 0.9))
+    );
+    const store = { upsert: vi.fn(async () => 0), search };
+    const embed = vi.fn(async () => [0.1, 0.2]);
+
+    const hits = await retrieveTheoryKnowledge("Apa itu RSI?", {
+      store,
+      embed,
+      limit: 3,
+    });
+
+    expect(hits.length).toBeGreaterThan(0);
+    expect(hits[0].chunk.domain).toBe("technical");
+    expect(search).toHaveBeenCalled();
+    expect(search.mock.calls[0][1]?.domain).toBe("technical");
+  });
+
+  it("falls back to lexical results when dense search fails", async () => {
+    const store = {
+      upsert: vi.fn(async () => 0),
+      search: vi.fn(async () => {
+        throw new Error("Qdrant offline");
+      }),
+    };
+    const embed = vi.fn(async () => [0.1]);
+    const hits = await retrieveTheoryKnowledge("Apa itu PER?", {
+      store,
+      embed,
+      limit: 3,
+    });
+    expect(hits.length).toBeGreaterThan(0);
+    expect(hits[0].chunk.domain).toBe("fundamental");
+  });
+
+  it("deduplicates and limits results", async () => {
+    const duplicate = chunks[0];
+    const store = {
+      upsert: vi.fn(async () => 0),
+      search: vi.fn(async () => [hit(duplicate, 0.9), hit(duplicate, 0.8)]),
+    };
+    const embed = vi.fn(async () => [0.1]);
+    const hits = await retrieveTheoryKnowledge("Apa itu laporan keuangan?", {
+      store,
+      embed,
+      limit: 1,
+    });
+    expect(hits).toHaveLength(1);
+  });
+
+  it("returns lexical results for a non-theory empty dense result", async () => {
+    const store = {
+      upsert: vi.fn(async () => 0),
+      search: vi.fn(async () => []),
+    };
+    const embed = vi.fn(async () => [0.1]);
+    const hits = await retrieveTheoryKnowledge("Apa itu RSI?", {
+      store,
+      embed,
+      limit: 5,
+    });
+    expect(hits[0].chunk.domain).toBe("technical");
+  });
+
+  it("enforces an explicit domain when dense search fails", async () => {
+    const store = {
+      upsert: vi.fn(async () => 0),
+      search: vi.fn(async () => {
+        throw new Error("Qdrant offline");
+      }),
+    };
+    const embed = vi.fn(async () => [0.1]);
+    const hits = await retrieveTheoryKnowledge("Apa itu RSI?", {
+      store,
+      embed,
+      domain: "technical",
+      limit: 5,
+    });
+    expect(hits.length).toBeGreaterThan(0);
+    expect(hits.every((hit) => hit.chunk.domain === "technical")).toBe(true);
+
+    const wrongDomainQuery = await retrieveTheoryKnowledge("Apa itu PER?", {
+      store,
+      embed,
+      domain: "technical",
+      limit: 5,
+    });
+    expect(
+      wrongDomainQuery.every((hit) => hit.chunk.domain === "technical")
+    ).toBe(true);
+  });
+});

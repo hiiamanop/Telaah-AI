@@ -323,7 +323,7 @@ Implemented in the first Context Engine slice:
 - `src/lib/session/cookie.ts` signs the owner cookie with HMAC-SHA256 and uses an HttpOnly, SameSite=Lax cookie.
 - `/api/sessions/current` supports create, read, and delete for the owner-scoped conversation.
 - `/api/sessions/current/display` stores bounded rich-card/image snapshots for cross-device restore; large base64 images are rejected and the client retries without them.
-- `/api/qa` loads history from the server session instead of using client history as authority, resets issuer-specific history on symbol change, and appends both sides of the exchange.
+- `/api/qa` uses the active report and symbol-scoped server history; the visible transcript is preserved across symbol changes, while the active report, summary, and claims are reset. Both sides of the exchange are appended.
 - `GET /api/sessions` returns metadata only. The full transcript and display are fetched when a conversation is opened, including after clearing `localStorage` on another device.
 
 Still open:
@@ -400,7 +400,7 @@ The prompt must delimit these sections explicitly:
 1. Session memory must never be embedded into global Qdrant collections.
 2. Theory and issuer-document retrieval must not read session arrays.
 3. A new session starts with no active symbol and no report.
-4. Changing the active symbol clears issuer-specific working memory but may keep user preferences.
+4. Changing the active symbol clears issuer-specific working memory (active report, summary, claims) but keeps the visible transcript and user preferences. History sent to the model is filtered by message symbol.
 5. Old messages are summarized per session; summaries never cross sessions.
 6. Session writes use optimistic version checks: Redis Lua compare-and-set and `SET NX` insertion when available, with in-process fallbacks and bounded retries.
 7. Deleting or expiring a session deletes its session-scoped cache.

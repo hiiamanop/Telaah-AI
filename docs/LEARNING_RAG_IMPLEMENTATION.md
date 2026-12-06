@@ -373,4 +373,4 @@ Prinsipnya:
 3. **BBCA MD&A corpus.** Gap 11/12 adalah masalah korpus.
 4. **Unit/currency/period verifier.** Masih sebagian di prompt/eval.
 5. **Full offline.** Embedding masih hosted.
-6. **Session UX.** Perbaikan transcript sudah dilakukan, tetapi perlu deploy dan uji di production.
+6. **Session UX.** Transcript kini dipertahankan; active report, summary, dan claims tetap direset saat simbol berubah. Sudah di-deploy dan diuji dengan PTBA → BBRI dalam satu sesi.

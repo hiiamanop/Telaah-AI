@@ -21,6 +21,10 @@ import {
   deleteSession,
   getSession,
 } from "@/lib/session/store";
+import {
+  getSessionReport,
+  storeSessionReport,
+} from "@/lib/session/report";
 import { DELETE, GET, POST } from "../sessions/current/route";
 
 const OWNER = "11111111-1111-4111-8111-111111111111";
@@ -119,6 +123,21 @@ describe("/api/sessions/current", () => {
     const body = await response.json();
     expect(response.status).toBe(200);
     expect(body.session).toBeNull();
+  });
+
+  it("deletes the session report with the session", async () => {
+    await createSession(OWNER, "chat_api_1");
+    await storeSessionReport(OWNER, "chat_api_1", { symbol: "BBCA" } as any);
+
+    const response = await DELETE(
+      request(
+        "DELETE",
+        "http://localhost/api/sessions/current?sessionId=chat_api_1",
+        OWNER
+      )
+    );
+    expect(response.status).toBe(200);
+    expect(await getSessionReport(OWNER, "chat_api_1")).toBeNull();
   });
 
   it("rejects a cookie signed with the wrong secret", async () => {

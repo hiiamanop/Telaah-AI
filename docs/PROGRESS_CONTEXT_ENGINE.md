@@ -1,0 +1,60 @@
+# Context Engine Progress Tracker
+
+**Last updated:** 2026-12-06  
+**Branch:** `feat/context-engine-active-report`  
+**Status:** Active-report ownership implemented for the text path; cache scoping, CAS, and full UI migration remain.
+
+## Source of truth
+
+- Full architecture spec: `docs/superpowers/specs/2026-12-06-telaah-ai-full-architecture-spec.md`
+- Master plan: `docs/superpowers/plans/2026-12-06-telaah-ai-master-plan.md`
+- Active-report slice spec: `docs/superpowers/specs/2026-12-06-active-report-ownership-design.md`
+- Active-report plan: `docs/superpowers/plans/2026-12-06-active-report-ownership.md`
+- Runtime reference: `docs/ARCHITECTURE.md`
+
+## Completed
+
+- [x] Owner/session-scoped report store (`session-report:{owner}:{session}`).
+- [x] `activeReportId` on `SessionContext`.
+- [x] 7-day report TTL.
+- [x] `/api/analyze` text path stores report and binds it to session.
+- [x] `/api/analyze` returns `sessionId` and sets owner cookie.
+- [x] UI sends `sessionId` to both `/api/analyze` fetch sites.
+- [x] `/api/qa` loads the session report when the client omits it.
+- [x] Session report wins over same-symbol client report.
+- [x] Different-symbol client report resets and rebinds the session.
+- [x] Owner isolation tests.
+- [x] Missing/invalid report still returns 400.
+
+## Verification
+
+| Check | Result |
+|---|---|
+| `npm test` | 401 passing / 81 files |
+| `npx tsc --noEmit` | clean |
+| `npm run lint` | 0 errors; existing warnings only |
+| `npm run build` | succeeds |
+
+## Review fixes
+
+- [x] Normalize symbols (`.JK`, case) before session/client comparison.
+- [x] Validate stored report envelope and `activeReportId` before using it.
+- [x] Delete orphaned session reports when they do not match the session.
+- [x] Delete the session report when `/api/sessions/current` deletes a session.
+- [x] Add lowercase/.JK same-symbol and session-delete report tests.
+- [x] Update slice spec wording for explicit symbol switching.
+
+## Remaining Context Engine work
+
+- [ ] Analysis exact/semantic cache scoping by session/context.
+- [ ] Optimistic CAS/version checks for concurrent session writes.
+- [ ] Full migration from localStorage session IDs to server-issued IDs.
+- [ ] Unify image/legacy analysis path with active-report ownership.
+- [ ] Remove client report payload after UI migration.
+- [ ] Add cross-session cache isolation tests.
+
+## Next
+
+1. Finish lint/build and review this slice.
+2. Merge active-report ownership.
+3. Implement cache scoping and CAS in the next Context Engine slice.

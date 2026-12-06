@@ -7,13 +7,55 @@ import { executeEvidencePlan } from "@/lib/agent/coordinator";
 import { synthesizeIntelligenceReport } from "@/lib/agent/synthesizer";
 import { callOpenRouter } from "@/lib/agent/openrouter";
 import { extractVisionDataWithClaude } from "@/lib/agent/vision";
-import { AnalysisMode } from "@/lib/agent/types";
+import { AnalysisMode, CompanyIntelligenceReport } from "@/lib/agent/types";
 import { marketDataErrorMessage } from "@/lib/market/errors";
 import {
   searchSemanticReportCache,
   upsertReportToVectorCache,
   getTodayWIB,
 } from "@/lib/vector/qdrant";
+import { getOwnerId, setOwnerCookie } from "@/lib/session/cookie";
+import {
+  createSession,
+  getSession,
+  newOwnerId,
+  newSessionId,
+  resetSession,
+  saveSession,
+} from "@/lib/session/store";
+import { storeSessionReport } from "@/lib/session/report";
+
+async function persistActiveReport(
+  req: NextRequest,
+  requestedSessionId: string | undefined,
+  report: CompanyIntelligenceReport
+): Promise<NextResponse> {
+  const ownerId = getOwnerId(req) ?? newOwnerId();
+  const sessionId = requestedSessionId ?? newSessionId();
+  let session =
+    (await getSession(ownerId, sessionId)) ??
+    (await createSession(ownerId, sessionId));
+  const symbol = report.symbol.toUpperCase();
+
+  if (session.activeSymbol && session.activeSymbol !== symbol) {
+    session = await resetSession(ownerId, sessionId, symbol);
+  }
+
+  const activeReportId = await storeSessionReport(ownerId, sessionId, report);
+  session = await saveSession({
+    ...session,
+    activeSymbol: symbol,
+    activeReportId,
+  });
+
+  const response = NextResponse.json({
+    success: true,
+    report,
+    sessionId: session.id,
+  });
+  setOwnerCookie(response, ownerId);
+  return response;
+}
 
 export async function POST(req: NextRequest) {
   const limited = await guardRateLimit(req, "analyze", RATE_LIMIT_RULES.analyze);
@@ -25,6 +67,17 @@ export async function POST(req: NextRequest) {
     const mode: AnalysisMode = body.mode === "quick" ? "quick" : "full";
     let confirmedSymbol = body.confirmedSymbol?.trim()?.toUpperCase()?.replace(".JK", "");
     const images: string[] = Array.isArray(body.images) ? body.images : [];
+    const requestedSessionId =
+      typeof body.sessionId === "string" ? body.sessionId : undefined;
+    if (
+      requestedSessionId !== undefined &&
+      !/^[A-Za-z0-9_-]{1,64}$/.test(requestedSessionId)
+    ) {
+      return NextResponse.json(
+        { error: "sessionId tidak valid." },
+        { status: 400 }
+      );
+    }
 
     if (!prompt && images.length === 0) {
       return NextResponse.json(
@@ -59,7 +112,7 @@ export async function POST(req: NextRequest) {
           classification: result.classification,
         });
       }
-      return NextResponse.json({ success: true, report: result.report });
+      return persistActiveReport(req, requestedSessionId, result.report);
     }
 
     // Step 0: Stage 1 Pipeline (Vision Extraction with Multimodal Claude 3.7 Sonnet)

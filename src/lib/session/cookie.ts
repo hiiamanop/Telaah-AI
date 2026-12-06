@@ -88,9 +88,9 @@ export function verifyOwnerCookie(
 }
 
 export function getOwnerId(request: {
-  cookies: { get(name: string): { value: string } | undefined };
+  cookies?: { get(name: string): { value: string } | undefined };
 }): string | null {
-  return verifyOwnerCookie(request.cookies.get(SESSION_COOKIE_NAME)?.value);
+  return verifyOwnerCookie(request.cookies?.get(SESSION_COOKIE_NAME)?.value);
 }
 
 export function setOwnerCookie(response: NextResponse, ownerId: string): void {

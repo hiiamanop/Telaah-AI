@@ -126,10 +126,10 @@ BM25 snapshots · market file cache · optional durable session DB
 | BM25 | `data/rag_index/bm25.json`, 2,529 chunks |
 | Theory collection | Partial: `telaah_theory_chunks`, corpus/chunking/store/retrieval/answer/CLI, and pure-theory QA implemented; 41 chunks populated; mixed/UI/eval pending |
 | Harmonic knowledge | Specialized technical RAG collection; empty after migration and requires re-ingest |
-| Session store | Partial: server store, signed owner cookie, and QA history isolation implemented; active-report ownership and analysis-cache scoping pending |
+| Session store | Partial: server store, signed cookie, QA history isolation, and text-path active-report ownership implemented; cache scoping/CAS/UI migration pending |
 | Fine-tuning | Planned; base model is used today |
 | Deployment | Podman pod: app, Redis, Qdrant, scraper, Cloudflare Tunnel |
-| Tests | 388 passing in 78 files |
+| Tests | 401 passing in 81 files |
 | Live eval | 30/37 latest full run; 33/37 and 32/37 in prior runs |
 
 ---
@@ -317,7 +317,7 @@ Implemented in the first Context Engine slice:
 Still open:
 
 - The UI conversation IDs are still created in `localStorage`; the server treats the client conversation ID as a selector, not as an identity.
-- `/api/qa` still accepts the active report from the client; server-owned active-report generation is a follow-up.
+- `/api/qa` prefers the server-session active report but still accepts a client report as compatibility fallback; the image/legacy path is not yet unified.
 - Exact and semantic report caches are not yet scoped by session.
 - There is no multi-user authentication or tenant isolation.
 - Cache-isolation and concurrent-write tests remain follow-ups.
@@ -900,7 +900,7 @@ Evaluation is offline and separate from the request path.
 
 The current implementation has:
 
-- 388 passing tests in 78 files;
+- 401 passing tests in 81 files;
 - clean typecheck;
 - zero lint errors;
 - theory corpus/chunking/store/retrieval/CLI foundation;
@@ -917,7 +917,7 @@ Known limitations:
 - BUMI document cash flow is in USD and 9M, while the structured period is Q2; the model must not convert or relabel it.
 - Some technical answers derive percentages not present in context.
 - Document retrieval is 6/12. Theory retrieval, no-symbol theory answers, pure-theory QA, and a 41-chunk theory index are implemented; mixed theory+fact QA/UI integration is pending.
-- QA history isolation is server-side; active-report ownership, exact/semantic cache scoping, and multi-user isolation are still pending.
+- QA history isolation is server-side; text-path active-report ownership is implemented; exact/semantic cache scoping, CAS, image/legacy unification, and multi-user isolation remain pending.
 - Client conversation IDs still come from `localStorage`; the server treats them as selectors within a signed owner cookie.
 - Technical fact evaluation exists in the analysis golden set; technical theory evaluation is still planned.
 - `telaah_harmonic_knowledge` is empty after the migration and must be re-ingested.
@@ -967,7 +967,7 @@ Planned hardening:
 These remain intentionally separate:
 
 1. **Image analysis path** — legacy inline pipeline; not yet unified with text.
-2. **`/api/qa`** — client-report copilot with server session history; pure theory questions use theory RAG, while report-specific and mixed questions still use the report prompt. It should become fully server-session chat.
+2. **`/api/qa`** — server-session active-report copilot with a client-report compatibility fallback; pure theory uses theory RAG, while report-specific and mixed prompts still use the report path. Full server-session chat remains planned.
 3. **`/api/compare`** — provider-level comparison; has no document RAG or theory RAG.
 4. **Ingestion coverage** — filings adapter exists; news ingestion is not scheduled.
 5. **Reranker** — heuristic only; no cross-encoder yet.
@@ -1112,7 +1112,7 @@ These remain intentionally separate:
 ## 19. Known next steps
 
 1. Write ADRs for context isolation, theory knowledge, and fine-tuning.
-2. Complete active-report ownership, session cache scoping, and concurrency CAS.
+2. Add session cache scoping, concurrency CAS, and unify the image/legacy report path.
 3. Add mixed theory + issuer-fact routing.
 4. Add fundamental/technical theory evaluation and context-isolation evaluation.
 5. Add deterministic unit/currency/period and technical-level verification.

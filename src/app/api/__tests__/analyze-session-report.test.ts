@@ -1,0 +1,79 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { NextRequest } from "next/server";
+import { SESSION_COOKIE_NAME, verifyOwnerCookie } from "@/lib/session/cookie";
+import { deleteSession, getSession } from "@/lib/session/store";
+import { getSessionReport } from "@/lib/session/report";
+
+const report = {
+  symbol: "BBCA",
+  companyName: "Bank Central Asia",
+  dataSource: "open-market",
+  dataVersion: 1,
+  technical: { lastPrice: 6100, trendAssessment: "Bullish" },
+  financials: {},
+  flowLens: { foreignFlow: { recentTrend: "Netral" } },
+} as any;
+
+vi.mock("@/lib/agent/analysis-service", () => ({
+  runAnalysis: async () => ({ type: "report", report }),
+}));
+
+const memoryCache = vi.hoisted(() => new Map<string, unknown>());
+vi.mock("@/lib/storage/json-cache", () => ({
+  cacheGet: async (key: string) => memoryCache.get(key) ?? null,
+  cacheSet: async (key: string, value: unknown) => {
+    memoryCache.set(key, value);
+  },
+  cacheDel: async (key: string) => {
+    memoryCache.delete(key);
+  },
+}));
+
+import { POST } from "../analyze/route";
+
+const OWNER = "66666666-6666-4666-8666-666666666666";
+const SESSION = "chat_active";
+const SECRET = "test-secret";
+process.env.SESSION_SECRET = SECRET;
+
+function request(sessionId = SESSION): NextRequest {
+  return new NextRequest("http://localhost/api/analyze", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      prompt: "Analisis BBCA",
+      mode: "quick",
+      confirmedSymbol: "BBCA",
+      sessionId,
+    }),
+  });
+}
+
+beforeEach(async () => {
+  await deleteSession(OWNER, SESSION);
+});
+
+describe("/api/analyze active report", () => {
+  it("stores the report and binds it to the owner session", async () => {
+    const response = await POST(request());
+    const body = await response.json();
+    expect(response.status).toBe(200);
+    expect(body.report.symbol).toBe("BBCA");
+    expect(body.sessionId).toBe(SESSION);
+
+    const header = response.headers.get("set-cookie") || "";
+    const match = header.match(new RegExp(`${SESSION_COOKIE_NAME}=([^;]+)`));
+    const owner = verifyOwnerCookie(match?.[1], SECRET);
+    expect(owner).toBeTruthy();
+
+    const session = await getSession(owner as string, SESSION);
+    expect(session?.activeSymbol).toBe("BBCA");
+    expect(session?.activeReportId).not.toBeNull();
+    expect(await getSessionReport(owner as string, SESSION)).toEqual(report);
+  });
+
+  it("rejects an invalid session id", async () => {
+    const response = await POST(request("../escape"));
+    expect(response.status).toBe(400);
+  });
+});

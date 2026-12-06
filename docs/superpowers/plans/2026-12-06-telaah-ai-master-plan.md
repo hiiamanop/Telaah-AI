@@ -23,6 +23,8 @@ Active and completed slice plans:
 - Theory answer integration: `docs/superpowers/plans/2026-12-06-theory-answer-integration.md`
 - Theory QA integration: `docs/superpowers/plans/2026-12-06-theory-qa-integration.md`
 - Theory QA slice spec: `docs/superpowers/specs/2026-12-06-theory-qa-slice-design.md`
+- Active-report ownership: `docs/superpowers/plans/2026-12-06-active-report-ownership.md`
+- Active-report spec: `docs/superpowers/specs/2026-12-06-active-report-ownership-design.md`
 
 ## Global Constraints
 
@@ -54,7 +56,7 @@ Active and completed slice plans:
 | Document RAG collection | Done | 2,529 document chunks; live retrieval 6/12 |
 | Context Engine session store | Done | owner/session store, signed cookie, session API |
 | QA history isolation | Done | `/api/qa` server session history |
-| Active-report ownership | Planned | QA still accepts report from client |
+| Active-report ownership | Partial | text `/api/analyze` stores report; `/api/qa` prefers session report; image/legacy + full UI migration pending |
 | Analysis cache scoping | Planned | exact/semantic report cache not session-scoped |
 | Session CAS/concurrency | Planned | last-write-wins risk on overlapping writes |
 | Theory corpus/chunking/store | Done | 10 docs, 41 chunks, Qdrant store |
@@ -96,10 +98,12 @@ Active and completed slice plans:
 **Status:** Partial.
 
 ### 1.1 Active-report ownership
-- [ ] Store the active report/report ID server-side after `/api/analyze`.
-- [ ] `/api/qa` loads the active report from the session, not the client body.
-- [ ] Add owner/session isolation tests for report access.
-- [ ] Keep backward compatibility during UI migration.
+- [x] Store the active report/report ID server-side after text `/api/analyze`.
+- [x] `/api/qa` prefers the session report; client report is fallback only.
+- [x] Add owner/session isolation tests for report access.
+- [x] Keep backward compatibility during UI migration.
+- [ ] Unify the image/legacy analysis path.
+- [ ] Remove the client report payload after full UI migration.
 
 ### 1.2 Analysis cache scoping
 - [ ] Add `sessionId`/`contextHash` where report output depends on session claims.
@@ -262,17 +266,17 @@ Active and completed slice plans:
 
 ## Current Execution
 
-Active branch: `ops/theory-index-live` (tracker/docs only)
+Active branch: `feat/context-engine-active-report`
 
 Completed:
-- pure theory `/api/qa` merged in PR #14;
-- issuer gating, session append, advice/citation fixes;
-- full architecture spec, master plan, slice spec/plan, progress tracker;
-- theory Qdrant index populated: 41 chunks, 4096 dims, all four domains;
-- live theory retrieval and `/api/analyze` + `/api/qa` smoke tests;
-- app image rebuilt from `main` and deployed;
-- `SESSION_SECRET` set on the server with backup.
+- theory QA merged (PR #14) and theory index live (PR #15);
+- active report store, `activeReportId`, text `/api/analyze` persistence;
+- `/api/qa` session-report resolution and compatibility fallback;
+- UI `sessionId` on both analysis fetches;
+- 399 tests / 81 files, tsc clean.
 
 Remaining:
-- merge the tracker/docs branch;
-- move to Phase 1 Context Engine completion (active report, cache scoping, concurrency CAS).
+- lint/build and review;
+- merge active-report slice;
+- analysis cache scoping and concurrency CAS;
+- full UI migration away from localStorage.

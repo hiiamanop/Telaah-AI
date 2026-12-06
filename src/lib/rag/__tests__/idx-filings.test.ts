@@ -4,8 +4,10 @@ import type {
   ScraperFilingDocument,
 } from "@/lib/market/scraper-client";
 import {
+  announcementPriority,
   fetchIdxFilingDocument,
   filingKindFromAnnouncement,
+  isIndexableAnnouncement,
   listIdxAnnouncements,
   toSourceDocument,
   type AnnouncementDocumentClient,
@@ -78,6 +80,54 @@ describe("IDX filing adapter", () => {
     expect(filingKindFromAnnouncement(null, "Pengumuman lain")).toBe(
       "announcement"
     );
+  });
+
+  it("skips low-value registry and administrative announcements", () => {
+    expect(
+      isIndexableAnnouncement("Laporan Bulanan Registrasi Pemegang Efek")
+    ).toBe(false);
+    expect(
+      isIndexableAnnouncement(
+        "LAPORAN KEPEMILIKAN ATAU SETIAP PERUBAHAN KEPEMILIKAN SAHAM PERUSAHAAN TERBUKA"
+      )
+    ).toBe(false);
+    expect(
+      isIndexableAnnouncement("Penyampaian Bukti Iklan Informasi Laporan Keuangan")
+    ).toBe(false);
+    expect(isIndexableAnnouncement("Perubahan Corporate Secretary")).toBe(
+      false
+    );
+    expect(isIndexableAnnouncement("Saham Hilang")).toBe(false);
+  });
+
+  it("keeps narrative and financial documents", () => {
+    expect(isIndexableAnnouncement("Penyampaian Laporan Tahunan")).toBe(true);
+    expect(
+      isIndexableAnnouncement("Penyampaian Laporan Keuangan Interim")
+    ).toBe(true);
+    expect(
+      isIndexableAnnouncement("Penyampaian Press Release Perseroan")
+    ).toBe(true);
+    expect(
+      isIndexableAnnouncement("Penjelasan atas Pemberitaan Media Massa")
+    ).toBe(true);
+    expect(
+      isIndexableAnnouncement("Penyampaian Materi Public Expose - Tahunan")
+    ).toBe(true);
+  });
+
+  it("orders annual reports before statements and generic announcements", () => {
+    expect(announcementPriority("Penyampaian Laporan Tahunan")).toBeGreaterThan(
+      announcementPriority("Penyampaian Laporan Keuangan Interim")
+    );
+    expect(
+      announcementPriority("Penyampaian Laporan Keuangan Interim")
+    ).toBeGreaterThan(
+      announcementPriority("Penyampaian Press Release Perseroan")
+    );
+    expect(
+      announcementPriority("Penyampaian Press Release Perseroan")
+    ).toBeGreaterThan(announcementPriority("Pengumuman lain"));
   });
 
   it("fetches and maps a document through an injected client", async () => {

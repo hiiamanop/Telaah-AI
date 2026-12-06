@@ -50,6 +50,22 @@ describe("heading detection", () => {
     expect(isHeadingLine("Rp 2.660")).toBe(false);
   });
 
+  it("rejects financial-statement table rows and dates", () => {
+    expect(isHeadingLine("30 September 2026")).toBe(false);
+    expect(isHeadingLine("30 September 2026 31 December 2025")).toBe(false);
+    expect(isHeadingLine("0 0 Increase (decrease) in")).toBe(false);
+    expect(isHeadingLine("1 PT Bank")).toBe(false);
+    expect(isHeadingLine("USD USD")).toBe(false);
+    expect(isHeadingLine("213 10,332 Lease investments third")).toBe(false);
+  });
+
+  it("keeps real statement headings after rejecting table rows", () => {
+    expect(isHeadingLine("LAPORAN POSISI KEUANGAN")).toBe(true);
+    expect(isHeadingLine("CATATAN ATAS LAPORAN KEUANGAN")).toBe(true);
+    expect(isHeadingLine("LAPORAN ARUS KAS")).toBe(true);
+    expect(isHeadingLine("1. Pendahuluan")).toBe(true);
+  });
+
   it("splits sections and keeps the heading as the title", () => {
     const sections = splitSections(makeDocument().text);
     expect(sections.map((section) => section.title)).toEqual([

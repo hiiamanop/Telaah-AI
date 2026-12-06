@@ -15,7 +15,9 @@ import { chunkDocument } from "../src/lib/rag/chunk";
 import { QdrantDocumentStore } from "../src/lib/rag/dense";
 import { DocumentIndex } from "../src/lib/rag/document-index";
 import {
+  announcementPriority,
   fetchIdxFilingDocument,
+  isIndexableAnnouncement,
   listIdxAnnouncements,
 } from "../src/lib/rag/idx-filings";
 
@@ -32,7 +34,7 @@ interface CliOptions {
 function parseArgs(argv: string[]): CliOptions {
   const options: CliOptions = {
     days: 365,
-    limit: 10,
+    limit: 30,
     dryRun: false,
     rebuild: false,
   };
@@ -65,7 +67,7 @@ Usage:
 Options:
   --symbol=<ticker>   IDX symbol to index (required)
   --days=<n>          Announcement lookback window (default 365)
-  --limit=<n>         Maximum documents to index (default 10)
+  --limit=<n>         Maximum documents to index (default 30)
   --dry-run           List announcements without fetching or indexing
   --rebuild           Ignore the saved BM25 snapshot and rebuild sparse state
 
@@ -93,15 +95,27 @@ async function main(): Promise<void> {
   const announcements = await listIdxAnnouncements(options.symbol, {
     days: options.days,
   });
-  const candidates = announcements.filter(
-    (item) => item.attachment_url && item.id !== null && item.id !== undefined
-  );
+  const candidates = announcements
+    .filter(
+      (item) =>
+        item.attachment_url &&
+        item.id !== null &&
+        item.id !== undefined &&
+        isIndexableAnnouncement(item.title, item.category)
+    )
+    .sort(
+      (left, right) =>
+        announcementPriority(right.title, right.category) -
+          announcementPriority(left.title, left.category) ||
+        Date.parse(right.date ?? "") - Date.parse(left.date ?? "")
+    )
+    .slice(0, options.limit);
 
   console.log(
     `Found ${candidates.length} announcements with attachments for ${options.symbol}.`
   );
   if (options.dryRun) {
-    for (const item of candidates.slice(0, options.limit)) {
+    for (const item of candidates) {
       console.log(
         `- ${item.date ?? "?"} [${item.category ?? "?"}] ${item.title} (${item.id})`
       );
@@ -126,8 +140,17 @@ async function main(): Promise<void> {
     }
   }
 
+  const dense = new QdrantDocumentStore();
+  if (options.rebuild) {
+    const deleted = await dense.deleteCollection();
+    console.log(
+      deleted
+        ? "Dense collection deleted for a clean rebuild."
+        : "Dense collection was already absent."
+    );
+  }
   const index = new DocumentIndex({
-    dense: new QdrantDocumentStore(),
+    dense,
     sparseState,
     embed: getEmbedding,
   });
@@ -137,7 +160,7 @@ async function main(): Promise<void> {
   let denseIndexed = 0;
   let skipped = 0;
 
-  for (const announcement of candidates.slice(0, options.limit)) {
+  for (const announcement of candidates) {
     const document = await fetchIdxFilingDocument(
       options.symbol,
       String(announcement.id),

@@ -30,8 +30,24 @@ vi.mock("@/lib/storage/json-cache", () => ({
     memoryCache.set(key, next);
     return "ok";
   },
+  cacheCompareAndSetMany: async (
+    baseKey: string,
+    expected: unknown,
+    writes: Array<{ key: string; value: unknown }>
+  ) => {
+    if (casState.conflicts > 0) {
+      casState.conflicts -= 1;
+      return "conflict";
+    }
+        const current = memoryCache.get(baseKey);
+    if (current === undefined) return "missing";
+    if (JSON.stringify(current) !== JSON.stringify(expected)) return "conflict";
+    for (const write of writes) memoryCache.set(write.key, write.value);
+    return "ok";
+  },
 }));
 
+import type { SessionContext } from "../types";
 import {
   MAX_SESSION_INDEX_ENTRIES,
   SessionConflictError,
@@ -342,6 +358,83 @@ describe("session store", () => {
     await deleteSession(OWNER, SESSION);
     expect(await getSession(OWNER, SESSION)).toBeNull();
     expect(await getSession(OWNER, "chat_1002")).not.toBeNull();
+  });
+
+  it("stores metadata, messages, and display under separate keys", async () => {
+    await createSession(OWNER, SESSION);
+    await appendSessionMessages(OWNER, SESSION, [
+      { role: "user", text: "Halo", at: "2026-12-06T00:00:00.000Z" },
+    ]);
+
+    const meta = memoryCache.get(`session:meta:${OWNER}:${SESSION}`) as
+      | { title: string; messages?: unknown }
+      | undefined;
+    expect(meta?.title).toBe("Halo");
+    expect(meta).not.toHaveProperty("messages");
+
+    const messages = memoryCache.get(
+      `session:messages:${OWNER}:${SESSION}`
+    ) as Array<{ text: string }>;
+    expect(messages.map((message) => message.text)).toEqual(["Halo"]);
+    expect(Array.isArray(memoryCache.get(`session:display:${OWNER}:${SESSION}`))).toBe(
+      true
+    );
+    expect(memoryCache.has(`session:${OWNER}:${SESSION}`)).toBe(false);
+
+    const [summary] = await listSessionSummaries(OWNER);
+    expect(summary).not.toHaveProperty("messages");
+    expect(summary).not.toHaveProperty("displayMessages");
+    expect(summary.title).toBe("Halo");
+  });
+
+  it("migrates a legacy single-key session on first read", async () => {
+    const legacy: SessionContext = {
+      id: SESSION,
+      ownerId: OWNER,
+      activeSymbol: "BBCA",
+      activeReportId: null,
+      summary: "",
+      title: "",
+      messages: [
+        {
+          role: "user",
+          text: "Legacy question",
+          at: "2026-12-06T00:00:00.000Z",
+        },
+      ],
+      displayMessages: [
+        {
+          id: "d1",
+          sender: "assistant",
+          text: "Kartu",
+          timestamp: "13:55",
+        },
+      ],
+      displayEpoch: 2,
+      claims: [],
+      preferences: {},
+      discoverable: true,
+      version: 4,
+      createdAt: "2026-12-06T00:00:00.000Z",
+      updatedAt: "2026-12-06T00:00:00.000Z",
+      expiresAt: new Date(Date.now() + 60_000).toISOString(),
+    };
+    memoryCache.set(`session:${OWNER}:${SESSION}`, legacy);
+    memoryCache.set(`session-index:${OWNER}`, { ids: [SESSION] });
+
+    const [summary] = await listSessionSummaries(OWNER);
+    expect(summary.title).toBe("Legacy question");
+    expect(summary).not.toHaveProperty("messages");
+
+    const loaded = await getSession(OWNER, SESSION);
+    expect(loaded?.messages.map((message) => message.text)).toEqual([
+      "Legacy question",
+    ]);
+    expect(loaded?.displayMessages).toHaveLength(1);
+    expect(loaded?.displayEpoch).toBe(2);
+    expect(loaded?.version).toBe(4);
+    expect(memoryCache.has(`session:${OWNER}:${SESSION}`)).toBe(false);
+    expect(memoryCache.has(`session:meta:${OWNER}:${SESSION}`)).toBe(true);
   });
 
   it("generates non-empty unique IDs", () => {

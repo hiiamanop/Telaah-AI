@@ -1,10 +1,10 @@
 import type { DisplayMessage } from "./types";
 
 export const MAX_DISPLAY_MESSAGES = 20;
-export const MAX_DISPLAY_BYTES = 2_000_000;
+export const MAX_DISPLAY_BYTES = 512_000;
 export const MAX_DISPLAY_TEXT = 4_000;
-export const MAX_DISPLAY_IMAGES = 4;
-export const MAX_DISPLAY_IMAGE_CHARS = 250_000;
+export const MAX_DISPLAY_IMAGES = 2;
+export const MAX_DISPLAY_IMAGE_CHARS = 120_000;
 export const MAX_DISPLAY_RICH_CHARS = 400_000;
 
 const IMAGE_DATA_URL = /^data:image\/(?:png|jpe?g|webp);base64,[A-Za-z0-9+/=]+$/i;

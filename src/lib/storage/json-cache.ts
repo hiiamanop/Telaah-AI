@@ -102,11 +102,27 @@ export async function cacheSetIfAbsent<T>(
 
 export type CacheCasResult = "ok" | "conflict" | "missing";
 
+export interface CacheWrite {
+  key: string;
+  value: unknown;
+}
+
 const CAS_SCRIPT = `
 local current = redis.call("GET", KEYS[1])
 if not current then return 0 end
 if current ~= ARGV[1] then return -1 end
-redis.call("SET", KEYS[1], ARGV[2], "EX", tonumber(ARGV[3]))
+redis.call("SET", KEYS[1], ARGV[2], "EX", tonumber(ARGV[#ARGV]))
+return 1
+`;
+
+const CAS_MANY_SCRIPT = `
+local current = redis.call("GET", KEYS[1])
+if not current then return 0 end
+if current ~= ARGV[1] then return -1 end
+local ttl = ARGV[#ARGV]
+for i = 2, #KEYS do
+  redis.call("SET", KEYS[i], ARGV[i + 1], "EX", tonumber(ttl))
+end
 return 1
 `;
 
@@ -157,6 +173,67 @@ export async function cacheCompareAndSet<T>(
   if (current === null) return "missing";
   if (JSON.stringify(current) !== expectedJson) return "conflict";
   memorySet(fullKey, next, ttl);
+  return "ok";
+}
+
+/**
+ * Compare the base key and write every listed key atomically. `writes` must
+ * start with the base key. Redis applies all writes in one script; the memory
+ * fallback applies them in one block.
+ */
+export async function cacheCompareAndSetMany(
+  baseKey: string,
+  expectedBase: unknown,
+  writes: CacheWrite[],
+  ttlSeconds: number
+): Promise<CacheCasResult> {
+  const fullBaseKey = `${PREFIX}${baseKey}`;
+  const expectedJson = JSON.stringify(expectedBase);
+  const ttl = Math.max(1, ttlSeconds);
+  if (writes[0]?.key !== baseKey) {
+    throw new Error("cacheCompareAndSetMany requires the base key first");
+  }
+  const targetKeys = writes
+    .slice(1)
+    .map((write) => `${PREFIX}${write.key}`);
+  const targetJson = writes.map((write) => JSON.stringify(write.value));
+
+  const client = await getRedisReady(250);
+  if (client) {
+    try {
+      const result = Number(
+        await client.eval(
+          CAS_MANY_SCRIPT,
+          1 + targetKeys.length,
+          fullBaseKey,
+          ...targetKeys,
+          expectedJson,
+          ...targetJson,
+          String(ttl)
+        )
+      );
+      if (result === 1) {
+        for (const write of writes) {
+          memorySet(`${PREFIX}${write.key}`, write.value, ttl);
+        }
+        return "ok";
+      }
+      if (result === 0) {
+        memory.delete(fullBaseKey);
+        return "missing";
+      }
+      return "conflict";
+    } catch {
+      // Fall back to the in-process compare-and-set below.
+    }
+  }
+
+  const current = memoryGet<unknown>(fullBaseKey);
+  if (current === null) return "missing";
+  if (JSON.stringify(current) !== expectedJson) return "conflict";
+  for (const write of writes) {
+    memorySet(`${PREFIX}${write.key}`, write.value, ttl);
+  }
   return "ok";
 }
 

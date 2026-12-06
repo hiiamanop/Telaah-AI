@@ -37,8 +37,9 @@ export function pickHydratedActiveSession(
 }
 
 /**
- * Server summaries define session existence and order. Local entries keep
- * rich cards/images; a longer server transcript wins over a shorter local one.
+ * Server summaries define session existence and order. Transcripts and rich
+ * cards live in local storage until the conversation is opened; the full
+ * session then replaces them on demand.
  */
 export function mergeServerSessions(
   serverSessions: SessionSummary[],
@@ -55,7 +56,7 @@ export function mergeServerSessions(
       title: summary.title,
       symbol: summary.activeSymbol ?? undefined,
       date: new Date(summary.updatedAt).toLocaleDateString("id-ID"),
-      messages: toChatMessages(summary.messages),
+      messages: [],
       report: null,
       displayEpoch: summary.displayEpoch ?? 0,
     };
@@ -70,10 +71,7 @@ export function mergeServerSessions(
         local.title === "Obrolan Baru" && summary.title !== "Obrolan Baru"
           ? summary.title
           : local.title,
-      messages:
-        local.messages.length >= base.messages.length
-          ? local.messages
-          : base.messages,
+      messages: local.messages,
       report: local.report ?? null,
     };
   });

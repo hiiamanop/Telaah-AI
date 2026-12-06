@@ -15,14 +15,7 @@ function summary(overrides: Partial<SessionSummary> = {}): SessionSummary {
     createdAt: "2026-12-06T00:00:00.000Z",
     updatedAt: "2026-12-06T00:02:00.000Z",
     title: "Server title",
-    messages: [
-      { role: "user", text: "Halo", at: "2026-12-06T00:00:00.000Z" },
-      {
-        role: "assistant",
-        text: "Hai",
-        at: "2026-12-06T00:01:00.000Z",
-      },
-    ],
+    displayEpoch: 0,
     ...overrides,
   };
 }
@@ -81,35 +74,22 @@ describe("mergeServerSessions", () => {
     expect(merged.title).toBe("Server title");
   });
 
-  it("uses a longer server transcript over a shorter local one", () => {
-    const [merged] = mergeServerSessions(
-      [
-        summary({
-          messages: [
-            { role: "user", text: "one", at: "2026-12-06T00:00:00.000Z" },
-            { role: "assistant", text: "two", at: "2026-12-06T00:01:00.000Z" },
-            { role: "user", text: "three", at: "2026-12-06T00:02:00.000Z" },
-          ],
-        }),
-      ],
-      [local({ messages: local().messages.slice(0, 1) })]
-    );
+  it("keeps the local transcript because summaries carry metadata only", () => {
+    const [merged] = mergeServerSessions([summary()], [local()]);
     expect(merged.messages.map((message) => message.text)).toEqual([
-      "one",
-      "two",
-      "three",
+      "Halo",
+      "Hai",
     ]);
   });
 
-  it("converts server-only sessions and keeps local-only sessions", () => {
+  it("keeps server-only and local-only sessions", () => {
     const localOnly = local({ id: "chat_local", title: "Local only" });
     const merged = mergeServerSessions([summary()], [localOnly]);
     expect(merged.map((session) => session.id)).toEqual([
       "chat_server",
       "chat_local",
     ]);
-    expect(merged[0].messages[0].text).toBe("Halo");
-    expect(merged[0].messages[0].stockCard).toBeUndefined();
+    expect(merged[0].messages).toEqual([]);
   });
 });
 

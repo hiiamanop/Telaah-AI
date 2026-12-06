@@ -3,6 +3,7 @@ import {
   createServerSessionId,
   deleteAllServerSessions,
   deleteServerSession,
+  fetchServerSession,
   fetchServerSessions,
   fetchSessionDisplay,
   saveSessionDisplay,
@@ -138,6 +139,58 @@ describe("deleteAllServerSessions", () => {
     expect(fetcher).toHaveBeenCalledWith("/api/sessions", {
       method: "DELETE",
     });
+  });
+});
+
+describe("fetchServerSession", () => {
+  it("returns the transcript and display snapshot", async () => {
+    const fetcher = vi.fn(async () =>
+      jsonResponse({
+        success: true,
+        session: {
+          id: "chat_a",
+          messages: [
+            {
+              role: "user",
+              text: "Halo",
+              at: "2026-12-06T00:00:00.000Z",
+            },
+            { role: "system", text: "drop", at: "bad" },
+          ],
+          displayMessages: [
+            {
+              id: "m1",
+              sender: "assistant",
+              text: "Hai",
+              timestamp: "13:55",
+            },
+          ],
+          displayEpoch: 4,
+        },
+      })
+    );
+
+    const snapshot = await fetchServerSession("chat_a", fetcher);
+    expect(snapshot?.messages.map((message) => message.text)).toEqual([
+      "Halo",
+    ]);
+    expect(snapshot?.displayMessages).toHaveLength(1);
+    expect(snapshot?.displayEpoch).toBe(4);
+    expect(fetcher).toHaveBeenCalledWith(
+      "/api/sessions/current?sessionId=chat_a",
+      { method: "GET" }
+    );
+  });
+
+  it("returns null for a missing session or invalid id", async () => {
+    await expect(
+      fetchServerSession("chat_a", async () =>
+        jsonResponse({ session: null })
+      )
+    ).resolves.toBeNull();
+    const fetcher = vi.fn(async () => jsonResponse({ session: null }));
+    await expect(fetchServerSession("../bad", fetcher)).resolves.toBeNull();
+    expect(fetcher).not.toHaveBeenCalled();
   });
 });
 

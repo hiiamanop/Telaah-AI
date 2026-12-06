@@ -33,6 +33,21 @@ vi.mock("@/lib/storage/json-cache", () => ({
     memoryCache.set(key, next);
     return "ok";
   },
+  cacheCompareAndSetMany: async (
+    baseKey: string,
+    expected: unknown,
+    writes: Array<{ key: string; value: unknown }>
+  ) => {
+    if (casState.conflicts > 0) {
+      casState.conflicts -= 1;
+      return "conflict";
+    }
+        const current = memoryCache.get(baseKey);
+    if (current === undefined) return "missing";
+    if (JSON.stringify(current) !== JSON.stringify(expected)) return "conflict";
+    for (const write of writes) memoryCache.set(write.key, write.value);
+    return "ok";
+  },
 }));
 
 import { GET, PUT } from "../sessions/current/display/route";

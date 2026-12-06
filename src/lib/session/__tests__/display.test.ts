@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  MAX_DISPLAY_IMAGES,
   MAX_DISPLAY_TEXT,
   sanitizeDisplayMessages,
 } from "../display";
@@ -62,7 +63,7 @@ describe("sanitizeDisplayMessages", () => {
     if (!result.ok) return;
     expect(result.messages).toHaveLength(20);
     expect(result.messages[0].text).toHaveLength(MAX_DISPLAY_TEXT);
-    expect(result.messages[0].images).toHaveLength(4);
+    expect(result.messages[0].images).toHaveLength(MAX_DISPLAY_IMAGES);
   });
 
   it("drops an oversized rich field but keeps the message", () => {

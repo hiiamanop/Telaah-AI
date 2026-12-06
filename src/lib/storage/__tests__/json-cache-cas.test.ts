@@ -14,6 +14,7 @@ vi.mock("../redis", () => ({
 
 import {
   cacheCompareAndSet,
+  cacheCompareAndSetMany,
   cacheGet,
   cacheSet,
   cacheSetIfAbsent,
@@ -54,6 +55,98 @@ describe("cache compare-and-set", () => {
     await expect(
       cacheCompareAndSet(key("missing"), { version: 1 }, { version: 2 }, 60)
     ).resolves.toBe("missing");
+  });
+
+  it("writes every target key when the base matches", async () => {
+    const base = key("many-base");
+    const messages = key("many-messages");
+    const display = key("many-display");
+    await cacheSet(base, { version: 1 }, 60);
+    await cacheSet(messages, ["old"], 60);
+
+    await expect(
+      cacheCompareAndSetMany(
+        base,
+        { version: 1 },
+        [
+          { key: base, value: { version: 2 } },
+          { key: messages, value: ["new"] },
+          { key: display, value: [] },
+        ],
+        60
+      )
+    ).resolves.toBe("ok");
+    await expect(cacheGet(base)).resolves.toEqual({ version: 2 });
+    await expect(cacheGet(messages)).resolves.toEqual(["new"]);
+    await expect(cacheGet(display)).resolves.toEqual([]);
+  });
+
+  it("leaves every target untouched on conflict", async () => {
+    const base = key("many-conflict");
+    const messages = key("many-conflict-messages");
+    await cacheSet(base, { version: 2 }, 60);
+    await cacheSet(messages, ["fresh"], 60);
+
+    await expect(
+      cacheCompareAndSetMany(
+        base,
+        { version: 1 },
+        [
+          { key: base, value: { version: 3 } },
+          { key: messages, value: ["stale"] },
+        ],
+        60
+      )
+    ).resolves.toBe("conflict");
+    await expect(cacheGet(base)).resolves.toEqual({ version: 2 });
+    await expect(cacheGet(messages)).resolves.toEqual(["fresh"]);
+  });
+
+  it("sends one redis eval with the base first and all values", async () => {
+    const evalMock = vi.fn(async () => 1);
+    redisState.client = { eval: evalMock };
+
+    const base = key("many-redis-base");
+    const messages = key("many-redis-messages");
+    const display = key("many-redis-display");
+    const expected = { version: 1 };
+    const next = { version: 2 };
+
+    await expect(
+      cacheCompareAndSetMany(
+        base,
+        expected,
+        [
+          { key: base, value: next },
+          { key: messages, value: ["new"] },
+          { key: display, value: [] },
+        ],
+        60
+      )
+    ).resolves.toBe("ok");
+    expect(evalMock).toHaveBeenCalledWith(
+      expect.any(String),
+      3,
+      `telaah:cache:${base}`,
+      `telaah:cache:${messages}`,
+      `telaah:cache:${display}`,
+      JSON.stringify(expected),
+      JSON.stringify(next),
+      JSON.stringify(["new"]),
+      JSON.stringify([]),
+      "60"
+    );
+  });
+
+  it("rejects a write list that does not start with the base key", async () => {
+    await expect(
+      cacheCompareAndSetMany(
+        "base",
+        {},
+        [{ key: "other", value: {} }],
+        60
+      )
+    ).rejects.toThrow("base key first");
   });
 
   it("uses the redis eval path and maps ok, conflict, and missing", async () => {

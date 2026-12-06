@@ -17,15 +17,14 @@ export interface DisplayMessage {
   factCheckCard?: Record<string, unknown>;
 }
 
-export interface SessionContext {
+export interface SessionMeta {
   id: string;
   ownerId: string;
   activeSymbol: string | null;
   activeReportId: string | null;
   summary: string;
-  messages: SessionMessage[];
-  displayMessages?: DisplayMessage[];
-  displayEpoch?: number;
+  title: string;
+  displayEpoch: number;
   claims: string[];
   preferences: Record<string, string>;
   discoverable?: boolean;
@@ -35,16 +34,23 @@ export interface SessionContext {
   expiresAt: string;
 }
 
-export interface SessionIndex {
-  ids: string[];
+export interface SessionContext extends SessionMeta {
+  messages: SessionMessage[];
+  displayMessages?: DisplayMessage[];
 }
 
-export interface SessionSummary {
+export interface SessionIndexEntry {
   id: string;
   activeSymbol: string | null;
   createdAt: string;
   updatedAt: string;
   title: string;
-  messages: SessionMessage[];
-  displayEpoch?: number;
+  displayEpoch: number;
 }
+
+export interface SessionIndex {
+  ids: string[];
+  entries?: Record<string, SessionIndexEntry>;
+}
+
+export type SessionSummary = SessionIndexEntry;

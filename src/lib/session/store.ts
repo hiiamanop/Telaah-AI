@@ -1,14 +1,19 @@
 import { randomUUID } from "node:crypto";
 import {
   cacheCompareAndSet,
+  cacheCompareAndSetMany,
   cacheDel,
   cacheGet,
+  cacheSet,
   cacheSetIfAbsent,
 } from "@/lib/storage/json-cache";
 import type {
+  DisplayMessage,
   SessionContext,
   SessionIndex,
+  SessionIndexEntry,
   SessionMessage,
+  SessionMeta,
   SessionSummary,
 } from "./types";
 
@@ -17,6 +22,12 @@ export const MAX_SESSION_MESSAGES = 20;
 export const MAX_SESSION_WRITE_ATTEMPTS = 3;
 export const MAX_SESSION_INDEX_ENTRIES = 50;
 
+interface SessionParts {
+  meta: SessionMeta;
+  messages: SessionMessage[];
+  display: DisplayMessage[];
+}
+
 export class SessionConflictError extends Error {
   constructor(sessionId: string) {
     super(`Session ${sessionId} changed during write.`);
@@ -24,7 +35,19 @@ export class SessionConflictError extends Error {
   }
 }
 
-function sessionKey(ownerId: string, sessionId: string): string {
+function metaKey(ownerId: string, sessionId: string): string {
+  return `session:meta:${ownerId}:${sessionId}`;
+}
+
+function messagesKey(ownerId: string, sessionId: string): string {
+  return `session:messages:${ownerId}:${sessionId}`;
+}
+
+function displayKey(ownerId: string, sessionId: string): string {
+  return `session:display:${ownerId}:${sessionId}`;
+}
+
+function legacySessionKey(ownerId: string, sessionId: string): string {
   return `session:${ownerId}:${sessionId}`;
 }
 
@@ -36,19 +59,60 @@ function sessionIndexKey(ownerId: string): string {
   return `session-index:${ownerId}`;
 }
 
-function summaryFor(session: SessionContext): SessionSummary {
-  const firstUserMessage = session.messages.find(
+function titleFor(messages: SessionMessage[]): string {
+  const firstUserMessage = messages.find(
     (message) => message.role === "user"
   )?.text;
-  const title = firstUserMessage?.trim().slice(0, 60) || "Obrolan Baru";
+  return firstUserMessage?.trim().slice(0, 60) || "Obrolan Baru";
+}
+
+function entryFor(meta: SessionMeta): SessionIndexEntry {
   return {
-    id: session.id,
-    activeSymbol: session.activeSymbol,
-    createdAt: session.createdAt,
-    updatedAt: session.updatedAt,
-    title,
-    messages: session.messages,
+    id: meta.id,
+    activeSymbol: meta.activeSymbol,
+    createdAt: meta.createdAt,
+    updatedAt: meta.updatedAt,
+    title: meta.title || "Obrolan Baru",
+    displayEpoch: meta.displayEpoch ?? 0,
+  };
+}
+
+function splitSession(session: SessionContext): SessionParts {
+  const { messages, displayMessages, ...meta } = session;
+  const derivedTitle = titleFor(messages);
+  return {
+    meta: {
+      ...meta,
+      title:
+        meta.title && meta.title !== "Obrolan Baru"
+          ? meta.title
+          : derivedTitle,
+      displayEpoch: meta.displayEpoch ?? 0,
+      claims: meta.claims ?? [],
+      preferences: meta.preferences ?? {},
+    },
+    messages: messages.slice(-MAX_SESSION_MESSAGES),
+    display: displayMessages ?? [],
+  };
+}
+
+function assembleSession(parts: SessionParts): SessionContext {
+  return {
+    ...parts.meta,
+    messages: parts.messages,
+    displayMessages: parts.display,
+  };
+}
+
+function normalizeLegacySession(session: SessionContext): SessionContext {
+  return {
+    ...session,
+    title: session.title || titleFor(session.messages ?? []),
     displayEpoch: session.displayEpoch ?? 0,
+    claims: session.claims ?? [],
+    preferences: session.preferences ?? {},
+    messages: session.messages ?? [],
+    displayMessages: session.displayMessages ?? [],
   };
 }
 
@@ -58,10 +122,11 @@ function summaryFor(session: SessionContext): SessionSummary {
  */
 async function touchSessionIndex(
   ownerId: string,
-  sessionId: string
+  session: SessionContext
 ): Promise<void> {
   try {
     const key = sessionIndexKey(ownerId);
+    const entry = entryFor(splitSession(session).meta);
     for (
       let attempt = 0;
       attempt < MAX_SESSION_WRITE_ATTEMPTS;
@@ -69,10 +134,19 @@ async function touchSessionIndex(
     ) {
       const current = await cacheGet<SessionIndex>(key);
       const ids = [
-        sessionId,
-        ...(current?.ids ?? []).filter((id) => id !== sessionId),
+        session.id,
+        ...(current?.ids ?? []).filter((id) => id !== session.id),
       ].slice(0, MAX_SESSION_INDEX_ENTRIES);
-      const next: SessionIndex = { ids };
+      const entries: Record<string, SessionIndexEntry> = {};
+      for (const id of ids) {
+        if (id === session.id) {
+          entries[id] = entry;
+          continue;
+        }
+        const existing = current?.entries?.[id];
+        if (existing) entries[id] = existing;
+      }
+      const next: SessionIndex = { ids, entries };
 
       if (!current) {
         if (await cacheSetIfAbsent(key, next, SESSION_TTL_SECONDS)) return;
@@ -108,8 +182,11 @@ async function removeSessionIndexEntry(
       const current = await cacheGet<SessionIndex>(key);
       if (!current) return;
       if (!current.ids.includes(sessionId)) return;
+      const entries = { ...(current.entries ?? {}) };
+      delete entries[sessionId];
       const next: SessionIndex = {
         ids: current.ids.filter((id) => id !== sessionId),
+        entries,
       };
       if (
         (await cacheCompareAndSet(
@@ -127,20 +204,90 @@ async function removeSessionIndexEntry(
   }
 }
 
+async function readMeta(
+  ownerId: string,
+  sessionId: string
+): Promise<SessionMeta | null> {
+  const meta = await cacheGet<SessionMeta>(metaKey(ownerId, sessionId));
+  if (!meta) return null;
+  if (meta.ownerId !== ownerId || meta.id !== sessionId) return null;
+  if (Date.parse(meta.expiresAt) <= Date.now()) {
+    await deleteSession(ownerId, sessionId);
+    return null;
+  }
+  return meta;
+}
+
+/**
+ * Read a pre-split session and rewrite it into meta/messages/display keys.
+ * Migration is idempotent, so concurrent readers may race harmlessly.
+ */
+async function migrateLegacySession(
+  ownerId: string,
+  sessionId: string
+): Promise<SessionContext | null> {
+  const legacy = await cacheGet<SessionContext>(
+    legacySessionKey(ownerId, sessionId)
+  );
+  if (!legacy || legacy.ownerId !== ownerId || legacy.id !== sessionId) {
+    return null;
+  }
+  if (Date.parse(legacy.expiresAt) <= Date.now()) {
+    await cacheDel(legacySessionKey(ownerId, sessionId));
+    return null;
+  }
+
+  const session = normalizeLegacySession(legacy);
+  const parts = splitSession(session);
+  await Promise.all([
+    cacheSet(metaKey(ownerId, sessionId), parts.meta, SESSION_TTL_SECONDS),
+    cacheSet(
+      messagesKey(ownerId, sessionId),
+      parts.messages,
+      SESSION_TTL_SECONDS
+    ),
+    cacheSet(displayKey(ownerId, sessionId), parts.display, SESSION_TTL_SECONDS),
+  ]);
+  await cacheDel(legacySessionKey(ownerId, sessionId));
+  if (session.discoverable !== false) {
+    await touchSessionIndex(ownerId, session);
+  }
+  return session;
+}
+
 export async function listSessionSummaries(
   ownerId: string
 ): Promise<SessionSummary[]> {
   const index = await cacheGet<SessionIndex>(sessionIndexKey(ownerId));
   if (!index) return [];
 
-  const sessions = await Promise.all(
+  const summaries = await Promise.all(
     index.ids
       .slice(0, MAX_SESSION_INDEX_ENTRIES)
-      .map((id) => getSession(ownerId, id))
+      .map(async (id): Promise<SessionIndexEntry | null> => {
+        const cached = index.entries?.[id];
+        if (cached) return cached;
+
+        const meta = await cacheGet<SessionMeta>(metaKey(ownerId, id));
+        if (meta && meta.ownerId === ownerId && meta.id === id) {
+          if (Date.parse(meta.expiresAt) <= Date.now()) return null;
+          return entryFor(meta);
+        }
+
+        // Legacy entries stay discoverable until the session is opened.
+        const legacy = await cacheGet<SessionContext>(
+          legacySessionKey(ownerId, id)
+        );
+        if (!legacy || legacy.ownerId !== ownerId || legacy.id !== id) {
+          return null;
+        }
+        if (Date.parse(legacy.expiresAt) <= Date.now()) return null;
+        return entryFor(splitSession(normalizeLegacySession(legacy)).meta);
+      })
   );
-  return sessions
-    .filter((session): session is SessionContext => Boolean(session))
-    .map(summaryFor);
+  return summaries.filter(
+    (summary): summary is SessionIndexEntry => summary !== null
+  );
 }
 
 export function newOwnerId(): string {
@@ -156,6 +303,14 @@ export async function createSession(
   sessionId: string = newSessionId(),
   options: { discoverable?: boolean } = {}
 ): Promise<SessionContext> {
+  const existing = await getSession(ownerId, sessionId);
+  if (existing) {
+    if (existing.discoverable !== false) {
+      await touchSessionIndex(ownerId, existing);
+    }
+    return existing;
+  }
+
   const now = new Date().toISOString();
   const session: SessionContext = {
     id: sessionId,
@@ -163,6 +318,7 @@ export async function createSession(
     activeSymbol: null,
     activeReportId: null,
     summary: "",
+    title: "Obrolan Baru",
     messages: [],
     displayMessages: [],
     displayEpoch: 0,
@@ -174,26 +330,39 @@ export async function createSession(
     updatedAt: now,
     expiresAt: expiryIso(),
   };
+  const parts = splitSession(session);
 
   for (let attempt = 0; attempt < MAX_SESSION_WRITE_ATTEMPTS; attempt += 1) {
     if (
       await cacheSetIfAbsent(
-        sessionKey(ownerId, sessionId),
-        session,
+        metaKey(ownerId, sessionId),
+        parts.meta,
         SESSION_TTL_SECONDS
       )
     ) {
+      await Promise.all([
+        cacheSet(
+          messagesKey(ownerId, sessionId),
+          parts.messages,
+          SESSION_TTL_SECONDS
+        ),
+        cacheSet(
+          displayKey(ownerId, sessionId),
+          parts.display,
+          SESSION_TTL_SECONDS
+        ),
+      ]);
       if (session.discoverable !== false) {
-        await touchSessionIndex(ownerId, sessionId);
+        await touchSessionIndex(ownerId, session);
       }
       return session;
     }
-    const existing = await getSession(ownerId, sessionId);
-    if (existing) {
-      if (existing.discoverable !== false) {
-        await touchSessionIndex(ownerId, existing.id);
+    const raced = await getSession(ownerId, sessionId);
+    if (raced) {
+      if (raced.discoverable !== false) {
+        await touchSessionIndex(ownerId, raced);
       }
-      return existing;
+      return raced;
     }
   }
   throw new SessionConflictError(sessionId);
@@ -203,44 +372,58 @@ export async function getSession(
   ownerId: string,
   sessionId: string
 ): Promise<SessionContext | null> {
-  const session = await cacheGet<SessionContext>(
-    sessionKey(ownerId, sessionId)
-  );
-  if (!session) return null;
-  if (session.ownerId !== ownerId || session.id !== sessionId) return null;
-  if (Date.parse(session.expiresAt) <= Date.now()) {
-    await cacheDel(sessionKey(ownerId, sessionId));
-    return null;
-  }
-  return session;
+  const meta = await readMeta(ownerId, sessionId);
+  if (!meta) return migrateLegacySession(ownerId, sessionId);
+
+  const [messages, display] = await Promise.all([
+    cacheGet<SessionMessage[]>(messagesKey(ownerId, sessionId)),
+    cacheGet<DisplayMessage[]>(displayKey(ownerId, sessionId)),
+  ]);
+  return assembleSession({
+    meta,
+    messages: messages ?? [],
+    display: display ?? [],
+  });
 }
 
 export async function saveSession(
   session: SessionContext
 ): Promise<SessionContext> {
-  const current = await getSession(session.ownerId, session.id);
-  if (!current || current.version !== session.version) {
+  const currentMeta = await readMeta(session.ownerId, session.id);
+  if (!currentMeta || currentMeta.version !== session.version) {
     throw new SessionConflictError(session.id);
   }
 
-  const next: SessionContext = {
+  const parts = splitSession({
     ...session,
-    discoverable: session.discoverable ?? current.discoverable,
-    version: current.version + 1,
+    discoverable: session.discoverable ?? currentMeta.discoverable,
+  });
+  const nextMeta: SessionMeta = {
+    ...parts.meta,
+    version: currentMeta.version + 1,
     updatedAt: new Date().toISOString(),
     expiresAt: expiryIso(),
   };
-  const result = await cacheCompareAndSet(
-    sessionKey(next.ownerId, next.id),
-    current,
-    next,
+  const result = await cacheCompareAndSetMany(
+    metaKey(session.ownerId, session.id),
+    currentMeta,
+    [
+      { key: metaKey(session.ownerId, session.id), value: nextMeta },
+      {
+        key: messagesKey(session.ownerId, session.id),
+        value: parts.messages,
+      },
+      { key: displayKey(session.ownerId, session.id), value: parts.display },
+    ],
     SESSION_TTL_SECONDS
   );
   if (result !== "ok") {
     throw new SessionConflictError(session.id);
   }
+
+  const next = assembleSession({ ...parts, meta: nextMeta });
   if (next.discoverable !== false) {
-    await touchSessionIndex(next.ownerId, next.id);
+    await touchSessionIndex(next.ownerId, next);
   }
   return next;
 }
@@ -300,6 +483,7 @@ export function applyActiveSymbol(
     activeSymbol: symbol,
     activeReportId: null,
     summary: "",
+    title: "Obrolan Baru",
     messages: [],
     displayMessages: [],
     displayEpoch: (session.displayEpoch ?? 0) + 1,
@@ -317,6 +501,7 @@ export async function resetSession(
     activeSymbol: activeSymbol.toUpperCase(),
     activeReportId: null,
     summary: "",
+    title: "Obrolan Baru",
     messages: [],
     displayMessages: [],
     displayEpoch: (session.displayEpoch ?? 0) + 1,
@@ -336,7 +521,12 @@ export async function deleteSession(
   ownerId: string,
   sessionId: string
 ): Promise<void> {
-  await cacheDel(sessionKey(ownerId, sessionId));
+  await Promise.all([
+    cacheDel(metaKey(ownerId, sessionId)),
+    cacheDel(messagesKey(ownerId, sessionId)),
+    cacheDel(displayKey(ownerId, sessionId)),
+    cacheDel(legacySessionKey(ownerId, sessionId)),
+  ]);
   await removeSessionIndexEntry(ownerId, sessionId);
 }
 
@@ -344,7 +534,12 @@ export async function deleteAllSessions(ownerId: string): Promise<string[]> {
   const index = await cacheGet<SessionIndex>(sessionIndexKey(ownerId));
   const ids = index?.ids ?? [];
   await Promise.all(
-    ids.map((sessionId) => cacheDel(sessionKey(ownerId, sessionId)))
+    ids.flatMap((sessionId) => [
+      cacheDel(metaKey(ownerId, sessionId)),
+      cacheDel(messagesKey(ownerId, sessionId)),
+      cacheDel(displayKey(ownerId, sessionId)),
+      cacheDel(legacySessionKey(ownerId, sessionId)),
+    ])
   );
   await cacheDel(sessionIndexKey(ownerId));
   return ids;

@@ -35,9 +35,7 @@ function isSessionSummary(value: unknown): value is SessionSummary {
         typeof summary.activeSymbol === "string") &&
       typeof summary.createdAt === "string" &&
       typeof summary.updatedAt === "string" &&
-      typeof summary.title === "string" &&
-      Array.isArray(summary.messages) &&
-      summary.messages.every(isSessionMessage)
+      typeof summary.title === "string"
   );
 }
 
@@ -84,6 +82,50 @@ export async function deleteServerSession(
 export interface SessionDisplaySnapshot {
   messages: DisplayMessage[];
   epoch: number | null;
+}
+
+export interface ServerSessionSnapshot {
+  messages: SessionMessage[];
+  displayMessages: DisplayMessage[];
+  displayEpoch: number;
+}
+
+/**
+ * Fetch the full session on demand. The list endpoint only carries metadata;
+ * opening a conversation replaces local state with this snapshot.
+ */
+export async function fetchServerSession(
+  sessionId: string,
+  fetcher: SessionFetch = fetch
+): Promise<ServerSessionSnapshot | null> {
+  if (!SESSION_ID_PATTERN.test(sessionId)) return null;
+  try {
+    const response = await fetcher(
+      `/api/sessions/current?sessionId=${encodeURIComponent(sessionId)}`,
+      { method: "GET" }
+    );
+    if (!response.ok) return null;
+    const data = (await response.json()) as {
+      session?: {
+        messages?: unknown;
+        displayMessages?: unknown;
+        displayEpoch?: unknown;
+      } | null;
+    };
+    const session = data.session;
+    if (!session) return null;
+    const sanitized = sanitizeDisplayMessages(session.displayMessages);
+    return {
+      messages: Array.isArray(session.messages)
+        ? session.messages.filter(isSessionMessage)
+        : [],
+      displayMessages: sanitized.ok ? sanitized.messages : [],
+      displayEpoch:
+        typeof session.displayEpoch === "number" ? session.displayEpoch : 0,
+    };
+  } catch {
+    return null;
+  }
 }
 
 export async function fetchSessionDisplay(

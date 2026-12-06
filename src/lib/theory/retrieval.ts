@@ -160,6 +160,7 @@ export function searchTheoryLexically(
 
 export interface RetrieveTheoryOptions {
   limit?: number;
+  domain?: TheoryDomain;
   store?: TheoryStore;
   embed?: EmbeddingFn;
 }
@@ -169,7 +170,9 @@ export async function retrieveTheoryKnowledge(
   options: RetrieveTheoryOptions = {}
 ): Promise<TheorySearchHit[]> {
   const limit = Math.max(1, Math.min(options.limit ?? 5, 10));
-  const domains = inferTheoryDomains(question);
+  const domains = options.domain
+    ? [options.domain]
+    : inferTheoryDomains(question);
   const chunks = chunkTheoryCorpus(THEORY_DOCUMENTS);
   const lexicalFallback = () => searchTheoryLexically(question, chunks, limit);
 

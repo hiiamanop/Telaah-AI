@@ -71,11 +71,14 @@ describe("theory retrieval orchestration", () => {
   }
 
   it("uses domain-filtered dense search", async () => {
-    const search = vi.fn(async (_vector: number[], options: { domain?: string }) =>
-      chunks
-        .filter((chunk) => !options.domain || chunk.domain === options.domain)
-        .slice(0, 1)
-        .map((chunk) => hit(chunk, 0.9))
+    const search = vi.fn(
+      async (_vector: number[], options: { domain?: string } | undefined) =>
+        chunks
+          .filter(
+            (chunk) => !options?.domain || chunk.domain === options.domain
+          )
+          .slice(0, 1)
+          .map((chunk) => hit(chunk, 0.9))
     );
     const store = { upsert: vi.fn(async () => 0), search };
     const embed = vi.fn(async () => [0.1, 0.2]);
@@ -89,7 +92,7 @@ describe("theory retrieval orchestration", () => {
     expect(hits.length).toBeGreaterThan(0);
     expect(hits[0].chunk.domain).toBe("technical");
     expect(search).toHaveBeenCalled();
-    expect(search.mock.calls[0][1].domain).toBe("technical");
+    expect(search.mock.calls[0][1]?.domain).toBe("technical");
   });
 
   it("falls back to lexical results when dense search fails", async () => {

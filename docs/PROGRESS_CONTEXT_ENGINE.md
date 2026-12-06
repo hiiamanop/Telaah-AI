@@ -161,6 +161,10 @@ Run against `https://telaah.hiiamanop.my.id` on the feature branch:
 - [x] Cleared `localStorage` and reloaded with `?session=...`.
 - [x] `GET /api/sessions` returned metadata only; `GET /api/sessions/current` returned the transcript/display.
 - [x] Page rendered both turns once and the rich card ("Hydrated from server").
+- [x] Real Redis: display PUT advanced meta `version` 1→2 and changed `updatedAt`, proving the Lua CAS writes the anchor.
+- [x] Legacy migration on Redis: version 4 and display epoch 2 preserved; legacy key deleted.
+- [x] Fresh browser with two sessions: `?session=` opened the requested older session, not the newest.
+- [x] Stale local messages were cleared when the server snapshot was empty.
 - [x] Console had only the pre-existing favicon/quote-stream errors; session requests were 200.
 - [x] Cleanup deleted the test sessions.
 

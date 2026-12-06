@@ -14,6 +14,17 @@ import {
 const mocks = vi.hoisted(() => ({
   prompts: [] as string[],
 }));
+const memoryCache = vi.hoisted(() => new Map<string, unknown>());
+
+vi.mock("@/lib/storage/json-cache", () => ({
+  cacheGet: async (key: string) => memoryCache.get(key) ?? null,
+  cacheSet: async (key: string, value: unknown) => {
+    memoryCache.set(key, value);
+  },
+  cacheDel: async (key: string) => {
+    memoryCache.delete(key);
+  },
+}));
 
 vi.mock("@/lib/agent/openrouter", () => ({
   callOpenRouter: async (options: { userPrompt: string }) => {

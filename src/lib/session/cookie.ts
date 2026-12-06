@@ -4,6 +4,10 @@ import type { NextResponse } from "next/server";
 export const SESSION_COOKIE_NAME = "telaah_owner";
 export const SESSION_COOKIE_MAX_AGE = 7 * 24 * 60 * 60;
 
+const MIN_SESSION_SECRET_LENGTH = 32;
+const PLACEHOLDER_SESSION_SECRET =
+  "replace-with-a-random-32-byte-secret";
+
 const OWNER_ID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const SIGNATURE_PATTERN = /^[0-9a-f]{64}$/i;
@@ -15,7 +19,20 @@ function getSessionSecret(explicit?: string): string {
   if (explicit) return explicit;
 
   const fromEnv = process.env.SESSION_SECRET?.trim();
-  if (fromEnv) return fromEnv;
+  if (fromEnv) {
+    if (fromEnv === PLACEHOLDER_SESSION_SECRET) {
+      throw new Error("SESSION_SECRET is still the example placeholder.");
+    }
+    if (
+      process.env.NODE_ENV === "production" &&
+      fromEnv.length < MIN_SESSION_SECRET_LENGTH
+    ) {
+      throw new Error(
+        `SESSION_SECRET must be at least ${MIN_SESSION_SECRET_LENGTH} characters.`
+      );
+    }
+    return fromEnv;
+  }
 
   if (process.env.NODE_ENV === "production") {
     throw new Error("SESSION_SECRET is required in production.");

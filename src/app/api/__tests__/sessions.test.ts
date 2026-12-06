@@ -1,5 +1,17 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
+
+const memoryCache = vi.hoisted(() => new Map<string, unknown>());
+vi.mock("@/lib/storage/json-cache", () => ({
+  cacheGet: async (key: string) => memoryCache.get(key) ?? null,
+  cacheSet: async (key: string, value: unknown) => {
+    memoryCache.set(key, value);
+  },
+  cacheDel: async (key: string) => {
+    memoryCache.delete(key);
+  },
+}));
+
 import {
   SESSION_COOKIE_NAME,
   signOwnerCookie,
@@ -102,6 +114,24 @@ describe("/api/sessions/current", () => {
         "GET",
         "http://localhost/api/sessions/current?sessionId=chat_api_1",
         OTHER_OWNER
+      )
+    );
+    const body = await response.json();
+    expect(response.status).toBe(200);
+    expect(body.session).toBeNull();
+  });
+
+  it("rejects a cookie signed with the wrong secret", async () => {
+    await createSession(OWNER, "chat_api_1");
+    const forged = signOwnerCookie(OWNER, "wrong-secret");
+    const response = await GET(
+      new NextRequest(
+        "http://localhost/api/sessions/current?sessionId=chat_api_1",
+        {
+          headers: {
+            cookie: `${SESSION_COOKIE_NAME}=${forged}`,
+          },
+        }
       )
     );
     const body = await response.json();

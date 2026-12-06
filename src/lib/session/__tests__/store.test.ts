@@ -1,4 +1,16 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const memoryCache = vi.hoisted(() => new Map<string, unknown>());
+vi.mock("@/lib/storage/json-cache", () => ({
+  cacheGet: async (key: string) => memoryCache.get(key) ?? null,
+  cacheSet: async (key: string, value: unknown) => {
+    memoryCache.set(key, value);
+  },
+  cacheDel: async (key: string) => {
+    memoryCache.delete(key);
+  },
+}));
+
 import {
   appendSessionMessages,
   createSession,

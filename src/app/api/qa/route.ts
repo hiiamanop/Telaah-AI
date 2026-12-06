@@ -75,29 +75,40 @@ export async function POST(req: NextRequest) {
 
     const ownerId = getOwnerId(req) ?? newOwnerId();
     const sessionId = requestedSessionId ?? newSessionId();
+    const symbol = report.symbol.toUpperCase();
     const storedSession = await getSession(ownerId, sessionId);
     let session = storedSession ?? (await createSession(ownerId, sessionId));
 
-    if (!storedSession && history.length > 0) {
-      const seeded = await appendSessionMessages(
-        ownerId,
-        sessionId,
-        history.slice(-6).map((message) => ({
-          role: message.role,
-          text: message.text,
-          at: new Date().toISOString(),
-        }))
-      );
-      if (seeded) session = seeded;
-    }
-
-    if (session.activeSymbol && session.activeSymbol !== report.symbol) {
-      session = await resetSession(ownerId, sessionId, report.symbol);
+    if (session.activeSymbol && session.activeSymbol !== symbol) {
+      session = await resetSession(ownerId, sessionId, symbol);
     } else if (!session.activeSymbol) {
       session = await saveSession({
         ...session,
-        activeSymbol: report.symbol.toUpperCase(),
+        activeSymbol: symbol,
       });
+    }
+
+    const safeHistory = history
+      .filter(
+        (message) =>
+          message &&
+          (message.role === "user" || message.role === "assistant") &&
+          typeof message.text === "string"
+      )
+      .slice(-6)
+      .map((message) => ({
+        role: message.role,
+        text: message.text.slice(0, 4000),
+        at: new Date().toISOString(),
+      }));
+
+    if (session.messages.length === 0 && safeHistory.length > 0) {
+      const seeded = await appendSessionMessages(
+        ownerId,
+        sessionId,
+        safeHistory
+      );
+      if (seeded) session = seeded;
     }
 
     let visionContext = "";
@@ -165,7 +176,11 @@ ${visionContext}${recentHistoryText ? `Riwayat Percakapan Sebelumnya:\n${recentH
       { role: "assistant", text: answer, at: now },
     ]);
 
-    const response = NextResponse.json({ success: true, answer });
+    const response = NextResponse.json({
+      success: true,
+      answer,
+      sessionId,
+    });
     setOwnerCookie(response, ownerId);
     return response;
   } catch (error: any) {

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { RATE_LIMIT_RULES, guardRateLimit } from "@/lib/security/rate-limit";
 import { getOwnerId, setOwnerCookie } from "@/lib/session/cookie";
 import {
   createSession,
@@ -22,6 +23,13 @@ function badSessionId(): NextResponse {
 }
 
 export async function POST(request: NextRequest): Promise<NextResponse> {
+  const limited = await guardRateLimit(
+    request,
+    "sessions",
+    RATE_LIMIT_RULES.sessions
+  );
+  if (limited) return limited;
+
   const body = await request.json().catch(() => ({}));
   const provided = (body as { sessionId?: unknown }).sessionId;
   if (provided !== undefined && !validSessionId(provided)) {

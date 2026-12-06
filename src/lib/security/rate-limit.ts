@@ -17,6 +17,7 @@ export interface RateLimitDecision {
 export const RATE_LIMIT_RULES = {
   analyze: { limit: 12, windowMs: 10 * 60_000 },
   qa: { limit: 60, windowMs: 10 * 60_000 },
+  sessions: { limit: 30, windowMs: 60_000 },
   compare: { limit: 30, windowMs: 10 * 60_000 },
   chart: { limit: 120, windowMs: 60_000 },
   chartStream: { limit: 30, windowMs: 60_000 },

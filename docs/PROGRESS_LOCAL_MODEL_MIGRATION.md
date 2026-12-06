@@ -118,7 +118,7 @@ Key behavior:
 
 Verification at the latest run:
 
-- **313 tests passing in 67 files**.
+- **337 tests passing in 71 files**.
 - `npx tsc --noEmit`: clean.
 - `npm run lint`: 0 errors, existing warnings only.
 - App image build: succeeded.

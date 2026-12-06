@@ -1,13 +1,13 @@
 # Mixed Theory + Issuer Facts Evaluation
 
-Generated: 2026-12-06T15:16:45.114Z
+Generated: 2026-12-06T15:49:36.835Z
 
 ## Provenance
 
 | Field | Value |
 |---|---|
 | Mode | fixture |
-| Git | 2df5da4 |
+| Git | 6dbe2d9 |
 | Model | deterministic-fixture |
 | Theory collection | in-process-corpus |
 
@@ -15,9 +15,9 @@ Generated: 2026-12-06T15:16:45.114Z
 
 | Metric | Value |
 |---|---|
-| Questions | 9 |
-| Mixed / guard | 6 / 3 |
-| Passed | 9 |
+| Questions | 12 |
+| Mixed / guard | 9 / 3 |
+| Passed | 12 |
 | Pass rate | 100.0% |
 | Fallback | 0 |
 | Route accuracy | 100.0% |
@@ -25,4 +25,4 @@ Generated: 2026-12-06T15:16:45.114Z
 | Fact coverage | 100.0% |
 | Citation separation | 100.0% |
 | Safety | 100.0% |
-| Total latency | 23 ms |
+| Total latency | 33 ms |

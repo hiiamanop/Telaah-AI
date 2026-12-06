@@ -275,16 +275,18 @@ Active and completed slice plans:
 
 ## Current Execution
 
-Active branch: `feat/context-image-report`
+Active branch: `docs/deploy-main-edea541`
 
 Completed:
 - theory QA merged (PR #14) and theory index live (PR #15);
 - active-report ownership merged (PR #16);
 - analysis exact cache and Qdrant report cache session-scoped (PR #17);
 - session writes use Redis Lua CAS with bounded retries and 409 conflicts (PR #18);
-- image final-report and cache-hit paths now persist active reports;
+- image final-report and cache-hit paths persist active reports (PR #19);
+- `main` at `edea541` rebuilt and deployed on `webos`; health and theory/QA smoke tests passed;
 - 424 tests / 84 files, tsc clean, lint clean, build passing.
 
 Remaining:
-- fresh review/PR for image report ownership;
-- full UI migration away from localStorage.
+- full UI migration away from localStorage;
+- client report payload removal;
+- context-isolation evaluation.

@@ -1,8 +1,8 @@
 # Context Engine Progress Tracker
 
 **Last updated:** 2026-12-06  
-**Branch:** `feat/context-image-report`  
-**Status:** Active-report ownership (text and image paths), analysis cache scoping, and session write CAS implemented; full UI migration remains.
+**Branch:** `main`  
+**Status:** Active-report ownership (text and image paths), analysis cache scoping, and session write CAS implemented and deployed; full UI migration remains.
 
 ## Source of truth
 
@@ -47,6 +47,8 @@
 - [x] Image semantic-cache hits persist through the same helper.
 - [x] Both image branches return `sessionId` and set the owner cookie.
 - [x] Image final-report and cache-hit ownership tests.
+- [x] Image report ownership merged (PR #19).
+- [x] Merged `main` deployed and smoke-tested on `webos`.
 
 ## Verification
 
@@ -56,6 +58,16 @@
 | `npx tsc --noEmit` | clean |
 | `npm run lint` | 0 errors; existing warnings only |
 | `npm run build` | succeeds |
+
+## Deployment
+
+- [x] `main` at `edea541` pulled on `webos`.
+- [x] App image rebuilt and pod recreated with `REBUILD=1 ./deploy/podman/up.sh`.
+- [x] `/api/health`: app, Redis, Qdrant, scraper, documents ok; Stockbit down (expired token).
+- [x] Session API returns `activeReportId`, confirming active-report ownership is live.
+- [x] Theory smoke: "Apa itu PER?" returns cited theory material from the no-symbol `/api/analyze` path.
+- [x] QA smoke: report + `/api/qa` stores `activeReportId` and appends user/assistant messages.
+- Note: the deploy script recreates Redis without persistence, so session/cache entries were reset; Qdrant data was preserved.
 
 ## Review fixes
 

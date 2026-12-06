@@ -57,6 +57,7 @@ Pure theory questions with an active report are answered from theory RAG with ci
 - [x] Merge to `main`.
 - [x] App image rebuilt from `main` and deployed.
 - [x] `SESSION_SECRET` added on the server with `.env` backup.
+- [x] Latest deploy at `main` `edea541` (PR #19); theory smoke passed after rebuild.
 
 ### Live theory index
 

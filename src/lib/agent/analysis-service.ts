@@ -14,6 +14,7 @@ import {
   sanitizeUserPrompt,
 } from "./conversation";
 import { buildBankShortlistMessage } from "@/lib/screener/bank-screener";
+import { answerTheoryQuestion } from "@/lib/theory/answer";
 import { getMarketProvider } from "@/lib/market";
 import { hasNewerFundamentalUpdate } from "@/lib/market/financial-overrides";
 import {
@@ -132,6 +133,13 @@ export async function runAnalysis(input: AnalysisInput): Promise<AnalysisResult>
   const conversationalIntent = detectConversationalIntent(prompt);
   if (conversationalIntent) {
     return { type: "message", message: conversationalReply(conversationalIntent) };
+  }
+
+  if (!confirmedSymbol) {
+    const theoryAnswer = await answerTheoryQuestion(prompt);
+    if (theoryAnswer) {
+      return { type: "message", message: theoryAnswer.answer };
+    }
   }
 
   // Exact prompt cache: avoids even the embedding call for a repeat prompt.

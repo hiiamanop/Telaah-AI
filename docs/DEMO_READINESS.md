@@ -7,8 +7,8 @@
 ## Demo path (must work)
 
 1. Open the terminal and start a new session.
-2. Analyze a non-bank issuer (`ANTM`): profile, financials, technical, valuation, DCF card.
-3. Analyze a bank (`BBCA`): report still renders; DCF card states why it is unavailable.
+2. Analyze a non-bank issuer (`ANTM`): profile, financials, technical, valuation. Open the **Rekan Sektor** tab for the DCF card.
+3. Analyze a bank (`BBCA`): report still renders; the **Rekan Sektor** DCF card states why it is unavailable.
 4. Ask a pure theory question (for example, "Apa itu PER?").
 5. Ask a mixed theory + issuer fact question (for example, "RSI ANTM 52,5 apa artinya?").
 6. Refresh the page: transcript and rich card restore from the server session.

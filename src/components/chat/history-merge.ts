@@ -26,12 +26,17 @@ export function removeChatSession(
   return sessions.filter((session) => session.id !== sessionId);
 }
 
-export function pickHydratedActiveSession(
+export function chooseInitialSession(
   sessions: ChatSession[],
-  activeId: string | null
+  activeId: string | null,
+  requestedId: string | null
 ): ChatSession | null {
   if (activeId && sessions.some((session) => session.id === activeId)) {
     return null;
+  }
+  if (requestedId) {
+    const requested = sessions.find((session) => session.id === requestedId);
+    if (requested) return requested;
   }
   return sessions[0] ?? null;
 }

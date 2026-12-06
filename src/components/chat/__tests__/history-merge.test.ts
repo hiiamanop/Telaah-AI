@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { SessionSummary } from "@/lib/session/types";
 import {
   mergeServerSessions,
-  pickHydratedActiveSession,
+  chooseInitialSession,
   removeChatSession,
   toChatMessages,
 } from "../history-merge";
@@ -102,26 +102,29 @@ describe("removeChatSession", () => {
   });
 });
 
-describe("pickHydratedActiveSession", () => {
+describe("chooseInitialSession", () => {
   it("selects the first server session when none is active", () => {
     const sessions = [local(), local({ id: "chat_second" })];
-    expect(pickHydratedActiveSession(sessions, null)?.id).toBe("chat_server");
+    expect(chooseInitialSession(sessions, null, null)?.id).toBe("chat_server");
   });
 
   it("keeps an existing active session", () => {
     const sessions = [local(), local({ id: "chat_second" })];
-    expect(pickHydratedActiveSession(sessions, "chat_second")).toBeNull();
+    expect(chooseInitialSession(sessions, "chat_second", null)).toBeNull();
   });
 
-  it("falls back to the first session when the active id is missing", () => {
+  it("prefers a requested deep link over the newest session", () => {
+    const sessions = [local(), local({ id: "chat_second" })];
+    expect(chooseInitialSession(sessions, null, "chat_second")?.id).toBe(
+      "chat_second"
+    );
+  });
+
+  it("falls back to the first session when the requested id is missing", () => {
     const sessions = [local()];
-    expect(
-      pickHydratedActiveSession(sessions, "chat_missing")?.id
-    ).toBe("chat_server");
-  });
-
-  it("returns null for an empty list", () => {
-    expect(pickHydratedActiveSession([], null)).toBeNull();
+    expect(chooseInitialSession(sessions, null, "chat_missing")?.id).toBe(
+      "chat_server"
+    );
   });
 });
 

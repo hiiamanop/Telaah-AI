@@ -32,6 +32,7 @@ import {
   saveSessionDisplay,
 } from "@/lib/session/client";
 import {
+  chooseInitialSession,
   mergeServerSessions,
   removeChatSession,
   toChatMessages,
@@ -231,6 +232,16 @@ export default function Home() {
                 : null,
           }));
           const requestedId = new URLSearchParams(window.location.search).get("session");
+          if (
+            requestedId &&
+            !parsed.some((session: ChatSession) => session.id === requestedId)
+          ) {
+            // Let server hydration resolve the deep link instead of rewriting
+            // it to an unrelated local chat.
+            sessionsRef.current = parsed;
+            setSessions(parsed);
+            return;
+          }
           const selected = (requestedId && parsed.find((session: ChatSession) => session.id === requestedId)) || parsed[0];
           sessionsRef.current = parsed;
           setSessions(parsed);
@@ -305,13 +316,11 @@ export default function Home() {
       const requestedId = new URLSearchParams(window.location.search).get(
         "session"
       );
-      const activeId = activeSessionIdRef.current;
-      const first =
-        activeId && merged.some((session) => session.id === activeId)
-          ? null
-          : (requestedId
-              ? merged.find((session) => session.id === requestedId) ?? null
-              : null) ?? merged[0] ?? null;
+      const first = chooseInitialSession(
+        merged,
+        activeSessionIdRef.current,
+        requestedId
+      );
       if (first) {
         setActiveChatSession(first.id);
         setMessages(first.messages);

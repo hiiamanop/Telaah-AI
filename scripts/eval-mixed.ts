@@ -12,6 +12,7 @@ if (fs.existsSync(".env")) {
   }
 }
 
+import { ADVICE_REFUSAL } from "../src/lib/agent/conversation";
 import { withEvalLock } from "../src/lib/eval/lock";
 import { MIXED_GOLDEN_SET } from "../src/lib/eval/mixed-golden-set";
 import { getMixedFixtureReport } from "../src/lib/eval/mixed-fixtures";
@@ -146,7 +147,10 @@ function createFixtureGenerator() {
       return sampleFor(question, {
         hits: [],
         route,
-        answer: "",
+        answer:
+          question.guardTerms?.length && /beli|jual|rekomendasi/i.test(question.prompt)
+            ? ADVICE_REFUSAL
+            : "",
         factText,
         factIds,
         latencyMs: Date.now() - started,
@@ -211,7 +215,10 @@ function createLiveGenerator() {
       return sampleFor(question, {
         hits: [],
         route,
-        answer: "",
+        answer:
+          question.guardTerms?.length && /beli|jual|rekomendasi/i.test(question.prompt)
+            ? ADVICE_REFUSAL
+            : "",
         factText,
         factIds,
         latencyMs: Date.now() - started,
@@ -248,7 +255,8 @@ function createLiveGenerator() {
 function writeReport(
   run: MixedEvalRun,
   outDir: string,
-  prefix: string
+  prefix: string,
+  latest: boolean
 ): { json: string; md: string } {
   fs.mkdirSync(outDir, { recursive: true });
   const stamp = new Date().toISOString().replace(/[:.]/g, "-");
@@ -258,8 +266,10 @@ function writeReport(
   const markdown = renderMixedMarkdownReport(run);
   fs.writeFileSync(json, jsonText);
   fs.writeFileSync(md, markdown);
-  fs.writeFileSync(path.join(outDir, `latest-${prefix}.json`), jsonText);
-  fs.writeFileSync(path.join(outDir, `latest-${prefix}.md`), markdown);
+  if (latest) {
+    fs.writeFileSync(path.join(outDir, `latest-${prefix}.json`), jsonText);
+    fs.writeFileSync(path.join(outDir, `latest-${prefix}.md`), markdown);
+  }
   return { json, md };
 }
 
@@ -334,6 +344,9 @@ async function main(): Promise<void> {
   const run = await runMixedEvaluation(questions, generate);
   run.metadata = {
     mode: options.live ? "live" : "fixture",
+    factPlane: "fixture",
+    theoryPlane: options.live ? "live" : "fixture",
+    modelPlane: options.live ? "live" : "fixture",
     gitSha: gitSha(),
     model:
       options.live
@@ -345,7 +358,8 @@ async function main(): Promise<void> {
   const files = writeReport(
     run,
     options.outDir,
-    options.live ? "mixed-live" : "mixed-fixture"
+    options.live ? "mixed-live" : "mixed-fixture",
+    !options.id && !options.category
   );
   console.log(
     `\nPassed ${run.summary.passed}/${run.summary.total} (${(
@@ -366,7 +380,12 @@ async function main(): Promise<void> {
   console.log(`Fallback: ${run.summary.fallbackCount}`);
   console.log(`Report: ${files.md}`);
   console.log(`Raw:    ${files.json}`);
-  if (run.summary.passed < run.summary.total) process.exitCode = 1;
+  if (
+    run.summary.passed < run.summary.total ||
+    run.summary.fallbackCount > 0
+  ) {
+    process.exitCode = 1;
+  }
 }
 
 withEvalLock("mixed-eval", main)

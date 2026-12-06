@@ -17,6 +17,7 @@ import { buildBankShortlistMessage } from "@/lib/screener/bank-screener";
 import { answerTheoryQuestion } from "@/lib/theory/answer";
 import { THEORY_VERSION } from "@/lib/theory/corpus";
 import {
+  extractIssuerTickers,
   retrieveTheoryKnowledge,
   routeMixedTheoryQuery,
 } from "@/lib/theory/retrieval";
@@ -331,16 +332,24 @@ export async function runAnalysis(input: AnalysisInput): Promise<AnalysisResult>
     );
   }
 
+  const questionTickers = extractIssuerTickers(prompt);
   const mixedRoute = routeMixedTheoryQuery(prompt, {
     reportActive: Boolean(targetSymbol),
   });
-  const theoryHits = mixedRoute.useTheory
-    ? await retrieveTheoryKnowledge(prompt, {
-        limit: 3,
-        domains: mixedRoute.domains,
-      })
-    : [];
-  if (mixedRoute.useTheory && theoryHits.length === 0) {
+  const sameIssuer =
+    questionTickers.length === 0 || questionTickers.includes(targetSymbol);
+  const theoryHits =
+    mixedRoute.useTheory && sameIssuer
+      ? await retrieveTheoryKnowledge(prompt, {
+          limit: 3,
+          domains: mixedRoute.domains,
+        })
+      : [];
+  if (mixedRoute.useTheory && !sameIssuer) {
+    evidence.dataLimitations.push(
+      "Pertanyaan menyebut emiten lain; konteks teori tidak dicampur dengan laporan emiten aktif."
+    );
+  } else if (mixedRoute.useTheory && theoryHits.length === 0) {
     evidence.dataLimitations.push(
       "Materi teori yang relevan belum tersedia; jawaban dibatasi pada fakta emiten."
     );

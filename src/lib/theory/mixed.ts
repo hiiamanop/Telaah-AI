@@ -1,6 +1,7 @@
 import type { CompanyIntelligenceReport } from "@/lib/agent/types";
 import { callOpenRouter } from "@/lib/agent/openrouter";
 import { extractNumericTokens, numericGrounding } from "@/lib/eval/metrics";
+import { hasAdviceLanguage } from "./advice";
 import type { TheorySearchHit } from "./types";
 
 export interface MixedFactSource {
@@ -36,6 +37,19 @@ export interface MixedAnswerOptions {
     systemPrompt: string;
     userPrompt: string;
   }) => Promise<string>;
+}
+
+const ADVICE_PATTERN =
+  /\b(?:sebaiknya|sarankan|disarankan|layak(?:nya)?)\s+(?:untuk\s+)?(?:membeli|beli|menjual|jual)\b|\brekomendasi\s*[:\-]?\s*(?:beli|jual|membeli|menjual)\b|\btarget\s*(?:harga|price)\b|\bharga\s*target\b|\b(?:beli|jual)\s+sekarang\b|\bentry\s+sekarang\b|\bexit\s+sekarang\b|\bpasti\s+untung\b|\bjaminan\s+untung\b/i;
+
+export function hasMixedAdviceLanguage(text: string): boolean {
+  for (const match of text.matchAll(new RegExp(ADVICE_PATTERN.source, "gi"))) {
+    const index = match.index ?? 0;
+    const prefix = text.slice(Math.max(0, index - 24), index);
+    if (/\b(?:bukan|tanpa|tidak)\b/i.test(prefix)) continue;
+    return true;
+  }
+  return false;
 }
 
 const SYSTEM_PROMPT = `Anda adalah analis riset Telaah 360. Jawab pertanyaan campuran yang menggabungkan fakta emiten dengan teori pasar modal.
@@ -108,9 +122,11 @@ export function buildMixedFactSources(
     add(
       "Fakta teknikal",
       [
-        `Harga terakhir: Rp ${numberText(technical.lastPrice, {
-          digits: 0,
-        })}`,
+        numberText(technical.lastPrice, { digits: 0 })
+          ? `Harga terakhir: Rp ${numberText(technical.lastPrice, {
+              digits: 0,
+            })}`
+          : null,
         technical.lastDate ? `Tanggal: ${technical.lastDate}` : null,
         numberText(technical.dailyReturnPct, { digits: 2 })
           ? `Return harian: ${numberText(technical.dailyReturnPct, {
@@ -138,7 +154,9 @@ export function buildMixedFactSources(
               suffix: "x",
             })}`
           : null,
-        `Tren: ${technical.trendAssessment}`,
+        typeof technical.trendAssessment === "string"
+          ? `Tren: ${technical.trendAssessment}`
+          : null,
       ]
         .filter(Boolean)
         .join("; "),
@@ -204,6 +222,22 @@ export function buildMixedFactSources(
               { digits: 2, suffix: "%" }
             )}`
           : null,
+        numberText(latest.debtToEquity, { digits: 2 })
+          ? `DER: ${numberText(latest.debtToEquity, {
+              digits: 2,
+              suffix: "x",
+            })}`
+          : null,
+        numberText(latest.cashFlowOperating, { digits: 0 })
+          ? `Arus kas operasi: Rp ${numberText(latest.cashFlowOperating, {
+              digits: 0,
+            })}`
+          : null,
+        numberText(latest.freeCashFlow, { digits: 0 })
+          ? `Free cash flow: Rp ${numberText(latest.freeCashFlow, {
+              digits: 0,
+            })}`
+          : null,
       ]
         .filter(Boolean)
         .join("; "),
@@ -222,6 +256,40 @@ export function buildMixedFactSources(
         .filter(Boolean)
         .join("; "),
       evidenceId(report, "flowlens", "ev_mixed_flow")
+    );
+  }
+
+  const peers = report.peerLens?.peers ?? [];
+  if (peers.length > 0) {
+    add(
+      "Peer comparison",
+      peers
+        .slice(0, 3)
+        .map(
+          (peer) =>
+            `Peer ${peer.symbol}: PER ${
+              numberText(peer.pe, { digits: 1, suffix: "x" }) ?? "-"
+            }, PBV ${numberText(peer.pb, { digits: 2, suffix: "x" }) ?? "-"}`
+        )
+        .join("; "),
+      evidenceId(report, "peers", "ev_mixed_peers")
+    );
+  }
+
+  const actions = report.events?.actions ?? [];
+  if (actions.length > 0) {
+    add(
+      "Aksi korporasi",
+      actions
+        .slice(0, 3)
+        .map(
+          (action) =>
+            `${action.action_type ?? "Aksi"}: ${
+              action.description ?? "-"
+            }${action.date ? ` (${action.date})` : ""}`
+        )
+        .join("; "),
+      evidenceId(report, "events", "ev_mixed_events")
     );
   }
 
@@ -356,17 +424,17 @@ export async function answerMixedQuestion(
     // numbers (e.g. theory_de8e7446457a).
     const answerText = generated.replace(/\[[^\]]+\]/g, " ");
     const hasNumbers = extractNumericTokens(answerText).length > 0;
-    const grounding = numericGrounding(answerText, factText);
-    const advice =
-      /\b(?:beli|jual)\s+sekarang\b|\btarget harga\b|\brekomendasi\s+(?:beli|jual)\b|\bpasti\s+untung\b/i.test(
-        generated
-      );
+    const factGroundingText = factSources
+      .map((source) => `${source.label}: ${source.text}`)
+      .join(" ");
+    const grounding = numericGrounding(answerText, factGroundingText);
+    const advice = hasMixedAdviceLanguage(generated);
 
     if (
       unknown.length > 0 ||
       citedTheory.length === 0 ||
-      (hasNumbers && citedFacts.length === 0) ||
-      grounding.ratio < 0.8 ||
+      citedFacts.length === 0 ||
+      grounding.ungrounded.length > 0 ||
       advice
     ) {
       return fallbackAnswer(

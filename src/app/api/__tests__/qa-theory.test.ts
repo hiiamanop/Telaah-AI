@@ -9,6 +9,7 @@ import { deleteSession, getSession } from "@/lib/session/store";
 
 const mocks = vi.hoisted(() => ({
   theory: vi.fn(async (question: string) => {
+    if (question.includes("BBCA")) return null;
     if (question.includes("RSI")) {
       return {
         answer: "RSI mengukur momentum. [theory_test]",
@@ -135,6 +136,10 @@ vi.mock("@/lib/agent/openrouter", () => ({
   callOpenRouter: mocks.model,
 }));
 
+vi.mock("@/lib/screener/bank-screener", () => ({
+  buildBankShortlistMessage: async () => "Bank shortlist",
+}));
+
 import { POST } from "../qa/route";
 
 const OWNER = "33333333-3333-4333-8333-333333333333";
@@ -239,7 +244,36 @@ describe("/api/qa theory integration", () => {
     expect(body.citations).toContain("theory_rsi");
     expect(body.theoryCitations).toEqual(["theory_rsi"]);
     expect(mocks.mixed).toHaveBeenCalled();
-    expect(mocks.theory).not.toHaveBeenCalled();
+    expect(mocks.theory).toHaveBeenCalled();
+    expect(mocks.model).not.toHaveBeenCalled();
+
+    const owner = ownerFromResponse(response);
+    const session = await getSession(owner, SESSION);
+    expect(session?.messages.map((message) => message.text)).toEqual([
+      "RSI BBCA 72, apa artinya?",
+      "RSI BBCA 61,9 menunjukkan momentum [ev_mixed_technical]; RSI mengukur momentum [theory_rsi].",
+    ]);
+  });
+
+  it("does not mix a report with a different issuer", async () => {
+    const response = await POST(request("Apakah PER TLKM 14,2x murah?"));
+    const body = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(body.answer).toContain("laporan aktif adalah BBCA");
+    expect(mocks.mixed).not.toHaveBeenCalled();
+    expect(mocks.model).not.toHaveBeenCalled();
+  });
+
+  it("keeps the bank shortlist ahead of the mixed path", async () => {
+    const response = await POST(
+      request("Saham bank apa yang murah menurut valuasi?")
+    );
+    const body = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(body.answer).toBe("Bank shortlist");
+    expect(mocks.mixed).not.toHaveBeenCalled();
     expect(mocks.model).not.toHaveBeenCalled();
   });
 

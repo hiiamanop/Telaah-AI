@@ -23,6 +23,7 @@ import {
 import { answerTheoryQuestion } from "@/lib/theory/answer";
 import { answerMixedQuestion } from "@/lib/theory/mixed";
 import {
+  extractIssuerTickers,
   retrieveTheoryKnowledge,
   routeMixedTheoryQuery,
 } from "@/lib/theory/retrieval";
@@ -191,37 +192,6 @@ export async function POST(req: NextRequest) {
     }
 
     if (images.length === 0) {
-      const mixedRoute = routeMixedTheoryQuery(question, { reportActive: true });
-      if (mixedRoute.useTheory) {
-        const theoryHits = await retrieveTheoryKnowledge(question, {
-          limit: 3,
-          domains: mixedRoute.domains,
-        });
-        const mixed = await answerMixedQuestion({
-          question,
-          report,
-          theoryHits,
-        });
-        const now = new Date().toISOString();
-        await appendSessionMessages(ownerId, sessionId, [
-          { role: "user", text: question, at: now },
-          { role: "assistant", text: mixed.answer, at: now },
-        ]);
-        const response = NextResponse.json({
-          success: true,
-          answer: mixed.answer,
-          citations: mixed.citations,
-          theoryCitations: mixed.theoryCitations,
-          factCitations: mixed.factCitations,
-          usedFallback: mixed.usedFallback,
-          sessionId,
-          sessionReset,
-          displayEpoch: session.displayEpoch ?? 0,
-        });
-        setOwnerCookie(response, ownerId);
-        return response;
-      }
-
       const theoryAnswer = await answerTheoryQuestion(question);
       if (theoryAnswer) {
         const now = new Date().toISOString();
@@ -256,6 +226,66 @@ export async function POST(req: NextRequest) {
       });
       setOwnerCookie(response, ownerId);
       return response;
+    }
+
+    if (images.length === 0) {
+      const questionTickers = extractIssuerTickers(question);
+      const mixedRoute = routeMixedTheoryQuery(question, { reportActive: true });
+      const sameIssuer =
+        questionTickers.length === 0 || questionTickers.includes(symbol);
+      if (mixedRoute.useTheory && !sameIssuer) {
+        const foreign = questionTickers.find((ticker) => ticker !== symbol);
+        const answer =
+          `Pertanyaan menyebut ${foreign ?? "emiten lain"}, sedangkan laporan aktif adalah ${symbol}. ` +
+          `Buka laporan ${foreign ?? "emiten tersebut"} terlebih dahulu agar fakta emiten dan teori tidak tercampur.`;
+        const now = new Date().toISOString();
+        await appendSessionMessages(ownerId, sessionId, [
+          { role: "user", text: question, at: now },
+          { role: "assistant", text: answer, at: now },
+        ]);
+        const response = NextResponse.json({
+          success: true,
+          answer,
+          citations: [],
+          theoryCitations: [],
+          factCitations: [],
+          usedFallback: true,
+          sessionId,
+          sessionReset,
+          displayEpoch: session.displayEpoch ?? 0,
+        });
+        setOwnerCookie(response, ownerId);
+        return response;
+      }
+      if (mixedRoute.useTheory && sameIssuer) {
+        const theoryHits = await retrieveTheoryKnowledge(question, {
+          limit: 3,
+          domains: mixedRoute.domains,
+        });
+        const mixed = await answerMixedQuestion({
+          question,
+          report,
+          theoryHits,
+        });
+        const now = new Date().toISOString();
+        await appendSessionMessages(ownerId, sessionId, [
+          { role: "user", text: question, at: now },
+          { role: "assistant", text: mixed.answer, at: now },
+        ]);
+        const response = NextResponse.json({
+          success: true,
+          answer: mixed.answer,
+          citations: mixed.citations,
+          theoryCitations: mixed.theoryCitations,
+          factCitations: mixed.factCitations,
+          usedFallback: mixed.usedFallback,
+          sessionId,
+          sessionReset,
+          displayEpoch: session.displayEpoch ?? 0,
+        });
+        setOwnerCookie(response, ownerId);
+        return response;
+      }
     }
 
     let visionContext = "";

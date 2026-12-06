@@ -68,6 +68,33 @@ function report(
         description: "Net cash",
       },
     },
+    peerLens: {
+      status: "available",
+      basis: "Sektor",
+      peers: [
+        {
+          symbol: bank ? "BBRI" : "ISAT",
+          companyName: bank ? "Bank Rakyat" : "Indosat",
+          marketCap: 500_000_000_000,
+          pe: bank ? 12 : 11,
+          pb: bank ? 2 : 1.5,
+          dividendYield: 3,
+        },
+      ],
+    },
+    events: {
+      status: "available",
+      actions: [
+        {
+          date: "2026-11-19",
+          action_type: "Dividen Tunai",
+          description: "Dividen interim Rp 100 per saham",
+        },
+      ],
+      filings: [],
+      news: [],
+      suspensions: [],
+    },
     flowLens: {
       status: "available",
       coverage: "partial",

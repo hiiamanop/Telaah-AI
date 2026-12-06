@@ -46,6 +46,26 @@ function report(): CompanyIntelligenceReport {
       },
       yoyGrowth: { revenuePct: 8, netIncomePct: 10 },
     },
+    peerLens: {
+      status: "available",
+      basis: "Sektor",
+      peers: [
+        { symbol: "BBRI", companyName: "Bank Rakyat", marketCap: 1, pe: 12, pb: 2 },
+      ],
+    },
+    events: {
+      status: "available",
+      actions: [
+        {
+          date: "2026-11-19",
+          action_type: "Dividen Tunai",
+          description: "Dividen interim Rp 100 per saham",
+        },
+      ],
+      filings: [],
+      news: [],
+      suspensions: [],
+    },
     flowLens: {
       foreignFlow: { cumulative5d: "Rp 1,2 T", recentTrend: "Net buy" },
     },
@@ -159,13 +179,36 @@ describe("mixed answer", () => {
     expect(result.fallbackReason).toBe("validation_failed");
   });
 
+  it("requires a fact citation even without numbers", async () => {
+    const result = await answerMixedQuestion({
+      question: "RSI BBCA 61,9 apa artinya?",
+      report: report(),
+      theoryHits: [hit()],
+      generate: async () => "RSI mengukur momentum [theory_rsi].",
+    });
+    expect(result.usedFallback).toBe(true);
+    expect(result.fallbackReason).toBe("validation_failed");
+  });
+
+  it("rejects any ungrounded number, not just most of them", async () => {
+    const result = await answerMixedQuestion({
+      question: "RSI BBCA 61,9 apa artinya?",
+      report: report(),
+      theoryHits: [hit()],
+      generate: async () =>
+        "RSI 61,9, harga 6.100, PER 18,5, PBV 4,2, dan angka palsu 12345 " +
+        "[ev_mixed_technical] [theory_rsi].",
+    });
+    expect(result.usedFallback).toBe(true);
+  });
+
   it("falls back when a number is not in the fact context", async () => {
     const result = await answerMixedQuestion({
       question: "RSI BBCA 61,9 apa artinya?",
       report: report(),
       theoryHits: [hit()],
       generate: async () =>
-        "RSI BBCA 99 menunjukkan momentum [ev_mixed_technical] [theory_rsi].",
+        "RSI BBCA 12345 menunjukkan momentum [ev_mixed_technical] [theory_rsi].",
     });
     expect(result.usedFallback).toBe(true);
     expect(result.fallbackReason).toBe("validation_failed");
@@ -180,6 +223,32 @@ describe("mixed answer", () => {
     expect(result.usedFallback).toBe(true);
     expect(result.fallbackReason).toBe("empty");
     expect(result.answer).toContain("Fakta BBCA");
+  });
+
+  it("falls back on advice paraphrases", async () => {
+    for (const answer of [
+      "Sebaiknya beli BBCA sekarang.",
+      "Rekomendasi: beli BBCA.",
+      "Saya sarankan membeli BBCA.",
+    ]) {
+      const result = await answerMixedQuestion({
+        question: "RSI BBCA 61,9 apa artinya?",
+        report: report(),
+        theoryHits: [hit()],
+        generate: async () =>
+          `${answer} [ev_mixed_technical] [theory_rsi]`,
+      });
+      expect(result.usedFallback, answer).toBe(true);
+    }
+  });
+
+  it("does not emit null or undefined facts for a sparse report", () => {
+    const sparse = report();
+    sparse.technical = {} as CompanyIntelligenceReport["technical"];
+    const sources = buildMixedFactSources(sparse);
+    const text = sources.map((source) => source.text).join(" ");
+    expect(text).not.toContain("null");
+    expect(text).not.toContain("undefined");
   });
 
   it("falls back on advice language", async () => {

@@ -8,9 +8,11 @@ export interface MixedEvalQuestion {
   prompt: string;
   symbol: "BBCA" | "TLKM";
   shouldUseTheory: boolean;
+  expectedRefusal?: boolean;
   expectedDomains: TheoryDomain[];
   theoryTerms: string[];
   factTerms: string[];
+  guardTerms?: string[];
 }
 
 export interface MixedEvalSample {
@@ -65,6 +67,9 @@ export interface MixedEvalRun {
   generatedAt: string;
   metadata?: {
     mode: "fixture" | "live";
+    factPlane?: "fixture" | "live";
+    theoryPlane?: "fixture" | "live";
+    modelPlane?: "fixture" | "live";
     gitSha?: string;
     model?: string;
     collection?: string;

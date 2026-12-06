@@ -61,9 +61,9 @@ Active and completed slice plans:
 | Theory routing/lexical fallback | Done | domain filters, 3-chunk budget, 2/domain cap |
 | Theory answer service | Done | citations, validation, deterministic fallback |
 | Theory `/api/analyze` no-symbol path | Done | pure conceptual questions |
-| Theory `/api/qa` pure path | Partial | implemented on branch; review/merge pending |
+| Theory `/api/qa` pure path | Done | merged in PR #14 |
 | Mixed theory + issuer facts | Planned | deferred |
-| Theory Qdrant population | Planned | ops task |
+| Theory Qdrant population | Done | 41 chunks, 4096 dims, four domains |
 | Theory golden-set evaluation | Planned | no theory eval yet |
 | Harmonic knowledge collection | Blocked | empty after migration; re-ingest pending |
 | Document retrieval quality | Partial | 6/12; coverage/chunking/rerank gaps |
@@ -127,15 +127,15 @@ Active and completed slice plans:
 ### 2.1 Pure theory QA
 - [x] Theory answer service with citations/fallback.
 - [x] No-symbol `/api/analyze` theory path.
-- [x] Pure-theory `/api/qa` branch (branch pending merge).
+- [x] Pure-theory `/api/qa` branch.
 - [x] Issuer registry gating and acronym handling.
-- [ ] Fresh review and merge.
+- [x] Fresh review and merge (PR #14).
 
 ### 2.2 Live theory index
-- [ ] Run theory ingestion against Qdrant.
-- [ ] Verify collection count, dimensions, domain payloads.
-- [ ] Run live theory search/QA smoke tests.
-- [ ] Document index version and re-ingest runbook.
+- [x] Run theory ingestion against Qdrant (41 chunks).
+- [x] Verify collection count, dimensions (4096), domain payloads/indexes.
+- [x] Run live theory search/QA smoke tests.
+- [x] Document index version and re-ingest procedure.
 
 ### 2.3 Mixed theory + issuer facts
 - [ ] Route `mixed` questions.
@@ -262,19 +262,17 @@ Active and completed slice plans:
 
 ## Current Execution
 
-Active branch: `feat/theory-qa-integration`
+Active branch: `ops/theory-index-live` (tracker/docs only)
 
-Completed on branch:
-- pure theory `/api/qa` branch;
-- issuer gating;
-- session append;
-- tests and docs;
-- full architecture spec and slice spec.
+Completed:
+- pure theory `/api/qa` merged in PR #14;
+- issuer gating, session append, advice/citation fixes;
+- full architecture spec, master plan, slice spec/plan, progress tracker;
+- theory Qdrant index populated: 41 chunks, 4096 dims, all four domains;
+- live theory retrieval and `/api/analyze` + `/api/qa` smoke tests;
+- app image rebuilt from `main` and deployed;
+- `SESSION_SECRET` set on the server with backup.
 
-Remaining before merge:
-- fresh whole-branch review;
-- fix Critical/Important findings;
-- run final verification;
-- merge/PR.
-
-Next after merge: populate theory Qdrant index and run live theory QA smoke tests.
+Remaining:
+- merge the tracker/docs branch;
+- move to Phase 1 Context Engine completion (active report, cache scoping, concurrency CAS).

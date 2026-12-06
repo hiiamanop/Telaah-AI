@@ -99,7 +99,7 @@ The model is a reasoning and writing engine, not a database. Fine-tuning improve
                             │
 ┌───────────────────────────▼──────────────────────────────────┐
 │ Local LLM synthesis                                          │
-│ qwen3:8b · JSON output · citations · limitations             │
+│ qwen3.5:9b-q4_K_M · JSON/text · citations · limitations     │
 └───────────────────────────┬──────────────────────────────────┘
                             │
 ┌───────────────────────────▼──────────────────────────────────┐
@@ -120,7 +120,7 @@ BM25 snapshots · market file cache · optional durable session DB
 
 | Component | Current state |
 |---|---|
-| Chat model | Local Ollama `qwen3:8b`, context 16,384 |
+| Chat + vision model | Local Ollama `qwen3.5:9b-q4_K_M`, 100% GPU, context 16,384 |
 | Embeddings | OpenCode Go `qwen3-embedding-8b`, 4096 dimensions |
 | Document collection | Qdrant `telaah_document_chunks`, 2,529 points |
 | BM25 | `data/rag_index/bm25.json`, 2,529 chunks |
@@ -129,7 +129,7 @@ BM25 snapshots · market file cache · optional durable session DB
 | Session store | Partial: server store, signed cookie, QA history isolation, text/image active-report ownership, cache scoping, CAS, server-issued IDs, server-owned list/history, and bounded rich-display persistence implemented; binary image storage pending |
 | Fine-tuning | Planned; base model is used today |
 | Deployment | Podman pod: app, Redis, Qdrant, scraper, Cloudflare Tunnel |
-| Tests | 509 passing in 94 files |
+| Tests | 512 passing in 95 files |
 | Live eval | 30/37 latest full run; 33/37 and 32/37 in prior runs |
 
 ---
@@ -638,7 +638,7 @@ Theory scores must not be mixed into the issuer-fact 37-question score.
 
 Current model:
 
-- `qwen3:8b` through native Ollama `/api/chat`;
+- `qwen3.5:9b-q4_K_M` through native Ollama `/api/chat` for text and vision;
 - `think: false`;
 - `format: "json"`;
 - `num_ctx: 16384`;
@@ -906,7 +906,7 @@ Evaluation is offline and separate from the request path.
 
 The current implementation has:
 
-- 509 passing tests in 94 files;
+- 512 passing tests in 95 files;
 - clean typecheck;
 - zero lint errors;
 - theory corpus/chunking/store/retrieval/CLI foundation;

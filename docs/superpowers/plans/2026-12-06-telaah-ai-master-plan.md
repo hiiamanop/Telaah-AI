@@ -6,7 +6,7 @@
 
 **Architecture:** Local-first IDX research terminal with three knowledge planes, a server-owned Context Engine, a cited theory/document RAG layer, deterministic verifier, separate evaluations, and a later fine-tuning loop.
 
-**Tech Stack:** Next.js 14, TypeScript, Ollama `qwen3:8b`, OpenCode Go embeddings, Qdrant, Redis, BM25/lexical fallback, Vitest, Podman.
+**Tech Stack:** Next.js 14, TypeScript, Ollama `qwen3.5:9b-q4_K_M`, OpenCode Go embeddings, Qdrant, Redis, BM25/lexical fallback, Vitest, Podman.
 
 **Spec:** `docs/superpowers/specs/2026-12-06-telaah-ai-full-architecture-spec.md`
 
@@ -65,7 +65,7 @@ Active and completed slice plans:
 
 | Area | Status | Evidence / gap |
 |---|---|---|
-| Local Ollama inference | Done | `qwen3:8b`, 16k context, deployed |
+| Local Ollama inference | Done | `qwen3.5:9b-q4_K_M`, 100% GPU, 16k context, text + vision |
 | OpenCode Go embeddings 4096 | Done | Qdrant document/theory dimensions 4096 |
 | Document RAG collection | Done | 2,529 document chunks; live retrieval 6/12 |
 | Context Engine session store | Done | owner/session store, signed cookie, session API |
@@ -305,7 +305,7 @@ Completed:
 - `main` at `2e2551d` redeployed on `webos`; live Playwright acceptance passed;
 - bounded rich-display persistence with owner-scoped GET/PUT and UI hydration (PR #24);
 - theory golden set + fixture/live evaluation; 27/27 live, 1/21 fallback;
-- 509 tests / 94 files, tsc clean, lint clean, build passing.
+- 512 tests / 95 files, tsc clean, lint clean, build passing.
 
 Remaining:
 - fresh review/PR for theory evaluation;

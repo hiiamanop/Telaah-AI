@@ -97,7 +97,7 @@ The central rule:
                             │
 ┌───────────────────────────▼──────────────────────────────────┐
 │ Local LLM synthesis                                          │
-│ qwen3:8b · JSON/text · citations · limitations               │
+│ qwen3.5:9b-q4_K_M · JSON/text · citations · limitations     │
 └───────────────────────────┬──────────────────────────────────┘
                             │
 ┌───────────────────────────▼──────────────────────────────────┐
@@ -393,7 +393,7 @@ query → route/filter → dense → BM25 → RRF → heuristic rerank → conte
 
 ### 14.1 Inference
 
-- `qwen3:8b` via native Ollama `/api/chat`;
+- `qwen3.5:9b-q4_K_M` via native Ollama `/api/chat` for text and vision;
 - `think: false`, `format: "json"` for synthesis;
 - `num_ctx: 16384`;
 - temperature 0.1–0.2;
@@ -525,7 +525,7 @@ retrieval coverage, context coverage, numeric grounding, unit/currency/period co
 
 ### 19.3 Current baseline
 
-- 509 tests / 94 files at the theory-evaluation slice;
+- 512 tests / 95 files at the local-vision slice;
 - clean typecheck and lint;
 - 37-question analysis eval: 30–33/37 across live runs;
 - document retrieval: 6/12;
@@ -580,7 +580,7 @@ Operational gaps:
 
 ## 22. Architectural boundaries
 
-1. Image analysis uses an inline vision/synthesis pipeline; its report ownership is unified with the text path.
+1. Image analysis uses local Qwen 3.5 vision plus the inline synthesis pipeline; report ownership is unified with the text path.
 2. `/api/qa` prefers the server-session active report, with a client-report compatibility fallback; pure theory and server-owned chat are integrated incrementally.
 3. `/api/compare` has its own provider-level pipeline; no document/theory RAG.
 4. Ingestion coverage: IDX filings adapter exists; news/scheduled refresh incomplete.

@@ -1,6 +1,6 @@
 # Telaah 360
 
-Telaah 360 adalah asisten riset saham Bursa Efek Indonesia (IDX) berbasis bukti. Aplikasi menggabungkan data pasar publik Yahoo Finance dan endpoint publik IDX, analisis kuantitatif lokal, model bahasa melalui OpenRouter, dan semantic cache Qdrant untuk menghasilkan riset emiten yang lengkap namun tetap mudah ditelusuri. Tidak perlu API key data pasar untuk jalur default.
+Telaah 360 adalah asisten riset saham Bursa Efek Indonesia (IDX) berbasis bukti. Aplikasi menggabungkan data pasar publik Yahoo Finance dan endpoint publik IDX, analisis kuantitatif lokal, model bahasa lokal melalui Ollama, dan semantic cache Qdrant untuk menghasilkan riset emiten yang lengkap namun tetap mudah ditelusuri. Tidak perlu API key data pasar untuk jalur default.
 
 > Telaah 360 adalah alat informasi dan edukasi, bukan rekomendasi beli atau jual dan bukan pengganti penasihat investasi berlisensi.
 
@@ -30,7 +30,7 @@ Browser
        │    ├─ Semantic cache lookup (Qdrant)
        │    ├─ Yahoo Finance + IDX evidence collection
        │    ├─ Perhitungan kuantitatif lokal
-       │    └─ OpenRouter synthesis
+       │    └─ Ollama synthesis (local)
        ├─ /api/qa (Copilot emiten aktif)
        ├─ /api/compare
        ├─ /api/watchlist-metrics
@@ -43,7 +43,7 @@ Alur analisis utama:
 2. Sistem memvalidasi ticker dan memeriksa semantic cache Qdrant.
 3. Jika cache tidak cocok atau sudah kedaluwarsa, data diambil secara paralel dari Yahoo Finance dan endpoint publik IDX.
 4. Indikator teknikal, financial health, flow, insider, dan commodity lens dihitung secara lokal.
-5. OpenRouter menyintesis laporan terstruktur dari evidence tersebut.
+5. Ollama lokal menyintesis laporan terstruktur dari evidence tersebut.
 6. Laporan disimpan kembali ke Qdrant untuk pertanyaan semantik serupa pada hari yang sama.
 
 ## Tech Stack
@@ -55,7 +55,7 @@ Alur analisis utama:
 - Lucide React
 - Zod
 - [Yahoo Finance](https://finance.yahoo.com/) (data publik, tidak resmi)
-- [OpenRouter](https://openrouter.ai/)
+- [Ollama](https://ollama.com/) (model lokal `qwen3.5:9b-q4_K_M`)
 - [Qdrant](https://qdrant.tech/) via Docker/OrbStack
 
 ## Prasyarat
@@ -64,7 +64,8 @@ Alur analisis utama:
 - npm
 - Docker Desktop atau OrbStack untuk semantic cache Qdrant
 - Tidak perlu API key data pasar (Yahoo Finance + IDX)
-- OpenRouter API key
+- Ollama dengan model `qwen3.5:9b-q4_K_M` (vision + chat)
+- OpenCode Go API key untuk embedding 4096-d
 
 ## Instalasi
 
@@ -79,13 +80,22 @@ Isi nilai environment yang diperlukan di `.env`:
 
 ```env
 MARKET_DATA_PROVIDER=open
-OPENROUTER_API_KEY=your_openrouter_api_key_here
+
+# Chat + vision lokal
+LLM_PROVIDER=local
+LLM_API_STYLE=ollama
+LLM_BASE_URL=http://localhost:11434
+LLM_MODEL=qwen3.5:9b-q4_K_M
+VISION_MODEL=qwen3.5:9b-q4_K_M
+
+# Embedding (hosted)
+EMBEDDING_BASE_URL=https://opencode.ai/inference/go/openai/v1
+OPENCODE_GO_API_KEY=your_opencode_go_key
+EMBEDDING_MODEL=qwen3-embedding-8b
+EMBEDDING_DIMENSIONS=4096
 
 # Opsional; default http://localhost:6333
 QDRANT_URL=http://localhost:6333
-
-# Opsional; default qwen/qwen3.5-397b-a17b
-OPENROUTER_MODEL=qwen/qwen3.5-397b-a17b
 ```
 
 Jangan commit `.env` atau API key ke repository.
@@ -251,18 +261,18 @@ Laporan dari hari sebelumnya dianggap stale dan tidak digunakan sebagai data pas
 
 ## Model AI
 
-Model default synthesis:
+Model default chat dan vision:
 
 ```text
-qwen/qwen3.5-397b-a17b
+qwen3.5:9b-q4_K_M
 ```
 
-Deep reasoning dinonaktifkan melalui OpenRouter (`reasoning.effort = none`) untuk menekan latensi dan token. Fallback model adalah `openai/gpt-4o-mini`.
+Model berjalan 100% di GPU 8GB pada konteks 16.384 token melalui Ollama lokal. Vision chart/tabel memakai model yang sama; tidak ada panggilan OpenRouter untuk analisis gambar.
 
-Embedding semantic cache menggunakan:
+Embedding semantic cache masih hosted:
 
 ```text
-openai/text-embedding-3-small
+qwen3-embedding-8b (4096 dims, OpenCode Go)
 ```
 
 Output model melewati parser dan sanitizer untuk mencegah malformed JSON serta repetition loop sebelum ditampilkan atau disimpan.

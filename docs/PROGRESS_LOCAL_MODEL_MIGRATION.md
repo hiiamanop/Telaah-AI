@@ -27,7 +27,7 @@ while keeping the RAG pipeline, grounding, refusal guardrails, and evaluation us
 | Last commit | `2ef6743` (`fix: ignore Indonesian calendar dates in numeric grounding`) |
 | GPU | AMD RX 7600 8GB, ROCm detected as `gfx1102` |
 | Ollama | user-space install at `~/.local/ollama`, running as a background process |
-| Ollama model | `qwen3:8b` |
+| Ollama model | `qwen3.5:9b-q4_K_M` |
 | Ollama context | 16384 |
 | Ollama runtime | 7.8GB, roughly 92% GPU / 8% CPU |
 | Embedding provider | OpenCode Go `qwen3-embedding-8b` |
@@ -59,7 +59,7 @@ LLM_PROVIDER=local
 LLM_API_STYLE=ollama
 LLM_BASE_URL=http://host.containers.internal:11434
 LLM_API_KEY=ollama
-LLM_MODEL=qwen3:8b
+LLM_MODEL=qwen3.5:9b-q4_K_M
 LLM_CONTEXT_LENGTH=16384
 LLM_TIMEOUT_MS=300000
 
@@ -77,7 +77,7 @@ Notes:
 - `OPENCODE_GO_API_KEY` is filled on the server and must never be committed.
 - `.env` is mode `0600`.
 - Backups of `.env` exist on the server with timestamp suffixes; they are untracked.
-- The old OpenRouter key remains in `.env` but is expired and unused; fallback is disabled.
+- The old OpenRouter key remains in `.env` but is unused; chat and vision now run on local Ollama. Embeddings remain hosted on OpenCode Go.
 
 ---
 

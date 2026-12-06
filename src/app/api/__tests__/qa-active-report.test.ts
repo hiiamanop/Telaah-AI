@@ -8,6 +8,7 @@ import {
   createSession,
   deleteSession,
   getSession,
+  saveSession,
 } from "@/lib/session/store";
 import {
   deleteSessionReport,
@@ -91,6 +92,19 @@ function request(
   });
 }
 
+async function bindReport(
+  owner: string,
+  value: ReturnType<typeof report>
+): Promise<void> {
+  const session = await createSession(owner, SESSION);
+  const activeReportId = await storeSessionReport(owner, SESSION, value);
+  await saveSession({
+    ...session,
+    activeSymbol: value.symbol.toUpperCase(),
+    activeReportId,
+  });
+}
+
 beforeEach(async () => {
   mocks.prompts.length = 0;
   await deleteSession(OWNER, SESSION);
@@ -101,8 +115,7 @@ beforeEach(async () => {
 
 describe("/api/qa active report", () => {
   it("answers without a client report when the session owns one", async () => {
-    await createSession(OWNER, SESSION);
-    await storeSessionReport(OWNER, SESSION, report("BBCA"));
+    await bindReport(OWNER, report("BBCA"));
 
     const response = await POST(request("Harga BBCA sekarang?", OWNER));
     const body = await response.json();
@@ -111,16 +124,14 @@ describe("/api/qa active report", () => {
   });
 
   it("does not use another owner's session report", async () => {
-    await createSession(OWNER, SESSION);
-    await storeSessionReport(OWNER, SESSION, report("BBCA"));
+    await bindReport(OWNER, report("BBCA"));
 
     const response = await POST(request("Harga BBCA sekarang?", OTHER_OWNER));
     expect(response.status).toBe(400);
   });
 
   it("lets the session report win over a same-symbol client report", async () => {
-    await createSession(OWNER, SESSION);
-    await storeSessionReport(OWNER, SESSION, report("BBCA", "Stored Bank"));
+    await bindReport(OWNER, report("BBCA", "Stored Bank"));
 
     await POST(
       request("Harga BBCA sekarang?", OWNER, report("BBCA", "Client Bank"))
@@ -130,9 +141,19 @@ describe("/api/qa active report", () => {
     expect(mocks.prompts[0]).not.toContain("Client Bank");
   });
 
+  it("normalizes lowercase and .JK symbols before comparing", async () => {
+    await bindReport(OWNER, report("BBCA", "Stored Bank"));
+
+    await POST(
+      request("Harga BBCA sekarang?", OWNER, report("bbca", "Client Bank"))
+    );
+
+    expect(mocks.prompts[0]).toContain("Stored Bank");
+    expect(mocks.prompts[0]).not.toContain("Client Bank");
+  });
+
   it("rebinds a new symbol with a client report", async () => {
-    await createSession(OWNER, SESSION);
-    await storeSessionReport(OWNER, SESSION, report("BBCA"));
+    await bindReport(OWNER, report("BBCA"));
 
     const response = await POST(
       request("Harga BBRI sekarang?", OWNER, report("BBRI"))

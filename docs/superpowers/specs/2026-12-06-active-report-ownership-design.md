@@ -64,12 +64,13 @@ The value is a `CompanyIntelligenceReport`, TTL 7 days. `activeReportId` is a de
 1. Read owner cookie/sessionId.
 2. Injection/advice guards.
 3. Load active report from the session report store.
-4. Resolve report:
-   - session report if present and same symbol;
-   - otherwise client report only if the session has no active report;
+4. Resolve report with normalized symbols:
+   - session report if present, valid, and same symbol as the client report;
+   - client report if the session has no report or the client explicitly switches symbol;
    - otherwise reject with 400.
-5. If a client report is used as compatibility fallback, store it and bind it to the session.
+5. If a client report is used for an explicit switch/compatibility fallback, store it and bind it to the session.
 6. Symbol change resets issuer-specific history and rebinds the report.
+7. An orphaned report without a matching `activeReportId` is ignored and deleted.
 7. Continue theory/report path as before.
 
 ## 5. Isolation and safety

@@ -8,6 +8,7 @@ import {
   newOwnerId,
   newSessionId,
 } from "@/lib/session/store";
+import { deleteSessionReport } from "@/lib/session/report";
 
 const SESSION_ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
 
@@ -71,5 +72,6 @@ export async function DELETE(request: NextRequest): Promise<NextResponse> {
   }
 
   await deleteSession(ownerId, sessionId);
+  await deleteSessionReport(ownerId, sessionId);
   return NextResponse.json({ success: true, deleted: true });
 }

@@ -30,10 +30,19 @@
 
 | Check | Result |
 |---|---|
-| `npm test` | 399 passing / 81 files |
+| `npm test` | 401 passing / 81 files |
 | `npx tsc --noEmit` | clean |
 | `npm run lint` | 0 errors; existing warnings only |
 | `npm run build` | succeeds |
+
+## Review fixes
+
+- [x] Normalize symbols (`.JK`, case) before session/client comparison.
+- [x] Validate stored report envelope and `activeReportId` before using it.
+- [x] Delete orphaned session reports when they do not match the session.
+- [x] Delete the session report when `/api/sessions/current` deletes a session.
+- [x] Add lowercase/.JK same-symbol and session-delete report tests.
+- [x] Update slice spec wording for explicit symbol switching.
 
 ## Remaining Context Engine work
 

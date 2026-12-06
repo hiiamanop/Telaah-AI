@@ -14,7 +14,12 @@ import { RATE_LIMIT_RULES, guardRateLimit } from "@/lib/security/rate-limit";
 import { CompanyIntelligenceReport } from "@/lib/agent/types";
 import { extractValuationMultiples } from "@/lib/sectors/types";
 import { getOwnerId, setOwnerCookie } from "@/lib/session/cookie";
-import { getSessionReport, storeSessionReport } from "@/lib/session/report";
+import {
+  deleteSessionReport,
+  getSessionReport,
+  reportIdFor,
+  storeSessionReport,
+} from "@/lib/session/report";
 import { answerTheoryQuestion } from "@/lib/theory/answer";
 import {
   appendSessionMessages,
@@ -25,6 +30,10 @@ import {
   resetSession,
   saveSession,
 } from "@/lib/session/store";
+
+function normalizeSymbol(value: string): string {
+  return value.toUpperCase().replace(/\.JK$/, "");
+}
 
 function isReportEnvelope(
   value: unknown
@@ -84,12 +93,25 @@ export async function POST(req: NextRequest) {
     const storedSession = await getSession(ownerId, sessionId);
     let session = storedSession ?? (await createSession(ownerId, sessionId));
 
-    const storedReport = await getSessionReport(ownerId, sessionId);
+    const rawStoredReport = await getSessionReport(ownerId, sessionId);
+    const storedReport =
+      rawStoredReport &&
+      isReportEnvelope(rawStoredReport) &&
+      session.activeReportId === reportIdFor(rawStoredReport)
+        ? rawStoredReport
+        : null;
+    if (rawStoredReport && !storedReport) {
+      await deleteSessionReport(ownerId, sessionId);
+    }
+
     const clientReport = isReportEnvelope(report) ? report : null;
-    if (
-      storedReport &&
-      (!clientReport || clientReport.symbol === storedReport.symbol)
-    ) {
+    const storedSymbol = storedReport
+      ? normalizeSymbol(storedReport.symbol)
+      : null;
+    const clientSymbol = clientReport
+      ? normalizeSymbol(clientReport.symbol)
+      : null;
+    if (storedReport && (!clientReport || clientSymbol === storedSymbol)) {
       report = storedReport;
     } else if (clientReport) {
       report = clientReport;
@@ -105,7 +127,8 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const symbol = report.symbol.toUpperCase();
+    const symbol = normalizeSymbol(report.symbol);
+    report = { ...report, symbol };
     if (session.activeSymbol && session.activeSymbol !== symbol) {
       session = await resetSession(ownerId, sessionId, symbol);
     } else if (!session.activeSymbol) {
@@ -117,7 +140,7 @@ export async function POST(req: NextRequest) {
 
     if (
       !storedReport ||
-      storedReport.symbol !== symbol ||
+      normalizeSymbol(storedReport.symbol) !== symbol ||
       session.activeReportId === null
     ) {
       const activeReportId = await storeSessionReport(

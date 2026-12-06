@@ -20,11 +20,15 @@ import {
   isIndexableAnnouncement,
   listIdxAnnouncements,
 } from "../src/lib/rag/idx-filings";
+import type { ScraperAnnouncement } from "../src/lib/market/scraper-client";
 
 const SPARSE_INDEX_PATH = path.join("data", "rag_index", "bm25.json");
+const DEFAULT_SYMBOLS = ["BBCA", "TLKM", "BUMI", "GOTO", "ADRO"];
 
 interface CliOptions {
   symbol?: string;
+  symbols?: string[];
+  all: boolean;
   days: number;
   limit: number;
   dryRun: boolean;
@@ -33,6 +37,7 @@ interface CliOptions {
 
 function parseArgs(argv: string[]): CliOptions {
   const options: CliOptions = {
+    all: false,
     days: 365,
     limit: 30,
     dryRun: false,
@@ -41,6 +46,14 @@ function parseArgs(argv: string[]): CliOptions {
   for (const arg of argv) {
     if (arg.startsWith("--symbol=")) {
       options.symbol = arg.split("=")[1]?.toUpperCase();
+    } else if (arg.startsWith("--symbols=")) {
+      options.symbols = arg
+        .split("=")[1]
+        .split(",")
+        .map((value) => value.trim().toUpperCase())
+        .filter(Boolean);
+    } else if (arg === "--all") {
+      options.all = true;
     } else if (arg.startsWith("--days=")) {
       const value = Number(arg.split("=")[1]);
       if (Number.isInteger(value) && value > 0) options.days = value;
@@ -62,14 +75,18 @@ function printHelp(): void {
 Usage:
   npm run rag:index -- --symbol=BBCA
   npm run rag:index -- --symbol=BBCA --dry-run
-  npm run rag:index -- --symbol=BBCA --limit=5 --rebuild
+  npm run rag:index -- --symbols=BBCA,TLKM --limit=20
+  npm run rag:index -- --all --rebuild
 
 Options:
-  --symbol=<ticker>   IDX symbol to index (required)
-  --days=<n>          Announcement lookback window (default 365)
-  --limit=<n>         Maximum documents to index (default 30)
-  --dry-run           List announcements without fetching or indexing
-  --rebuild           Ignore the saved BM25 snapshot and rebuild sparse state
+  --symbol=<ticker>    One IDX symbol to index
+  --symbols=<a,b,...>  Several symbols in one run
+  --all                BBCA, TLKM, BUMI, GOTO, ADRO
+  --days=<n>           Announcement lookback window (default 365)
+  --limit=<n>          Maximum documents per symbol (default 30)
+  --dry-run            List announcements without fetching or indexing
+  --rebuild            Delete the dense collection and rebuild sparse+dense
+                       from scratch; requires --all or --symbols
 
 Environment:
   SCRAPER_URL           IDX scraper URL
@@ -80,10 +97,25 @@ The sparse BM25 snapshot is written to data/rag_index/bm25.json.
 Dense vectors are written to the Qdrant collection telaah_document_chunks.`);
 }
 
+function resolvedSymbols(options: CliOptions): string[] {
+  if (options.all) return [...DEFAULT_SYMBOLS];
+  if (options.symbols && options.symbols.length > 0) return options.symbols;
+  if (options.symbol) return [options.symbol];
+  return [];
+}
+
 async function main(): Promise<void> {
   const options = parseArgs(process.argv.slice(2));
-  if (!options.symbol) {
+  const symbols = resolvedSymbols(options);
+  if (symbols.length === 0) {
     printHelp();
+    return;
+  }
+  if (options.rebuild && !options.all && !options.symbols) {
+    console.error(
+      "Use --all or --symbols with --rebuild; a single-symbol rebuild would drop the rest of the corpus."
+    );
+    process.exitCode = 1;
     return;
   }
   if (!process.env.SCRAPER_URL) {
@@ -92,35 +124,51 @@ async function main(): Promise<void> {
     return;
   }
 
-  const announcements = await listIdxAnnouncements(options.symbol, {
-    days: options.days,
-  });
-  const candidates = announcements
-    .filter(
-      (item) =>
-        item.attachment_url &&
-        item.id !== null &&
-        item.id !== undefined &&
-        isIndexableAnnouncement(item.title, item.category)
-    )
-    .sort(
-      (left, right) =>
-        announcementPriority(right.title, right.category) -
-          announcementPriority(left.title, left.category) ||
-        Date.parse(right.date ?? "") - Date.parse(left.date ?? "")
-    )
-    .slice(0, options.limit);
+  const candidatesBySymbol = new Map<string, ScraperAnnouncement[]>();
+  for (const symbol of symbols) {
+    const announcements = await listIdxAnnouncements(symbol, {
+      days: options.days,
+    });
+    const candidates = announcements
+      .filter(
+        (item) =>
+          item.attachment_url &&
+          item.id !== null &&
+          item.id !== undefined &&
+          isIndexableAnnouncement(item.title, item.category)
+      )
+      .sort(
+        (left, right) =>
+          announcementPriority(right.title, right.category) -
+            announcementPriority(left.title, left.category) ||
+          (Date.parse(right.date ?? "") || 0) -
+            (Date.parse(left.date ?? "") || 0)
+      )
+      .slice(0, options.limit);
+    candidatesBySymbol.set(symbol, candidates);
+    console.log(
+      `Found ${candidates.length} indexable announcements for ${symbol}.`
+    );
+  }
 
-  console.log(
-    `Found ${candidates.length} announcements with attachments for ${options.symbol}.`
-  );
   if (options.dryRun) {
-    for (const item of candidates) {
-      console.log(
-        `- ${item.date ?? "?"} [${item.category ?? "?"}] ${item.title} (${item.id})`
-      );
+    for (const symbol of symbols) {
+      console.log(`\n[${symbol}]`);
+      for (const item of candidatesBySymbol.get(symbol) ?? []) {
+        console.log(
+          `- ${item.date ?? "?"} [${item.category ?? "?"}] ${item.title} (${item.id})`
+        );
+      }
     }
     return;
+  }
+
+  for (const symbol of symbols) {
+    if ((candidatesBySymbol.get(symbol) ?? []).length === 0) {
+      console.error(`No indexable announcements found for ${symbol}.`);
+      process.exitCode = 1;
+      return;
+    }
   }
 
   if (!process.env.OPENROUTER_API_KEY) {
@@ -143,8 +191,15 @@ async function main(): Promise<void> {
   const dense = new QdrantDocumentStore();
   if (options.rebuild) {
     const deleted = await dense.deleteCollection();
+    if (deleted === "failed") {
+      console.error(
+        "Failed to delete the dense collection; aborting rebuild to avoid stale points."
+      );
+      process.exitCode = 1;
+      return;
+    }
     console.log(
-      deleted
+      deleted === "deleted"
         ? "Dense collection deleted for a clean rebuild."
         : "Dense collection was already absent."
     );
@@ -160,30 +215,56 @@ async function main(): Promise<void> {
   let denseIndexed = 0;
   let skipped = 0;
 
-  for (const announcement of candidates) {
-    const document = await fetchIdxFilingDocument(
-      options.symbol,
-      String(announcement.id),
-      { days: options.days }
-    );
-    if (!document) {
-      console.log(`- skipped unparsed: ${announcement.title}`);
-      continue;
+  for (const symbol of symbols) {
+    const candidates = candidatesBySymbol.get(symbol) ?? [];
+    let symbolDocuments = 0;
+    let symbolChunks = 0;
+    let symbolDense = 0;
+    for (const announcement of candidates) {
+      const document = await fetchIdxFilingDocument(
+        symbol,
+        String(announcement.id),
+        { days: options.days }
+      );
+      if (!document) {
+        console.log(`- skipped unparsed: ${announcement.title}`);
+        continue;
+      }
+      const documentChunks = chunkDocument(document);
+      if (documentChunks.length === 0) {
+        console.log(`- skipped empty: ${announcement.title}`);
+        continue;
+      }
+      const result = await index.indexChunks(documentChunks);
+      symbolDocuments += 1;
+      symbolChunks += documentChunks.length;
+      symbolDense += result.denseIndexed;
+      documents += 1;
+      chunks += documentChunks.length;
+      denseIndexed += result.denseIndexed;
+      skipped += result.skipped;
+      console.log(
+        `- ${symbol} ${document.id}: ${documentChunks.length} chunks ` +
+          `(dense ${result.denseIndexed}, skipped ${result.skipped})`
+      );
     }
-    const documentChunks = chunkDocument(document);
-    if (documentChunks.length === 0) {
-      console.log(`- skipped empty: ${announcement.title}`);
-      continue;
+    if (symbolChunks === 0 || symbolDense === 0) {
+      console.error(
+        `Aborting: ${symbol} produced ${symbolChunks} chunks and ${symbolDense} dense vectors.`
+      );
+      process.exitCode = 1;
+      return;
     }
-    const result = await index.indexChunks(documentChunks);
-    documents += 1;
-    chunks += documentChunks.length;
-    denseIndexed += result.denseIndexed;
-    skipped += result.skipped;
     console.log(
-      `- indexed ${document.id}: ${documentChunks.length} chunks ` +
-        `(dense ${result.denseIndexed}, skipped ${result.skipped})`
+      `[${symbol}] indexed ${symbolDocuments} documents, ${symbolChunks} chunks ` +
+        `(${symbolDense} dense).`
     );
+  }
+
+  if (documents === 0 || denseIndexed === 0) {
+    console.error("Aborting: no documents or dense vectors were written.");
+    process.exitCode = 1;
+    return;
   }
 
   fs.mkdirSync(path.dirname(SPARSE_INDEX_PATH), { recursive: true });
@@ -194,7 +275,7 @@ async function main(): Promise<void> {
 
   console.log(
     `\nIndexed ${documents} documents, ${chunks} chunks ` +
-      `(${denseIndexed} dense, ${skipped} skipped).`
+      `(${denseIndexed} dense, ${skipped} skipped) across ${symbols.length} symbols.`
   );
   console.log(`Sparse index: ${SPARSE_INDEX_PATH}`);
 }

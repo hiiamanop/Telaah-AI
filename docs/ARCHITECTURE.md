@@ -129,7 +129,7 @@ BM25 snapshots · market file cache · optional durable session DB
 | Session store | Partial: owner/session store split into meta, messages, and display keys with atomic multi-key CAS, metadata-only list, bounded display, lazy legacy migration; binary image storage pending |
 | Fine-tuning | Planned; base model is used today |
 | Deployment | Podman pod: app, Redis, Qdrant, scraper, Cloudflare Tunnel |
-| Tests | 537 passing in 96 files |
+| Tests | 539 passing in 96 files |
 | Live eval | 30/37 latest full run; 33/37 and 32/37 in prior runs |
 
 ---
@@ -246,14 +246,14 @@ It does not supply prices, flow, the latest financial statements, indicator valu
 
 ### 5.6 Document retrieval
 
-Document retrieval is used for narrative questions about an issuer. The index skips routine registry announcements, prioritises annual reports/statements/press releases/public expose, and uses intent-weighted reranking:
+Document retrieval is used for narrative questions about an issuer. The index skips routine registry announcements, prioritises annual reports/statements/press releases/public expose, and uses high-signal term-weighted reranking:
 
 ```text
 query
   → symbol/kind/date filter
   → dense + BM25 candidates (pool 50)
   → reciprocal rank fusion
-  → intent-weighted heuristic rerank
+  → high-signal term-weighted heuristic rerank
   → context assembly
 ```
 
@@ -911,7 +911,7 @@ Evaluation is offline and separate from the request path.
 
 The current implementation has:
 
-- 537 passing in 96 files;
+- 539 passing in 96 files;
 - clean typecheck;
 - zero lint errors;
 - theory corpus/chunking/store/retrieval/CLI foundation;

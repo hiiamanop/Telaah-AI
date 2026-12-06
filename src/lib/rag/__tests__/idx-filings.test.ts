@@ -103,6 +103,19 @@ describe("IDX filing adapter", () => {
         "Rencana Penyampaian Laporan Keuangan Kuartal III 2026"
       )
     ).toBe(false);
+    expect(isIndexableAnnouncement("Pergantian Direksi Perseroan")).toBe(
+      false
+    );
+    expect(
+      isIndexableAnnouncement("Perubahan Susunan Komisaris")
+    ).toBe(false);
+    expect(isIndexableAnnouncement("Pengunduran Diri Direktur")).toBe(false);
+    expect(
+      isIndexableAnnouncement("Pengalihan Saham Hasil Pembelian Kembali")
+    ).toBe(false);
+    expect(
+      isIndexableAnnouncement("Perubahan Kepemilikan Saham Perseroan")
+    ).toBe(false);
   });
 
   it("keeps narrative and financial documents", () => {

@@ -172,7 +172,7 @@ describe("Qdrant document store", () => {
       baseUrl: "http://qdrant.test",
       fetchImpl,
     });
-    expect(await store.deleteCollection()).toBe(true);
+    expect(await store.deleteCollection()).toBe("deleted");
     expect(
       calls.some(
         (call) =>
@@ -180,6 +180,23 @@ describe("Qdrant document store", () => {
           call.init?.method === "DELETE"
       )
     ).toBe(true);
+  });
+
+  it("reports an absent collection and a failed delete", async () => {
+    const absent = new QdrantDocumentStore({
+      baseUrl: "http://qdrant.test",
+      fetchImpl: (async () =>
+        ({ ok: false, status: 404 } as Response)) as typeof fetch,
+    });
+    expect(await absent.deleteCollection()).toBe("absent");
+
+    const failed = new QdrantDocumentStore({
+      baseUrl: "http://qdrant.test",
+      fetchImpl: (async () => {
+        throw new Error("offline");
+      }) as typeof fetch,
+    });
+    expect(await failed.deleteCollection()).toBe("failed");
   });
 
   it("deletes points by document hash", async () => {

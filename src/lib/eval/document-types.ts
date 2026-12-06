@@ -49,6 +49,22 @@ export interface DocumentEvalThresholds {
   numericGrounding: number;
 }
 
+export interface RetrievedDocumentSummary {
+  title: string;
+  section: string;
+  kind?: DocumentKind;
+  score: number;
+  matched: boolean;
+}
+
+export interface DocumentEvalMetadata {
+  mode?: "fixture" | "live";
+  gitSha?: string;
+  indexVersion?: string;
+  collection?: string;
+  chunks?: number;
+}
+
 export interface DocumentQuestionScore {
   id: string;
   category: DocumentCategory;
@@ -57,6 +73,7 @@ export interface DocumentQuestionScore {
   mrr: number;
   ndcgAtK: number;
   evidenceCoverage: number;
+  retrieved?: RetrievedDocumentSummary[];
   citationPrecision?: number;
   citationRecall?: number;
   numericGrounding?: number;
@@ -71,9 +88,9 @@ export interface DocumentEvalAverages {
   mrr: number;
   ndcgAtK: number;
   evidenceCoverage: number;
-  citationPrecision: number;
-  citationRecall: number;
-  numericGrounding: number;
+  citationPrecision?: number;
+  citationRecall?: number;
+  numericGrounding?: number;
 }
 
 export interface DocumentEvalSummary {
@@ -94,6 +111,7 @@ export interface DocumentCategorySummary {
 
 export interface DocumentEvalRun {
   generatedAt: string;
+  metadata?: DocumentEvalMetadata;
   questions: number;
   k: number;
   scores: DocumentQuestionScore[];

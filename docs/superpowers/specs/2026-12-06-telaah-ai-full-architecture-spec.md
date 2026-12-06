@@ -531,7 +531,7 @@ retrieval coverage, context coverage, numeric grounding, unit/currency/period co
 
 ### 19.3 Current baseline
 
-- 537 tests / 96 files at the document retrieval quality slice;
+- 539 tests / 96 files at the document retrieval quality slice;
 - clean typecheck and lint;
 - 37-question analysis eval: 30–33/37 across live runs;
 - document retrieval: 11/12 (BBCA margin remains a corpus gap);

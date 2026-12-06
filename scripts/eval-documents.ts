@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { execSync } from "node:child_process";
 
 if (fs.existsSync(".env")) {
   const env = fs.readFileSync(".env", "utf8");
@@ -21,7 +22,11 @@ import type {
   DocumentEvalQuestion,
   DocumentEvalRun,
 } from "../src/lib/eval/document-types";
-import { retrieveDocumentEvidence } from "../src/lib/rag/service";
+import { DOCUMENT_COLLECTION } from "../src/lib/rag/dense";
+import {
+  getDocumentIndexSummary,
+  retrieveDocumentEvidence,
+} from "../src/lib/rag/service";
 
 interface CliOptions {
   fixtures: boolean;
@@ -98,6 +103,16 @@ function filterQuestions(options: CliOptions): DocumentEvalQuestion[] {
   });
 }
 
+function gitSha(): string {
+  try {
+    return execSync("git rev-parse --short HEAD", {
+      encoding: "utf8",
+    }).trim();
+  } catch {
+    return "unknown";
+  }
+}
+
 function createLiveGenerator(k: number): DocumentEvalGenerator {
   return async (question) => {
     const started = Date.now();
@@ -171,6 +186,18 @@ async function main(): Promise<void> {
   const run = await runDocumentEvaluation(questions, generator, {
     k: options.k,
   });
+  if (options.live) {
+    const summary = getDocumentIndexSummary();
+    run.metadata = {
+      mode: "live",
+      gitSha: gitSha(),
+      indexVersion: summary.version,
+      collection: DOCUMENT_COLLECTION,
+      chunks: summary.chunks,
+    };
+  } else {
+    run.metadata = { mode: "fixture" };
+  }
   const files = writeReport(
     run,
     options.outDir,

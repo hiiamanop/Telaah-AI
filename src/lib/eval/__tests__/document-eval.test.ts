@@ -165,6 +165,39 @@ describe("document evaluation summaries", () => {
     ]);
   });
 
+  it("records retrieved summaries and marks unmeasured metrics", () => {
+    const relevant = makeDocument();
+    const irrelevant = makeDocument({
+      evidenceId: "doc_other",
+      section: "Ikhtisar",
+      text: "Pendapatan tumbuh.",
+    });
+    const score = scoreDocumentQuestion(
+      { ...QUESTION, id: "doc-risk-2" },
+      { documents: [irrelevant] }
+    );
+    expect(score.retrieved?.[0]).toMatchObject({
+      section: "Ikhtisar",
+      matched: false,
+    });
+
+    const run: DocumentEvalRun = {
+      generatedAt: "2026-12-05T00:00:00.000Z",
+      metadata: { mode: "live", chunks: 5871 },
+      questions: 1,
+      k: 5,
+      scores: [score],
+      summary: summarizeDocumentScores([score]),
+      byCategory: summarizeDocumentByCategory([score]),
+    };
+    const report = renderDocumentMarkdownReport(run);
+    expect(report).toContain("## Provenance");
+    expect(report).toContain("| Chunks | 5871 |");
+    expect(report).toContain("| Citation precision | n/a |");
+    expect(report).toContain("Retrieved:");
+    expect(report).toContain("no match");
+  });
+
   it("renders a markdown report with failures", () => {
     const fail = scoreDocumentQuestion(QUESTION, { documents: [] });
     const run: DocumentEvalRun = {

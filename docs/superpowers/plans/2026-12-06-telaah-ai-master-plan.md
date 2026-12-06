@@ -212,11 +212,13 @@ Active and completed slice plans:
 **Status:** Partial.
 
 ### 3.1 Document retrieval
-- [ ] BBCA margin/governance/segment coverage.
-- [ ] TLKM strategy/prospect documents.
-- [ ] BUMI news documents.
-- [ ] Chunking/metadata evaluation.
-- [ ] Rerank evaluation (heuristic vs LTR vs small cross-encoder).
+- [x] BBCA governance/segment coverage.
+- [ ] BBCA margin coverage (corpus gap: full annual-report MD&A not exposed).
+- [x] TLKM strategy/prospect documents.
+- [x] BUMI news documents.
+- [x] Chunking/heading evaluation (701 → 13 headings on the BBCA filing).
+- [x] Heuristic rerank evaluation; 6/12 → 11/12, Recall@5 91.7%.
+- [ ] Cross-encoder rerank (deferred).
 
 ### 3.2 Data freshness and normalization
 - [ ] Historical valuation snapshot store.
@@ -328,7 +330,7 @@ Completed:
 - context isolation eval: 13/13 offline + 5/5 live (PR #27);
 - session storage split: meta/messages/display keys, atomic multi-key CAS, metadata-only list, on-demand UI hydration; live 5/5 (PR #28, merged);
 - document retrieval quality: 6/12 → 11/12; heading/index/rerank fixes; 5,871 chunks; index rebuilt on `webos`;
-- 537 tests / 96 files, tsc clean, lint clean, build passing.
+- 539 tests / 96 files, tsc clean, lint clean, build passing.
 
 Remaining:
 - fresh review/PR for document retrieval quality;

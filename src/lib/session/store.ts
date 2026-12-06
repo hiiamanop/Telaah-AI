@@ -163,6 +163,7 @@ export async function createSession(
     activeReportId: null,
     summary: "",
     messages: [],
+    displayMessages: [],
     claims: [],
     preferences: {},
     discoverable: options.discoverable ?? true,
@@ -298,6 +299,7 @@ export function applyActiveSymbol(
     activeReportId: null,
     summary: "",
     messages: [],
+    displayMessages: [],
     claims: [],
   };
 }
@@ -313,6 +315,7 @@ export async function resetSession(
     activeReportId: null,
     summary: "",
     messages: [],
+    displayMessages: [],
     claims: [],
   });
 

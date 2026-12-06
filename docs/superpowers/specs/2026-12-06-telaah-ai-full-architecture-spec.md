@@ -525,7 +525,7 @@ retrieval coverage, context coverage, numeric grounding, unit/currency/period co
 
 ### 19.3 Current baseline
 
-- 457 tests / 88 files at the server-owned-history slice;
+- 477 tests / 91 files at the rich-display slice;
 - clean typecheck and lint;
 - 37-question analysis eval: 30–33/37 across live runs;
 - document retrieval: 6/12;
@@ -602,7 +602,8 @@ Operational gaps:
 - active-report ownership for the text path (implemented);
 - image/legacy active-report ownership and server-issued new-chat IDs (implemented);
 - server-owned chat list/text history (implemented);
-- rich card/image server persistence (planned);
+- bounded rich card/image persistence (implemented);
+- binary/object image storage (planned);
 - analysis-cache scoping and session-write CAS (implemented).
 
 ### Phase 2 — Theory knowledge

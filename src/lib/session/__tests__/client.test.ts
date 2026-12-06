@@ -4,6 +4,8 @@ import {
   deleteAllServerSessions,
   deleteServerSession,
   fetchServerSessions,
+  fetchSessionDisplay,
+  saveSessionDisplay,
 } from "../client";
 
 function jsonResponse(body: unknown, status = 200): Response {
@@ -136,5 +138,57 @@ describe("deleteAllServerSessions", () => {
     expect(fetcher).toHaveBeenCalledWith("/api/sessions", {
       method: "DELETE",
     });
+  });
+});
+
+describe("session display client", () => {
+  it("fetches and sanitizes the display", async () => {
+    const fetcher = vi.fn(async () =>
+      jsonResponse({
+        displayMessages: [
+          {
+            id: "m1",
+            sender: "assistant",
+            text: "Halo",
+            timestamp: "13:55",
+            stockCard: { symbol: "BBCA" },
+            isLoading: true,
+          },
+        ],
+      })
+    );
+    const messages = await fetchSessionDisplay("chat_a", fetcher);
+    expect(messages).toHaveLength(1);
+    expect(messages[0].stockCard?.symbol).toBe("BBCA");
+    expect(messages[0]).not.toHaveProperty("isLoading");
+    expect(fetcher).toHaveBeenCalledWith(
+      "/api/sessions/current/display?sessionId=chat_a",
+      { method: "GET" }
+    );
+  });
+
+  it("saves the display snapshot", async () => {
+    const fetcher = vi.fn(async () => jsonResponse({ success: true }));
+    const display = [
+      {
+        id: "m1",
+        sender: "assistant" as const,
+        text: "Halo",
+        timestamp: "13:55",
+      },
+    ];
+    await expect(
+      saveSessionDisplay("chat_a", display, fetcher)
+    ).resolves.toBe(true);
+    expect(fetcher).toHaveBeenCalledWith(
+      "/api/sessions/current/display",
+      expect.objectContaining({
+        method: "PUT",
+        body: JSON.stringify({
+          sessionId: "chat_a",
+          displayMessages: display,
+        }),
+      })
+    );
   });
 });

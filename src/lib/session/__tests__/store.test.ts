@@ -165,6 +165,27 @@ describe("session store", () => {
     expect(reset.messages).toEqual([]);
   });
 
+  it("clears display messages on a real symbol change", async () => {
+    const created = await createSession(OWNER, SESSION);
+    const withDisplay = await saveSession({
+      ...created,
+      activeSymbol: "BBCA",
+      displayMessages: [
+        {
+          id: "m1",
+          sender: "assistant",
+          text: "Ringkasan",
+          timestamp: "13:55",
+          stockCard: { symbol: "BBCA" },
+        },
+      ],
+    });
+    expect(withDisplay.displayMessages).toHaveLength(1);
+
+    const reset = await resetSession(OWNER, SESSION, "BBRI");
+    expect(reset.displayMessages).toEqual([]);
+  });
+
   it("does not clear messages when applying the same active symbol", async () => {
     const created = await createSession(OWNER, SESSION);
     const populated = {

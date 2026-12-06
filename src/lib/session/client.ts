@@ -1,4 +1,9 @@
-import type { SessionMessage, SessionSummary } from "./types";
+import { sanitizeDisplayMessages } from "./display";
+import type {
+  DisplayMessage,
+  SessionMessage,
+  SessionSummary,
+} from "./types";
 
 const SESSION_ID_PATTERN = /^chat_[A-Za-z0-9_-]{1,64}$/;
 
@@ -67,6 +72,41 @@ export async function deleteServerSession(
       `/api/sessions/current?sessionId=${encodeURIComponent(sessionId)}`,
       { method: "DELETE" }
     );
+    return response.ok;
+  } catch {
+    return false;
+  }
+}
+
+export async function fetchSessionDisplay(
+  sessionId: string,
+  fetcher: SessionFetch = fetch
+): Promise<DisplayMessage[]> {
+  try {
+    const response = await fetcher(
+      `/api/sessions/current/display?sessionId=${encodeURIComponent(sessionId)}`,
+      { method: "GET" }
+    );
+    if (!response.ok) return [];
+    const data = (await response.json()) as { displayMessages?: unknown };
+    const sanitized = sanitizeDisplayMessages(data.displayMessages);
+    return sanitized.ok ? sanitized.messages : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function saveSessionDisplay(
+  sessionId: string,
+  displayMessages: DisplayMessage[],
+  fetcher: SessionFetch = fetch
+): Promise<boolean> {
+  try {
+    const response = await fetcher("/api/sessions/current/display", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ sessionId, displayMessages }),
+    });
     return response.ok;
   } catch {
     return false;

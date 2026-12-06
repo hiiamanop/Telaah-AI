@@ -28,12 +28,19 @@ import {
   deleteAllServerSessions,
   deleteServerSession,
   fetchServerSessions,
+  fetchSessionDisplay,
+  saveSessionDisplay,
 } from "@/lib/session/client";
 import {
   mergeServerSessions,
   pickHydratedActiveSession,
   removeChatSession,
 } from "@/components/chat/history-merge";
+import {
+  fromDisplayMessages,
+  shouldUseServerDisplay,
+  toDisplayMessages,
+} from "@/components/chat/display";
 import { AnalysisMode, CompanyIntelligenceReport } from "@/lib/agent/types";
 import { extractValuationMultiples } from "@/lib/sectors/types";
 import { searchEmiten, IDXCompany } from "@/lib/sectors/companies";
@@ -301,6 +308,7 @@ export default function Home() {
       if (first) {
         setActiveChatSession(first.id);
         setMessages(first.messages);
+        void hydrateSessionDisplay(first.id, first.messages);
         setReport(first.report ?? null);
         if (typeof window !== "undefined") {
           const url = new URL(window.location.href);
@@ -367,6 +375,26 @@ export default function Home() {
       return currentId;
     }
     return createChatSession();
+  };
+
+  const hydrateSessionDisplay = async (
+    sessionId: string,
+    fallbackMessages: ChatMessage[]
+  ) => {
+    const display = await fetchSessionDisplay(sessionId);
+    if (display.length === 0) return;
+    const richMessages = fromDisplayMessages(display);
+    if (!shouldUseServerDisplay(richMessages, fallbackMessages)) return;
+
+    const updated = sessionsRef.current.map((session) =>
+      session.id === sessionId
+        ? { ...session, messages: richMessages }
+        : session
+    );
+    persistSessions(updated);
+    if (activeSessionIdRef.current === sessionId) {
+      setMessages(richMessages);
+    }
   };
 
   // Copilot contextual chat khusus emiten aktif di kanvas
@@ -470,6 +498,7 @@ export default function Home() {
     if (session) {
       setActiveChatSession(session.id);
       setMessages(session.messages);
+      void hydrateSessionDisplay(session.id, session.messages);
       setReport(
         session.report && isReportCacheCompatible(session.report)
           ? session.report
@@ -809,6 +838,15 @@ export default function Home() {
     }
 
     persistSessions(currentList);
+    const updatedSession = currentList.find(
+      (session) => session.id === currentId
+    );
+    if (updatedSession) {
+      void saveSessionDisplay(
+        currentId,
+        toDisplayMessages(updatedSession.messages)
+      );
+    }
 
     if (
       typeof window !== "undefined" &&

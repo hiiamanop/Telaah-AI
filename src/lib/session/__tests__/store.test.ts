@@ -33,12 +33,14 @@ vi.mock("@/lib/storage/json-cache", () => ({
 }));
 
 import {
+  MAX_SESSION_INDEX_ENTRIES,
   SessionConflictError,
   appendSessionMessages,
   applyActiveSymbol,
   createSession,
   deleteSession,
   getSession,
+  listSessionSummaries,
   newOwnerId,
   newSessionId,
   resetSession,
@@ -47,10 +49,15 @@ import {
 
 const OWNER = "11111111-1111-4111-8111-111111111111";
 const SESSION = "chat_1001";
+const INDEX_OWNER = "33333333-3333-4333-8333-333333333333";
+const INDEX_SESSIONS = ["chat_index_1", "chat_index_2"];
 
 beforeEach(async () => {
   casState.conflicts = 0;
   await deleteSession(OWNER, SESSION);
+  await Promise.all(
+    INDEX_SESSIONS.map((id) => deleteSession(INDEX_OWNER, id))
+  );
 });
 
 describe("session store", () => {
@@ -184,6 +191,63 @@ describe("session store", () => {
     expect(changed.summary).toBe("");
     expect(changed.claims).toEqual([]);
     expect(changed.activeReportId).toBeNull();
+  });
+
+  it("lists newest-first summaries with a derived title", async () => {
+    await createSession(INDEX_OWNER, INDEX_SESSIONS[0]);
+    await appendSessionMessages(INDEX_OWNER, INDEX_SESSIONS[0], [
+      { role: "user", text: "Pertanyaan pertama", at: "2026-12-06T00:00:00.000Z" },
+    ]);
+    await createSession(INDEX_OWNER, INDEX_SESSIONS[1]);
+
+    const summaries = await listSessionSummaries(INDEX_OWNER);
+    expect(summaries.map((summary) => summary.id)).toEqual([
+      INDEX_SESSIONS[1],
+      INDEX_SESSIONS[0],
+    ]);
+    expect(
+      summaries.find((summary) => summary.id === INDEX_SESSIONS[0])?.title
+    ).toBe("Pertanyaan pertama");
+  });
+
+  it("isolates the session index by owner", async () => {
+    await createSession(INDEX_OWNER, "chat_index_shared");
+    await createSession(OWNER, "chat_index_shared");
+
+    expect(
+      (await listSessionSummaries(INDEX_OWNER)).map((summary) => summary.id)
+    ).toEqual(["chat_index_shared"]);
+    expect(
+      (await listSessionSummaries(OWNER)).map((summary) => summary.id)
+    ).toEqual(["chat_index_shared"]);
+
+    await deleteSession(INDEX_OWNER, "chat_index_shared");
+    await deleteSession(OWNER, "chat_index_shared");
+  });
+
+  it("removes deleted sessions from the index", async () => {
+    await createSession(INDEX_OWNER, INDEX_SESSIONS[0]);
+    await createSession(INDEX_OWNER, INDEX_SESSIONS[1]);
+    await deleteSession(INDEX_OWNER, INDEX_SESSIONS[0]);
+
+    const summaries = await listSessionSummaries(INDEX_OWNER);
+    expect(summaries.map((summary) => summary.id)).toEqual([
+      INDEX_SESSIONS[1],
+    ]);
+  });
+
+  it("caps the index at the configured maximum", async () => {
+    const capOwner = "44444444-4444-4444-8444-444444444444";
+    for (let index = 0; index <= MAX_SESSION_INDEX_ENTRIES; index += 1) {
+      await createSession(capOwner, `chat_cap_${index}`);
+    }
+
+    const summaries = await listSessionSummaries(capOwner);
+    expect(summaries).toHaveLength(MAX_SESSION_INDEX_ENTRIES);
+    expect(summaries[0].id).toBe(`chat_cap_${MAX_SESSION_INDEX_ENTRIES}`);
+    expect(summaries.some((summary) => summary.id === "chat_cap_0")).toBe(
+      false
+    );
   });
 
   it("deletes only the requested owner/session pair", async () => {

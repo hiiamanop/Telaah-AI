@@ -20,3 +20,16 @@ export interface SessionContext {
   updatedAt: string;
   expiresAt: string;
 }
+
+export interface SessionIndex {
+  ids: string[];
+}
+
+export interface SessionSummary {
+  id: string;
+  activeSymbol: string | null;
+  createdAt: string;
+  updatedAt: string;
+  title: string;
+  messages: SessionMessage[];
+}

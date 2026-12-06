@@ -523,7 +523,7 @@ retrieval coverage, context coverage, numeric grounding, unit/currency/period co
 
 ### 19.3 Current baseline
 
-- 431 tests / 86 files at the server-session-ids slice;
+- 444 tests / 88 files at the server-owned-history slice;
 - clean typecheck and lint;
 - 37-question analysis eval: 30–33/37 across live runs;
 - document retrieval: 6/12;
@@ -599,7 +599,8 @@ Operational gaps:
 - QA history isolation (implemented);
 - active-report ownership for the text path (implemented);
 - image/legacy active-report ownership and server-issued new-chat IDs (implemented);
-- server-owned chat history/list hydration (planned);
+- server-owned chat list/text history (implemented);
+- rich card/image server persistence (planned);
 - analysis-cache scoping and session-write CAS (implemented).
 
 ### Phase 2 — Theory knowledge

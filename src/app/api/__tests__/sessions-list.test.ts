@@ -1,0 +1,90 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { NextRequest } from "next/server";
+import { SESSION_COOKIE_NAME, signOwnerCookie } from "@/lib/session/cookie";
+import {
+  appendSessionMessages,
+  createSession,
+  deleteSession,
+} from "@/lib/session/store";
+
+const memoryCache = vi.hoisted(() => new Map<string, unknown>());
+vi.mock("@/lib/storage/json-cache", () => ({
+  cacheGet: async (key: string) => memoryCache.get(key) ?? null,
+  cacheSet: async (key: string, value: unknown) => {
+    memoryCache.set(key, value);
+  },
+  cacheDel: async (key: string) => {
+    memoryCache.delete(key);
+  },
+  cacheSetIfAbsent: async (key: string, value: unknown) => {
+    if (memoryCache.has(key)) return false;
+    memoryCache.set(key, value);
+    return true;
+  },
+  cacheCompareAndSet: async (
+    key: string,
+    expected: unknown,
+    next: unknown
+  ) => {
+    const current = memoryCache.get(key);
+    if (current === undefined) return "missing";
+    if (JSON.stringify(current) !== JSON.stringify(expected)) return "conflict";
+    memoryCache.set(key, next);
+    return "ok";
+  },
+}));
+
+import { GET } from "../sessions/route";
+
+const OWNER = "55555555-5555-4555-8555-555555555555";
+const OTHER_OWNER = "66666666-6666-4666-8666-666666666666";
+const SECRET = "test-secret";
+process.env.SESSION_SECRET = SECRET;
+
+function request(owner?: string): NextRequest {
+  return new NextRequest("http://localhost/api/sessions", {
+    method: "GET",
+    headers: owner
+      ? { cookie: `${SESSION_COOKIE_NAME}=${signOwnerCookie(owner, SECRET)}` }
+      : undefined,
+  });
+}
+
+beforeEach(async () => {
+  for (const id of ["chat_a", "chat_b"]) {
+    await deleteSession(OWNER, id);
+    await deleteSession(OTHER_OWNER, id);
+  }
+});
+
+describe("GET /api/sessions", () => {
+  it("returns safe, owner-scoped summaries newest first", async () => {
+    await createSession(OWNER, "chat_a");
+    await appendSessionMessages(OWNER, "chat_a", [
+      { role: "user", text: "Analisis BBCA", at: "2026-12-06T00:00:00.000Z" },
+    ]);
+    await createSession(OWNER, "chat_b");
+    await createSession(OTHER_OWNER, "chat_a");
+
+    const response = await GET(request(OWNER));
+    const body = await response.json();
+    expect(response.status).toBe(200);
+    expect(body.sessions.map((session: { id: string }) => session.id)).toEqual([
+      "chat_b",
+      "chat_a",
+    ]);
+    expect(body.sessions[1].title).toBe("Analisis BBCA");
+    expect(body.sessions[0]).not.toHaveProperty("ownerId");
+    expect(body.sessions[0]).not.toHaveProperty("expiresAt");
+    expect(body.sessions[0]).not.toHaveProperty("claims");
+    expect(body.sessions[0]).not.toHaveProperty("preferences");
+  });
+
+  it("returns an empty list without an owner cookie", async () => {
+    await createSession(OWNER, "chat_a");
+    const response = await GET(request());
+    const body = await response.json();
+    expect(response.status).toBe(200);
+    expect(body.sessions).toEqual([]);
+  });
+});

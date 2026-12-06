@@ -23,7 +23,11 @@ import { DividendCalculatorModal } from "@/components/retail/DividendCalculatorM
 import { ShareAlphaCardModal } from "@/components/retail/ShareAlphaCardModal";
 import { TradingPlanModal } from "@/components/retail/TradingPlanModal";
 import { ChatMessage, ChatSession } from "@/components/chat/types";
-import { createServerSessionId } from "@/lib/session/client";
+import {
+  createServerSessionId,
+  fetchServerSessions,
+} from "@/lib/session/client";
+import { mergeServerSessions } from "@/components/chat/history-merge";
 import { AnalysisMode, CompanyIntelligenceReport } from "@/lib/agent/types";
 import { extractValuationMultiples } from "@/lib/sectors/types";
 import { searchEmiten, IDXCompany } from "@/lib/sectors/companies";
@@ -263,6 +267,41 @@ export default function Home() {
     };
     window.addEventListener("telaah:sessions", syncSessions);
     return () => window.removeEventListener("telaah:sessions", syncSessions);
+  }, []);
+
+  // Hydrate the session list from the server; local entries remain the rich
+  // display cache for cards/images.
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const serverSessions = await fetchServerSessions();
+      if (cancelled || serverSessions.length === 0) return;
+      const merged = mergeServerSessions(
+        serverSessions,
+        sessionsRef.current
+      );
+      persistSessions(merged);
+      if (!activeSessionIdRef.current && merged[0]) {
+        const first = merged[0];
+        setActiveChatSession(first.id);
+        setMessages(first.messages);
+        setReport(first.report ?? null);
+        if (typeof window !== "undefined") {
+          const url = new URL(window.location.href);
+          if (
+            !url.searchParams.has("symbol") &&
+            url.searchParams.get("session") !== first.id
+          ) {
+            url.searchParams.set("session", first.id);
+            url.searchParams.delete("newChat");
+            window.history.replaceState(null, "", url.toString());
+          }
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   // Handle URL ?symbol= query parameter (e.g. redirected from Watchlist)

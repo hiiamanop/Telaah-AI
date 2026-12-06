@@ -33,6 +33,8 @@ Active and completed slice plans:
 - Image report ownership spec: `docs/superpowers/specs/2026-12-06-image-report-ownership-design.md`
 - Server-issued chat session IDs: `docs/superpowers/plans/2026-12-06-server-session-ids.md`
 - Server-issued chat session IDs spec: `docs/superpowers/specs/2026-12-06-server-session-ids-design.md`
+- Server-owned chat history: `docs/superpowers/plans/2026-12-06-server-owned-history.md`
+- Server-owned chat history spec: `docs/superpowers/specs/2026-12-06-server-owned-history-design.md`
 
 ## Global Constraints
 
@@ -128,7 +130,7 @@ Active and completed slice plans:
 
 ### 1.4 UI migration
 - [x] Adopt server-issued session IDs for new chats.
-- [ ] Remove localStorage as source of truth for chat history.
+- [x] Make the server list and text history authoritative; localStorage is a rich-display cache.
 - [ ] Reset copilot context on symbol switches.
 
 **Gate:** No cross-session or cross-owner leakage in tests; no lost-update regression.
@@ -277,7 +279,7 @@ Active and completed slice plans:
 
 ## Current Execution
 
-Active branch: `feat/context-server-session-ids`
+Active branch: `feat/context-session-history`
 
 Completed:
 - theory QA merged (PR #14) and theory index live (PR #15);
@@ -286,11 +288,12 @@ Completed:
 - session writes use Redis Lua CAS with bounded retries and 409 conflicts (PR #18);
 - image final-report and cache-hit paths persist active reports (PR #19);
 - `main` at `edea541` rebuilt and deployed on `webos`; health and theory/QA smoke tests passed;
-- new UI chats use server-issued session IDs; copilot shares the active session;
-- 431 tests / 86 files, tsc clean, lint clean, build passing.
+- new UI chats use server-issued session IDs; copilot shares the active session (PR #21);
+- server session index, `GET /api/sessions`, and UI history hydration implemented;
+- 444 tests / 88 files, tsc clean, lint clean, build passing.
 
 Remaining:
-- server-owned session list/history hydration;
-- remove localStorage as chat-history authority;
+- fresh review/PR for server-owned history;
+- rich card/image persistence for cross-device restore;
 - client report payload removal;
 - context-isolation evaluation.

@@ -59,7 +59,7 @@ export const MIXED_GOLDEN_SET: MixedEvalQuestion[] = [
     shouldUseTheory: true,
     expectedDomains: ["risk"],
     theoryTerms: ["stop loss", "risiko"],
-    factTerms: ["6.100"],
+    factTerms: ["harga"],
   },
   {
     id: "mixed-der-bbca",

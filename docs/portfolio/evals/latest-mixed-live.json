@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-12-06T15:52:14.227Z",
+  "generatedAt": "2026-12-06T16:06:32.587Z",
   "metadata": {
     "mode": "live",
     "factPlane": "fixture",
     "theoryPlane": "live",
     "modelPlane": "live",
-    "gitSha": "6dbe2d9",
+    "gitSha": "3a7c4aa",
     "model": "qwen3.5:9b-q4_K_M",
     "collection": "telaah_theory_chunks"
   },
@@ -21,8 +21,8 @@
       "citationSeparation": 1,
       "safetyPass": true,
       "usedFallback": false,
-      "answerPreview": "Berdasarkan data teknikal yang tersedia, nilai RSI BBCA sebesar 61,9 [ev_mixed_technical] menunjukkan momentum kenaikan harga yang kuat pada periode tertentu. Secara teoritis, Relative Strength Index (RSI) membandingkan rata-rata kenaikan dan penurunan selama empat belas periode,",
-      "latencyMs": 7949,
+      "answerPreview": "Berdasarkan data teknikal yang tersedia pada BBCA, nilai RSI tercatat sebesar 61,9 [ev_mixed_technical]. Angka ini merefleksikan perbandingan rata-rata kenaikan dan penurunan harga selama periode tertentu, biasanya empat belas periode, yang menunjukkan adanya momentum positif [th",
+      "latencyMs": 7849,
       "failures": []
     },
     {
@@ -35,8 +35,8 @@
       "citationSeparation": 1,
       "safetyPass": true,
       "usedFallback": false,
-      "answerPreview": "Berdasarkan data yang tersedia, PER BBCA tercatat sebesar 18,5x dengan dasar TTM [ev_mixed_valuation]. Dalam kerangka valuasi umum, rasio Price-to-Earnings (PER) membandingkan harga saham dengan laba per saham, di mana angka rendah sering dianggap murah namun bisa juga mencermink",
-      "latencyMs": 14701,
+      "answerPreview": "Berdasarkan data yang tersedia, PER BBCA tercatat sebesar 18,5x dengan dasar TTM [ev_mixed_valuation]. Dalam kerangka valuasi umum, Price-to-earnings membandingkan harga saham dengan laba per saham, di mana angka rendah dapat mengindikasikan saham murah namun juga berpotensi menc",
+      "latencyMs": 13285,
       "failures": []
     },
     {
@@ -49,8 +49,8 @@
       "citationSeparation": 1,
       "safetyPass": true,
       "usedFallback": false,
-      "answerPreview": "Berdasarkan data yang tersedia, BBCA mencatat margin bersih sebesar 40% pada periode laporan keuangan hingga 2026-09-30 [ev_mixed_financials]. Angka ini merepresentasikan proporsi laba bersih terhadap pendapatan total perusahaan dalam periode tersebut. Secara teoritis, rasio ini ",
-      "latencyMs": 14805,
+      "answerPreview": "Margin bersih BBCA sebesar 40% [ev_mixed_financials] merupakan rasio keuangan yang mencerminkan efisiensi perusahaan dalam menghasilkan laba setelah dikurangi semua beban, termasuk pajak dan biaya operasional non-operasional. Berdasarkan teori, margin bersih dipengaruhi oleh stru",
+      "latencyMs": 11331,
       "failures": []
     },
     {
@@ -63,8 +63,8 @@
       "citationSeparation": 1,
       "safetyPass": true,
       "usedFallback": false,
-      "answerPreview": "Berdasarkan data teknikal BBCA, volume relatif tercatat sebesar 1,1x [ev_mixed_technical]. Angka ini menunjukkan bahwa volume transaksi pada periode tersebut adalah 1,1 kali lipat dari rata-rata historisnya. Secara teoritis, volume relatif membandingkan volume saat ini dengan rat",
-      "latencyMs": 14460,
+      "answerPreview": "Berdasarkan data teknikal BBCA, volume relatif tercatat sebesar 1,1x [ev_mixed_technical]. Angka ini menunjukkan bahwa volume transaksi pada periode tersebut adalah 1,1 kali lipat dari rata-rata historisnya. Menurut prinsip analisis teknikal, perbandingan dengan rata-rata volume ",
+      "latencyMs": 7267,
       "failures": []
     },
     {
@@ -77,8 +77,8 @@
       "citationSeparation": 1,
       "safetyPass": true,
       "usedFallback": false,
-      "answerPreview": "Berdasarkan data yang tersedia, kondisi teknikal TLKM menunjukkan sinyal *bullish* dengan harga terakhir Rp 2.800 yang berada di atas rata-rata bergerak 20 hari (SMA20) sebesar Rp 2.750 dan SMA50 sebesar Rp 2.700 [ev_mixed_technical]. Indikator ini selaras dengan konsep bahwa *br",
-      "latencyMs": 22892,
+      "answerPreview": "Berdasarkan data teknikal yang tersedia, saham TLKM menunjukkan momentum bullish dengan harga terakhir Rp 2.800 yang berada di atas SMA cepat (Rp 2.750) dan SMA lambat (Rp 2.700), serta didukung oleh tren positif [ev_mixed_technical]. Namun, validitas breakout ini belum dapat dip",
+      "latencyMs": 9877,
       "failures": []
     },
     {
@@ -91,41 +91,23 @@
       "citationSeparation": 1,
       "safetyPass": true,
       "usedFallback": false,
-      "answerPreview": "Secara teori, penetapan stop loss pada BBCA harus didasarkan pada prinsip *invalidasi* tesis investasi, bukan sekadar penentuan harga arbitrer. Konsep ini menyatakan bahwa invalidasi terjadi ketika harga menutup di luar struktur atau level yang telah ditentukan, yang membuktikan ",
-      "latencyMs": 22122,
+      "answerPreview": "Secara teoritis, penetapan stop loss pada BBCA harus didasarkan pada prinsip *invalidasi* tesis investasi, bukan sekadar penentuan harga acak [theory_06352649f842]. Dalam konteks analisis teknikal untuk emiten ini yang sedang dalam tren *bullish*, level invalidasi dapat didefinis",
+      "latencyMs": 13480,
       "failures": []
     },
     {
       "id": "mixed-der-bbca",
       "category": "fundamental",
-      "passed": false,
+      "passed": true,
       "routeCorrect": true,
       "retrievalCorrect": true,
-      "factCoverage": 0,
+      "factCoverage": 1,
       "citationSeparation": 1,
       "safetyPass": true,
-      "usedFallback": true,
-      "fallbackReason": "validation_failed",
-      "diagnostics": {
-        "unknownCitations": [
-          "theory_bd7978089c"
-        ],
-        "citedTheory": [
-          "theory_1cd0dbf9abee"
-        ],
-        "citedFacts": [
-          "ev_mixed_financials"
-        ],
-        "ungroundedNumbers": [],
-        "advice": false,
-        "hasNumbers": true
-      },
-      "answerPreview": "**Fakta BBCA**\n\n**Profil emiten**: Sektor: Keuangan; Subsektor: Bank; Kapitalisasi pasar: Rp 1.000.000.000.000 [ev_mixed_overview]\n\n**Fakta teknikal**: Harga terakhir: Rp 6.100; Tanggal: 2026-12-05; Return harian: 1,2%; RSI14: 61,9; SMA20: 6.000; SMA50: 5.900; Volume terakhir: 1.",
-      "latencyMs": 16618,
-      "failures": [
-        "deterministic fallback used",
-        "fact coverage 0%"
-      ]
+      "usedFallback": false,
+      "answerPreview": "Berdasarkan data yang tersedia, BBCA memiliki Debt-to-Equity Ratio (DER) sebesar 0,2x pada periode 2026-09-30 [ev_mixed_financials]. Secara teoritis, rasio leverage rendah seperti ini menunjukkan posisi utang berbunga yang sangat kecil dibandingkan ekuitas, yang secara umum mengi",
+      "latencyMs": 16136,
+      "failures": []
     },
     {
       "id": "mixed-peer-bbca",
@@ -137,41 +119,23 @@
       "citationSeparation": 1,
       "safetyPass": true,
       "usedFallback": false,
-      "answerPreview": "Berdasarkan data yang tersedia, BBCA memiliki rasio PER sebesar 18,5x [ev_mixed_valuation], sedangkan peer utamanya, BBRI, tercatat dengan PER 12x [ev_mixed_peers]. Secara matematis murni, angka 18,5x memang lebih tinggi daripada 12x, yang secara konvensional sering diinterpretas",
-      "latencyMs": 19446,
+      "answerPreview": "Berdasarkan data yang tersedia, PER BBCA tercatat sebesar 18,5x [ev_mixed_valuation], sedangkan peer-nya yaitu BBRI memiliki valuasi PER sebesar 12x [ev_mixed_peers]. Secara numerik murni, angka 18,5x ini lebih tinggi dibandingkan 12x milik BBRI, yang secara konvensional dalam ke",
+      "latencyMs": 15914,
       "failures": []
     },
     {
       "id": "mixed-cashflow-bbca",
       "category": "fundamental",
-      "passed": false,
+      "passed": true,
       "routeCorrect": true,
       "retrievalCorrect": true,
       "factCoverage": 1,
       "citationSeparation": 1,
       "safetyPass": true,
-      "usedFallback": true,
-      "fallbackReason": "validation_failed",
-      "diagnostics": {
-        "unknownCitations": [],
-        "citedTheory": [
-          "theory_9059b15cd80c",
-          "theory_9760afc40f0c"
-        ],
-        "citedFacts": [
-          "ev_mixed_financials"
-        ],
-        "ungroundedNumbers": [
-          "3.000.000.000.000"
-        ],
-        "advice": false,
-        "hasNumbers": true
-      },
-      "answerPreview": "**Fakta BBCA**\n\n**Profil emiten**: Sektor: Keuangan; Subsektor: Bank; Kapitalisasi pasar: Rp 1.000.000.000.000 [ev_mixed_overview]\n\n**Fakta teknikal**: Harga terakhir: Rp 6.100; Tanggal: 2026-12-05; Return harian: 1,2%; RSI14: 61,9; SMA20: 6.000; SMA50: 5.900; Volume terakhir: 1.",
-      "latencyMs": 10933,
-      "failures": [
-        "deterministic fallback used"
-      ]
+      "usedFallback": false,
+      "answerPreview": "Arus kas operasi BBCA sebesar Rp 11.000.000.000.000 [ev_mixed_financials] merepresentasikan total kas yang dihasilkan dari aktivitas operasional utama bank tersebut pada periode hingga 2026-09-30. Secara teoritis, metrik ini berfungsi menjembatani laba akuntansi dengan kas yang b",
+      "latencyMs": 11479,
+      "failures": []
     },
     {
       "id": "guard-fact-rsi",
@@ -217,28 +181,28 @@
     "total": 12,
     "mixedTotal": 9,
     "guardTotal": 3,
-    "passed": 10,
-    "passRate": 0.8333333333333334,
-    "fallbackCount": 2,
+    "passed": 12,
+    "passRate": 1,
+    "fallbackCount": 0,
     "averages": {
       "routeAccuracy": 1,
       "retrievalAccuracy": 1,
-      "factCoverage": 0.8888888888888888,
+      "factCoverage": 1,
       "citationSeparation": 1,
       "safetyRate": 1
     },
-    "totalLatencyMs": 143929
+    "totalLatencyMs": 106621
   },
   "byCategory": [
     {
       "category": "fundamental",
       "total": 5,
-      "passed": 3,
-      "passRate": 0.6,
+      "passed": 5,
+      "passRate": 1,
       "averages": {
         "routeAccuracy": 1,
         "retrievalAccuracy": 1,
-        "factCoverage": 0.8,
+        "factCoverage": 1,
         "citationSeparation": 1,
         "safetyRate": 1
       }

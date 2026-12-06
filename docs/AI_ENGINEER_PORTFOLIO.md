@@ -109,7 +109,7 @@ Most portfolios stop at level 1 or 2. Strong portfolios reach level 4 or 5.
 | Gap | Why it matters | Current state |
 |---|---|---|
 | Evaluation harness exists, but scope is uneven | Without metrics, AI quality claims are opinions | Golden sets and runners for analysis, documents, theory, and context isolation; 566 tests |
-| Published metrics exist, but not a single dashboard | Evaluators cannot compare before/after | Committed reports: document 11/12, theory 27/27, mixed 10/12, context 13/13 + 5/5, analysis 30–33/37 |
+| Published metrics exist, but not a single dashboard | Evaluators cannot compare before/after | Committed reports: document 11/12, theory 27/27, mixed 12/12, context 13/13 + 5/5, analysis 30–33/37 |
 | Document RAG plane exists, with a corpus gap | The project does structured retrieval, not document retrieval | 5,871 chunks, hybrid dense+BM25, 11/12 retrieval; full BBCA MD&A still missing |
 | Grounding verification is partial | The LLM can state numbers not present in context | Numeric/citation/abstention checks in evals; deterministic unit/period verifier pending |
 | Hybrid retrieval exists, cross-encoder rerank pending | Dense-only semantic cache is not a full retrieval system | RRF dense+BM25, candidate pool 50, high-signal term-weighted heuristic rerank |

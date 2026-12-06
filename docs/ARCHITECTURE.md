@@ -1023,7 +1023,7 @@ These remain intentionally separate:
 - Theory and mixed golden-set evals are implemented.
 - Technical fact vs theory eval.
 - Context isolation eval is implemented (13 offline + 5 live).
-- Mixed pipeline eval is implemented (`npm run eval:mixed`); fixture 12/12, live 10/12 with 2 safe fallbacks. The live mode uses live theory/model with a controlled fact plane.
+- Mixed pipeline eval is implemented (`npm run eval:mixed`); fixture 12/12, live 12/12 with 0 fallback. The live mode uses live theory/model with a controlled fact plane.
 - Provider-outage and abstention tests.
 
 ### Phase 5 — Fine-tuning

@@ -42,6 +42,8 @@ import { analyzeInsiderCluster } from "../quant/insider";
 import { analyzeCommodityLens } from "../quant/commodity";
 import { calculateIntegrityScore, RedFlagAnalysisResult } from "../quant/integrity";
 import { calculateTradingPlan, TradingPlanResult } from "../quant/tradingPlan";
+import { buildDcfFromReport, DcfResult } from "../quant/dcf";
+import { getCompanyName } from "@/lib/sectors/companies";
 
 function normalizeCorporateActions(raw: any): CorporateActionItem[] {
   if (!raw) return [];
@@ -126,6 +128,7 @@ export interface EvidenceCollectionResult {
   overview?: any;
   valuation?: any;
   financials: FinancialHealthAnalysis;
+  dcf?: DcfResult;
   peerLens: PeerLensData;
   flowLens: FlowLensAnalysis;
   technical: TechnicalAnalysisResult;
@@ -639,6 +642,45 @@ export async function executeEvidencePlan(
     ...extractValuationMultiples(companyReport.valuation),
   } : undefined;
 
+  const dcf = buildDcfFromReport({
+    symbol: clean,
+    sector: companyReport?.overview?.sector ?? null,
+    industry: companyReport?.overview?.industry ?? null,
+    companyName:
+      companyReport?.overview?.company_name ??
+      companyReport?.company_name ??
+      getCompanyName(clean) ??
+      companyName,
+    financials,
+    overview: companyReport?.overview,
+    technical: { lastPrice: technical.lastPrice },
+    valuation: finalValuation,
+  });
+
+  evidenceRecords.push({
+    id: "ev_dcf_01",
+    module: "valuation",
+    sourceEndpoint: "Telaah Deterministic FCFF DCF Engine",
+    asOfDate: dcf.asOfDate || retrievedAt.split("T")[0],
+    retrievedAt,
+    summary:
+      dcf.status === "available"
+        ? `DCF base case ${clean}: nilai intrinsik Rp ${dcf.scenarios!.base.intrinsicValuePerShare.toLocaleString(
+            "id-ID",
+            { maximumFractionDigits: 2 }
+          )}/saham (${dcf.assumptions!.fcfBasis}, growth ${dcf.assumptions!.revenueGrowthPct.toFixed(
+            1
+          )}%, discount ${(dcf.assumptions!.discountRate * 100).toFixed(0)}%). Bear Rp ${dcf.scenarios!.bear.intrinsicValuePerShare.toLocaleString(
+            "id-ID",
+            { maximumFractionDigits: 2 }
+          )}, bull Rp ${dcf.scenarios!.bull.intrinsicValuePerShare.toLocaleString(
+            "id-ID",
+            { maximumFractionDigits: 2 }
+          )}.`
+        : `DCF tidak tersedia: ${dcf.reason}`,
+    rawData: dcf,
+  });
+
   const integrity = calculateIntegrityScore({
     financials,
     flow: flowLens,
@@ -684,6 +726,7 @@ export async function executeEvidencePlan(
     overview: companyReport?.overview,
     valuation: finalValuation,
     financials,
+    dcf,
     peerLens,
     flowLens,
     technical,

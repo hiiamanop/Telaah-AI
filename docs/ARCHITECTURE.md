@@ -238,6 +238,17 @@ Each module records:
 
 A missing field is a limitation, never a zero.
 
+#### 5.4.1 Deterministic DCF
+
+`src/lib/quant/dcf.ts` builds a five-year FCFF DCF from the normalized quarterly report, reported ordinary shares, net debt, and the latest market price. It is an explicit-assumption model, not an intrinsic-value oracle:
+
+- FCF basis is trailing four-quarter FCF when all four quarters are present; otherwise the latest quarter is annualized ×4 and the result carries a warning.
+- Default assumptions are 11% discount rate, 3% terminal growth, 5 forecast years, and revenue growth clamped to −5%…25%.
+- Bear, base, and bull scenarios plus a 3×3 discount-rate/terminal-growth sensitivity grid are returned.
+- The model returns `unavailable` for banks and other financial issuers, non-positive FCF, missing shares, or missing net debt. It never fills a missing input.
+- Results are exposed as `report.dcf`, evidence record `ev_dcf_01`, synthesis context `dcf`, and the DCF card in the valuation tab.
+- The synthesis prompt may describe bear/base/bull as assumption scenarios; it must not turn them into a target price or a buy/sell recommendation.
+
 ### 5.5 Theory retrieval
 
 Theory retrieval is used only when the question is conceptual or needs a framework. It is filtered by `domain=fundamental` or `domain=technical` so the two corpora do not compete by default.

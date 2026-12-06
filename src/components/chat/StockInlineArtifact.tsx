@@ -19,6 +19,7 @@ import { FlowLensModule } from "@/components/FlowLensModule";
 import { FinancialModule } from "@/components/FinancialModule";
 import { TechnicalModule } from "@/components/TechnicalModule";
 import { PeerLensModule } from "@/components/PeerLensModule";
+import { DcfModule } from "@/components/DcfModule";
 import { EventsModule } from "@/components/EventsModule";
 import { InsiderWhaleRadar } from "@/components/InsiderWhaleRadar";
 import { CommodityLensModule } from "@/components/CommodityLensModule";
@@ -200,6 +201,7 @@ export const StockInlineArtifact: React.FC<StockInlineArtifactProps> = ({
           {(activeTab === "peers" || activeTab === "all") && (
             <div className="space-y-4">
               <PeerLensModule peerLens={report.peerLens} valuation={report.valuation} symbol={report.symbol} />
+              <DcfModule dcf={report.dcf} />
               <EventsModule events={report.events} openQuestions={report.openQuestions} limitations={report.limitations} />
             </div>
           )}

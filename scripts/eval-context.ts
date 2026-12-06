@@ -78,7 +78,7 @@ function gitSha(): string {
     const sha = execSync("git rev-parse --short HEAD", {
       encoding: "utf8",
     }).trim();
-    const dirty = execSync("git status --porcelain", {
+    const dirty = execSync("git status --porcelain --untracked-files=no", {
       encoding: "utf8",
     }).trim();
     return dirty ? `${sha}-dirty` : sha;

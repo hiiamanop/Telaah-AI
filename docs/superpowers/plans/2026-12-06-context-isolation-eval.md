@@ -18,7 +18,7 @@
 ### Task 1: Types and offline scenarios
 
 - [x] Add scenario/result/run types.
-- [x] Add 12 offline scenarios.
+- [x] Add 13 offline scenarios.
 - [x] Add cleanup and unique IDs.
 - [x] Run the scenarios through the runner.
 
@@ -38,8 +38,8 @@
 ### Task 4: Tests and verification
 
 - [x] Add runner/scenario tests.
-- [x] Run offline eval 12/12.
-- [x] Deploy branch and run live eval 5/5.
+- [x] Run offline eval 13/13.
+- [x] Run live eval 5/5 against the webos pod at `127.0.0.1:3000`.
 - [x] Full suite, tsc, lint, build.
 - [ ] Fresh review/PR.
 

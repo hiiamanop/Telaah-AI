@@ -83,7 +83,7 @@ Active and completed slice plans:
 | Mixed theory + issuer facts | Planned | deferred |
 | Theory Qdrant population | Done | 41 chunks, 4096 dims, four domains |
 | Theory golden-set evaluation | Done | 27 questions; live route/retrieval/citation/safety 100%; 1/21 deterministic fallback |
-| Context isolation evaluation | Done | 12 offline scenarios + 5 live HTTP scenarios; 17/17 |
+| Context isolation evaluation | Done | 13 offline scenarios + 5 live HTTP scenarios; 18/18 |
 | Harmonic knowledge collection | Blocked | empty after migration; re-ingest pending |
 | Document retrieval quality | Partial | 6/12; coverage/chunking/rerank gaps |
 | Historical valuation snapshots | Planned | provider field missing for some issuers |
@@ -148,10 +148,10 @@ Active and completed slice plans:
 - [x] Add sanitizer, API, store, client, and mapping tests.
 
 ### 1.6 Context isolation evaluation
-- [x] Add 12 offline owner/session/cache/CAS/display scenarios.
+- [x] Add 13 offline owner/session/cache/CAS/display scenarios.
 - [x] Add 5 live HTTP owner/session/display/bulk-delete scenarios.
 - [x] Add `npm run eval:context` with offline/live modes and reports.
-- [x] Offline 12/12; live 5/5 on the deployed app.
+- [x] Offline 13/13; live 5/5 against the webos pod at `127.0.0.1:3000`.
 
 **Gate:** No cross-session or cross-owner leakage in tests; no lost-update regression.
 
@@ -314,7 +314,7 @@ Completed:
 - `main` at `2e2551d` redeployed on `webos`; live Playwright acceptance passed;
 - bounded rich-display persistence with owner-scoped GET/PUT and UI hydration (PR #24);
 - theory golden set + fixture/live evaluation; 27/27 live, 1/21 fallback (PR #26);
-- context isolation eval: 12/12 offline + 5/5 live;
+- context isolation eval: 13/13 offline + 5/5 live;
 - 514 tests / 96 files, tsc clean, lint clean, build passing.
 
 Remaining:
@@ -322,4 +322,3 @@ Remaining:
 - mixed theory + issuer facts;
 - binary image storage for large attachments;
 - client report payload removal;
-- context-isolation evaluation.

@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-12-06T11:32:29.237Z",
+  "generatedAt": "2026-12-06T11:46:18.494Z",
   "mode": "offline",
-  "gitSha": "39fcebd",
+  "gitSha": "146670b-dirty",
   "scenarios": [
     {
       "id": "owner-session",
@@ -12,7 +12,7 @@
         "both owners have their own session record"
       ],
       "failures": [],
-      "latencyMs": 5
+      "latencyMs": 4
     },
     {
       "id": "owner-report",
@@ -35,6 +35,17 @@
       ],
       "failures": [],
       "latencyMs": 0
+    },
+    {
+      "id": "conversation-isolation",
+      "category": "session",
+      "description": "Two conversations under one owner stay isolated",
+      "passed": true,
+      "evidence": [
+        "same-owner conversations stayed isolated"
+      ],
+      "failures": [],
+      "latencyMs": 1
     },
     {
       "id": "session-reset",
@@ -67,7 +78,7 @@
         "both concurrent appends survived"
       ],
       "failures": [],
-      "latencyMs": 1
+      "latencyMs": 0
     },
     {
       "id": "stale-write",
@@ -133,12 +144,12 @@
         "display epoch advanced; old display cleared"
       ],
       "failures": [],
-      "latencyMs": 0
+      "latencyMs": 1
     }
   ],
   "summary": {
-    "total": 12,
-    "passed": 12,
+    "total": 13,
+    "passed": 13,
     "passRate": 1,
     "totalLatencyMs": 6
   },
@@ -175,8 +186,8 @@
     },
     {
       "category": "session",
-      "total": 2,
-      "passed": 2,
+      "total": 3,
+      "passed": 3,
       "passRate": 1
     }
   ]

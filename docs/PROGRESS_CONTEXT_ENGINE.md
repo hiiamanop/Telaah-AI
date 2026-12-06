@@ -88,7 +88,7 @@
 - [x] Display hydration overlays only the authoritative text tail; it never adds older turns.
 - [x] Request body cap plus image-stripping/text-only retry on `413`.
 - [x] `409` mapping for exhausted display CAS conflicts.
-- [x] Context isolation eval: 12 offline + 5 live scenarios (17/17).
+- [x] Context isolation eval: 13 offline + 5 live scenarios (18/18).
 - [x] Submitted context eval reports: `latest-context-offline.*`, `latest-context-live.*`.
 
 ## Verification
@@ -167,6 +167,6 @@ Run against `https://telaah.hiiamanop.my.id` on the feature branch:
 
 ## Next
 
-1. Add context-isolation evaluation.
+1. Fresh review/PR for context isolation eval.
 2. Add binary image storage for large attachments.
 3. Make Qdrant payload indexing idempotent.

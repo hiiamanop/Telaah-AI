@@ -887,7 +887,7 @@ Evaluation is offline and separate from the request path.
 | Document golden set | recall, MRR, nDCG, citation, grounding |
 | Theory golden set | conceptual accuracy, routing, retrieval, citations, safety, fallback |
 | Technical fact set | indicator values, levels, timeframe, numeric grounding |
-| Context isolation set | 12 offline + 5 live scenarios, implemented |
+| Context isolation set | 13 offline + 5 live scenarios, implemented |
 | Fine-tune set | base vs tuned behavior and grounding |
 
 ### 13.2 Metrics
@@ -1017,7 +1017,7 @@ These remain intentionally separate:
 
 - Theory golden-set eval is implemented; extend it for mixed answers.
 - Technical fact vs theory eval.
-- Context isolation eval is implemented (12 offline + 5 live).
+- Context isolation eval is implemented (13 offline + 5 live).
 - End-to-end mixed eval.
 - Provider-outage and abstention tests.
 
@@ -1119,7 +1119,7 @@ These remain intentionally separate:
 1. Write ADRs for context isolation, theory knowledge, and fine-tuning.
 2. Add object storage for large image attachments beyond the inline caps.
 3. Add mixed theory + issuer-fact routing.
-4. Add mixed theory evaluation and context-isolation evaluation.
+4. Add mixed theory evaluation and binary image storage.
 5. Add deterministic unit/currency/period and technical-level verification.
 6. Add scheduled theory index refresh.
 7. Improve document retrieval for BBCA/TLKM/BUMI.

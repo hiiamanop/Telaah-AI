@@ -1,17 +1,17 @@
 # Context Isolation Evaluation
 
-Generated: 2026-12-06T11:32:29.237Z
+Generated: 2026-12-06T11:46:18.494Z
 
 Mode: offline
 
-Git: 39fcebd
+Git: 146670b-dirty
 
 ## Summary
 
 | Metric | Value |
 |---|---|
-| Scenarios | 12 |
-| Passed | 12 |
+| Scenarios | 13 |
+| Passed | 13 |
 | Pass rate | 100.0% |
 | Total latency | 6 ms |
 
@@ -24,4 +24,4 @@ Git: 39fcebd
 | display | 1 | 1 | 100.0% |
 | lifecycle | 3 | 3 | 100.0% |
 | owner | 3 | 3 | 100.0% |
-| session | 2 | 2 | 100.0% |
+| session | 3 | 3 | 100.0% |

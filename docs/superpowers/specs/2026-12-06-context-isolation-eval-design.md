@@ -45,6 +45,7 @@ interface ContextScenarioResult {
 ## 4. Offline scenarios
 
 1. **owner-session** — same session ID under two owners stays separate.
+2. **conversation-isolation** — two conversations under one owner stay separate.
 2. **owner-report** — report stored for one owner is unreadable by another.
 3. **owner-overwrite** — creating the same session ID for another owner does not mutate the first.
 4. **session-reset** — a real symbol change clears messages/display and increments `displayEpoch`.
@@ -78,8 +79,8 @@ Live mode never calls the model. It only uses session/display/delete APIs.
 
 ## 7. Acceptance
 
-- Offline runner passes 12/12.
-- Live runner passes 5/5 on the deployed app.
+- Offline runner passes 13/13.
+- Live runner passes 5/5 against the deployed webos pod at `127.0.0.1:3000`.
 - CLI prints pass counts and writes both reports.
 - Full suite, tsc, lint, build pass.
 - No real secrets or owner IDs are written to reports.

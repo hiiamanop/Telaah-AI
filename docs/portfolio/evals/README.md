@@ -17,7 +17,7 @@ npm run eval:context -- --offline
 npm run eval:context -- --live --base-url=http://127.0.0.1:3000
 ```
 
-Do not run live analysis/document evaluation in CI. It uses live market data; theory uses the local model.
+Do not run live analysis/document evaluation in CI. It uses live market data; theory uses the local model. Live context evaluation mutates temporary sessions and consumes the `sessions` rate limit, so run it against a disposable or non-production owner.
 
 ## Baseline status
 

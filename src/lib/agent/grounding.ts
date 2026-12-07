@@ -28,7 +28,7 @@ export interface CitationEvidence {
 }
 
 const NUMBER_PATTERN =
-  /(?:rp\s*)?(\d[\d.,]*)\s*(%|persen|triliun|miliar|juta|ribu|t|m|b)?/gi;
+  /(?:rp\s*)?(\d[\d.,]*)(?:\s*(%)|\s*(persen|triliun|miliar|juta|ribu)\b|\s*([tmb])(?![A-Za-z]))?/gi;
 
 function scaleFor(unit: string | undefined): number {
   switch ((unit ?? "").toLowerCase()) {
@@ -98,7 +98,8 @@ export function extractNumberSpans(text: string): NumericToken[] {
     const numericRaw = match[1].replace(/[.,]+$/, "");
     const value = parseNumber(numericRaw);
     if (value === null || isYear(value)) continue;
-    const scaled = value * scaleFor(match[2]);
+    const unit = match[2] || match[3] || match[4];
+    const scaled = value * scaleFor(unit);
     if (!Number.isFinite(scaled) || scaled === 0) continue;
 
     const matchedText = match[0];
@@ -108,6 +109,12 @@ export function extractNumberSpans(text: string): NumericToken[] {
     const trailingPunctuation = trimmedRaw.match(/[.,]+$/)?.[0].length ?? 0;
     const raw = trimmedRaw.slice(0, trimmedRaw.length - trailingPunctuation);
     if (!raw) continue;
+
+    const previous = source[match.index + leading - 1]?.toLowerCase();
+    if ((previous === "q" || previous === "h") && value <= 4) {
+      // Quarter/half labels such as Q3 or H1 are period markers, not facts.
+      continue;
+    }
 
     tokens.push({
       raw,

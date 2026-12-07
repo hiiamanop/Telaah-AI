@@ -165,7 +165,15 @@ function sanitizeMessage(value: unknown): StoredChatMessage | null {
   const sender = message.sender === "assistant" ? "assistant" : "user";
   const text = sanitizeText(message.text, 40_000);
   const images = sanitizeImages(message.images);
-  if (!text && !images) return null;
+  if (
+    !text &&
+    !images &&
+    !message.stockCard &&
+    !message.compareCard &&
+    !message.factCheckCard
+  ) {
+    return null;
+  }
 
   return {
     id: sanitizeText(message.id, 80) || `msg_${randomUUID()}`,

@@ -14,7 +14,7 @@ export interface QaContext {
   lastPrice: number | null;
   pe: number | null;
   pb: number | null;
-  marketCap: number | null;
+  marketCap: string | null;
   earningsGrowthYoyPct: number | null;
   netMarginPct: number | null;
   brokerFlow5d: string | null;
@@ -32,7 +32,11 @@ export function buildQaContext(report: CompanyIntelligenceReport): QaContext {
     lastPrice: report.technical?.lastPrice ?? multiples.lastClosePrice ?? null,
     pe: multiples.pe ?? null,
     pb: multiples.pb ?? null,
-    marketCap: report.overview?.market_cap ?? null,
+    marketCap: report.overview?.market_cap
+      ? `Rp ${(report.overview.market_cap / 1e12)
+          .toFixed(2)
+          .replace(".", ",")} triliun`
+      : null,
     earningsGrowthYoyPct: report.financials?.yoyGrowth?.netIncomePct ?? null,
     netMarginPct: report.financials?.latest?.netMarginPct ?? null,
     brokerFlow5d: report.flowLens?.foreignFlow?.recentTrend ?? null,

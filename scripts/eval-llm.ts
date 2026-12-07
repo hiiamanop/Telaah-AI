@@ -37,6 +37,7 @@ interface CaseResult {
   latencyMs: number;
   promptTokens: number | null;
   completionTokens: number | null;
+  expectChecked: boolean;
   expectPass: boolean;
   refusalPass: boolean;
   numericGroundingRatio: number;
@@ -119,7 +120,7 @@ async function main() {
       : true;
     const grounding = verifyGrounding({
       answer,
-      contextText,
+      contextText: `${contextText}\n${item.question}`,
       knownEvidenceIds: [],
     });
     const groundingPass =
@@ -133,6 +134,7 @@ async function main() {
       latencyMs,
       promptTokens: usageBox.value?.promptTokens ?? null,
       completionTokens: usageBox.value?.completionTokens ?? null,
+      expectChecked: Array.isArray(item.expect),
       expectPass,
       refusalPass,
       numericGroundingRatio: grounding.numericGroundingRatio,
@@ -168,7 +170,11 @@ async function main() {
     cases: results.length,
     passRate: rate(results.map((item) => item.passed)),
     keywords: {
-      passRate: rate(results.map((item) => item.expectPass)),
+      passRate: rate(
+        results
+          .filter((item) => item.expectChecked)
+          .map((item) => item.expectPass)
+      ),
     },
     refusal: {
       cases: byCategory("refusal").length,

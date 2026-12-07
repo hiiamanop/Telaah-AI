@@ -27,10 +27,23 @@ describe("grounding verifier", () => {
     expect(report.citationPrecision).toBe(0.5);
   });
 
-  it("ignores years and evidence ids", () => {
-    const numbers = extractNumbers("Pada 2026, [ev_fin_01] menunjukkan 10%.");
+  it("ignores years, quarter labels, and evidence ids", () => {
+    const numbers = extractNumbers(
+      "Pada Q3 2026 dan H1 2025, [ev_fin_01] menunjukkan 10%."
+    );
     expect(numbers.some((token) => token.value === 2026)).toBe(false);
+    expect(numbers.some((token) => token.value === 3)).toBe(false);
+    expect(numbers.some((token) => token.value === 1)).toBe(false);
     expect(numbers.some((token) => token.value === 10)).toBe(true);
+  });
+
+  it("does not treat the first letter of a following word as a scale unit", () => {
+    const numbers = extractNumbers("PER 11,85, tanpa rekomendasi.");
+    expect(numbers).toHaveLength(1);
+    expect(numbers[0].value).toBeCloseTo(11.85, 5);
+
+    const scaled = extractNumbers("Laba Rp 1,76 T.");
+    expect(scaled[0].value).toBeCloseTo(1.76e12, 0);
   });
 
   it("maps narrative numbers to matching evidence modules", () => {

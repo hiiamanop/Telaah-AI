@@ -34,7 +34,7 @@ describe("general answer prompts", () => {
       question: "Portofolio saya bagaimana?",
     });
     expect(prompts.systemPrompt).toContain("daftar emiten dan bobot");
-    expect(prompts.systemPrompt).toContain("Jangan memberi alokasi spesifik");
+    expect(prompts.systemPrompt).toContain("Jangan menyarankan instrumen atau alokasi spesifik");
   });
 
   it("redirects out-of-scope topics back to capital markets", () => {

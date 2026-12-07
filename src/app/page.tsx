@@ -24,11 +24,8 @@ import { ShareAlphaCardModal } from "@/components/retail/ShareAlphaCardModal";
 import { TradingPlanModal } from "@/components/retail/TradingPlanModal";
 import { ChatMessage, ChatSession } from "@/components/chat/types";
 import {
-  clearChatSessions,
-  deleteChatSession,
   fetchChatSession,
   fetchChatSessions,
-  patchChatSession,
   queueChatSessionSave,
   saveChatSessionNow,
   summaryToSession,
@@ -485,45 +482,6 @@ export default function Home() {
     }
   };
 
-  const handleDeleteSession = (sessionId: string) => {
-    const updated = sessions.filter((s) => s.id !== sessionId);
-    persistSessions(updated);
-    void deleteChatSession(sessionId).catch((error) => {
-      console.warn("Gagal menghapus sesi di server:", error);
-    });
-    if (activeSessionId === sessionId) {
-      if (updated.length > 0) {
-        void handleSelectSession(updated[0].id);
-      } else {
-        handleNewChat();
-      }
-    }
-  };
-
-  const handleTogglePinSession = (sessionId: string) => {
-    const target = sessions.find((s) => s.id === sessionId);
-    const nextPinned = !target?.isPinned;
-    const updated = sessions.map((s) =>
-      s.id === sessionId ? { ...s, isPinned: nextPinned } : s
-    );
-    persistSessions(updated);
-    void patchChatSession(sessionId, { isPinned: nextPinned }).catch((error) => {
-      console.warn("Gagal menyimpan pin sesi:", error);
-    });
-  };
-
-  const handleClearAllSessions = async () => {
-    if (confirm("Apakah Anda yakin ingin menghapus seluruh riwayat obrolan?")) {
-      persistSessions([]);
-      try {
-        await clearChatSessions();
-      } catch (error) {
-        console.warn("Gagal menghapus riwayat obrolan di server:", error);
-      }
-      handleNewChat();
-    }
-  };
-
   // AppShell persists across routes, so query-only navigation must notify this page explicitly.
   useEffect(() => {
     const handleNavigation = (event: Event) => {
@@ -537,6 +495,42 @@ export default function Home() {
     window.addEventListener("telaah:navigate", handleNavigation);
     return () => window.removeEventListener("telaah:navigate", handleNavigation);
   }, [sessions, activeSessionId]);
+
+  // Sidebar mutations happen in AppShell; keep the page state in sync.
+  useEffect(() => {
+    const handleDeleted = (event: Event) => {
+      const id = (event as CustomEvent<string>).detail;
+      setSessions((prev) => prev.filter((session) => session.id !== id));
+      if (activeSessionId === id) {
+        setMessages([]);
+        setReport(null);
+      }
+    };
+    const handlePinned = (event: Event) => {
+      const detail = (event as CustomEvent<{ id: string; isPinned: boolean }>).detail;
+      setSessions((prev) =>
+        prev.map((session) =>
+          session.id === detail.id
+            ? { ...session, isPinned: detail.isPinned }
+            : session
+        )
+      );
+    };
+    const handleCleared = () => {
+      setSessions([]);
+      setMessages([]);
+      setReport(null);
+      setActiveSessionId(null);
+    };
+    window.addEventListener("telaah:session-deleted", handleDeleted);
+    window.addEventListener("telaah:session-pinned", handlePinned);
+    window.addEventListener("telaah:sessions-cleared", handleCleared);
+    return () => {
+      window.removeEventListener("telaah:session-deleted", handleDeleted);
+      window.removeEventListener("telaah:session-pinned", handlePinned);
+      window.removeEventListener("telaah:sessions-cleared", handleCleared);
+    };
+  }, [activeSessionId]);
 
   const handleSelectExample = (prompt: string, mode: "quick" | "full" = "full") => {
     setPromptValue(prompt);

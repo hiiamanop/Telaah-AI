@@ -57,6 +57,16 @@ Increment `AUTH_SESSION_VERSION` in `.env` and restart the app container. Every
 cookie with the old version is rejected. Login events are in
 `data/auth/events.jsonl` and `/ops`.
 
+## Stockbit relogin
+
+Use `./deploy/podman/stockbit-login.sh FILE.txt` with the `credentialStorage`
+cookie or the bare `sb_social_refresh_token` JWT. The script validates the
+session, writes `data/stockbit_session.json` mode 600, and never prints the
+token. Do not paste the token into chat; extract it from DevTools or a HAR into
+a local file with mode 600, then delete the file.
+
+Health reports `degraded` when the refresh token has 3 days or less left.
+
 ## Known manual work
 
 - Stockbit refresh-token relogin.

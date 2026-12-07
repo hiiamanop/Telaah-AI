@@ -5,6 +5,13 @@ import { usePathname, useRouter } from "next/navigation";
 import { MinimalSidebar } from "@/components/chat/MinimalSidebar";
 import { ChatSession } from "@/components/chat/types";
 import { getWatchlistSymbols } from "@/lib/storage/history";
+import {
+  clearChatSessions,
+  deleteChatSession,
+  fetchChatSessions,
+  patchChatSession,
+  summaryToSession,
+} from "@/lib/chat/client";
 
 const SESSIONS_KEY = "telaah_chat_sessions";
 
@@ -43,6 +50,32 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, [pathname]);
 
   useEffect(() => {
+    if (pathname === "/login") return;
+    let cancelled = false;
+    fetchChatSessions()
+      .then((summaries) => {
+        if (cancelled) return;
+        if (summaries.length > 0) {
+          const list = summaries.map(summaryToSession);
+          setSessions(list);
+          try {
+            localStorage.setItem(SESSIONS_KEY, JSON.stringify(list));
+          } catch {
+            // display cache only
+          }
+        } else {
+          refresh();
+        }
+      })
+      .catch(() => {
+        if (!cancelled) refresh();
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [pathname]);
+
+  useEffect(() => {
     refresh();
     // The drawer covers the page on phones, so it should start closed there.
     if (window.matchMedia("(max-width: 767px)").matches) setIsOpen(false);
@@ -74,6 +107,55 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     window.dispatchEvent(new CustomEvent("telaah:navigate", { detail: query }));
   };
 
+  const handleDeleteSession = async (id: string) => {
+    const next = sessions.filter((session) => session.id !== id);
+    persist(next);
+    window.dispatchEvent(new CustomEvent("telaah:session-deleted", { detail: id }));
+    try {
+      await deleteChatSession(id);
+    } catch (error) {
+      console.warn("Gagal menghapus sesi di server:", error);
+    }
+    if (activeSessionId === id) {
+      goHome(`newChat=${Date.now()}`);
+    }
+  };
+
+  const handleTogglePinSession = (id: string) => {
+    const target = sessions.find((session) => session.id === id);
+    const isPinned = !target?.isPinned;
+    persist(
+      sessions.map((session) =>
+        session.id === id ? { ...session, isPinned } : session
+      )
+    );
+    window.dispatchEvent(
+      new CustomEvent("telaah:session-pinned", { detail: { id, isPinned } })
+    );
+    void patchChatSession(id, { isPinned }).catch((error) => {
+      console.warn("Gagal menyimpan pin sesi:", error);
+    });
+  };
+
+  const handleClearAllSessions = async () => {
+    if (!confirm("Apakah Anda yakin ingin menghapus seluruh riwayat obrolan?")) {
+      return;
+    }
+    try {
+      await clearChatSessions();
+    } catch (error) {
+      console.warn("Gagal menghapus riwayat obrolan di server:", error);
+    }
+    setSessions([]);
+    try {
+      localStorage.removeItem(SESSIONS_KEY);
+    } catch {
+      // ignore
+    }
+    window.dispatchEvent(new Event("telaah:sessions-cleared"));
+    goHome(`newChat=${Date.now()}`);
+  };
+
   if (pathname === "/login") {
     return <>{children}</>;
   }
@@ -87,13 +169,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         sessions={sessions}
         activeSessionId={activeSessionId}
         onSelectSession={(id) => goHome(`session=${encodeURIComponent(id)}`)}
-        onTogglePinSession={(id) => persist(sessions.map((s) => s.id === id ? { ...s, isPinned: !s.isPinned } : s))}
-        onDeleteSession={(id) => persist(sessions.filter((s) => s.id !== id))}
+        onTogglePinSession={handleTogglePinSession}
+        onDeleteSession={handleDeleteSession}
         watchlistSymbols={watchlist}
         onSelectSymbol={(symbol) => goHome(`symbol=${encodeURIComponent(symbol)}`)}
-        onClearAllSessions={() => {
-          if (confirm("Apakah Anda yakin ingin menghapus seluruh riwayat obrolan?")) persist([]);
-        }}
+        onClearAllSessions={handleClearAllSessions}
         userEmail={userEmail}
       />
       <div className="flex-1 min-w-0">{children}</div>

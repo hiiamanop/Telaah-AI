@@ -27,8 +27,27 @@ jobs:
       - name: Tests
         run: npm run test
 
+      - name: V2 audit checks
+        run: npm run eval:v2
+
       - name: Lint
         run: npm run lint
 
+      - name: Dependency audit
+        run: npm audit --omit=dev --audit-level=high
+
       - name: Build
         run: npm run build
+
+  scraper:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install scraper dependencies
+        run: pip install -r scraper/requirements.txt
+      - name: Scraper tests
+        run: python -m unittest discover -s scraper/tests -p "test_*.py"

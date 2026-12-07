@@ -187,6 +187,7 @@ export async function callOpenRouter<T = any>({
 
   // Helper internal untuk memanggil OpenRouter dengan model tertentu
   async function makeRequest(modelToUse: string): Promise<T> {
+    const startedAt = Date.now();
     const isReasoningModel = modelToUse.includes("r1");
 
     const payload: any = {
@@ -208,23 +209,50 @@ export async function callOpenRouter<T = any>({
       payload.response_format = { type: "json_object" };
     }
 
-    const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
-        "HTTP-Referer": "https://telaah360.local",
-        "X-Title": "Telaah 360",
-      },
-      body: JSON.stringify(payload),
-    });
-
-    if (!res.ok) {
-      const errText = await res.text().catch(() => res.statusText);
-      throw new Error(`OpenRouter error [${res.status}]: ${errText}`);
+    let res: Response | null = null;
+    let lastError = "";
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      const attemptResponse = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          "Content-Type": "application/json",
+          "HTTP-Referer": "https://telaah360.local",
+          "X-Title": "Telaah 360",
+        },
+        body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(45_000),
+      });
+      res = attemptResponse;
+      if (attemptResponse.ok) break;
+      lastError = await attemptResponse.text().catch(() => attemptResponse.statusText);
+      if (
+        attempt === 0 &&
+        (attemptResponse.status === 429 || attemptResponse.status >= 500)
+      ) {
+        await new Promise((resolve) => setTimeout(resolve, 500));
+        continue;
+      }
+      break;
     }
 
-    const data = await res.json();
+    const response = res;
+    if (!response || !response.ok) {
+      const status = response?.status ?? 0;
+      throw new Error(`OpenRouter error [${status}]: ${lastError || "request failed"}`);
+    }
+
+    const data = await response.json();
+    if (process.env.LLM_TRACE !== "0") {
+      console.info(
+        JSON.stringify({
+          event: "llm_call",
+          model: modelToUse,
+          latencyMs: Date.now() - startedAt,
+          usage: data.usage ?? null,
+        })
+      );
+    }
     const rawContent = data.choices?.[0]?.message?.content;
     if (!rawContent) {
       throw new Error(`OpenRouter mengembalikan respons kosong dari model ${modelToUse}.`);

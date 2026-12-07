@@ -22,7 +22,8 @@ describe("calculateTradingPlan", () => {
       valuation: {} as any,
     });
 
-    expect(result.horizons.investing.target1).not.toBe(1250);
-    expect(result.horizons.investing.catalystFocus.toLowerCase()).toContain("teknikal");
+    expect(result).not.toBeNull();
+    expect(result!.horizons.investing.target1).not.toBe(1250);
+    expect(result!.horizons.investing.catalystFocus.toLowerCase()).toContain("teknikal");
   });
 });

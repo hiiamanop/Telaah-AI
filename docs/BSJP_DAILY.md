@@ -96,7 +96,7 @@ A candidate needs an expected gross move above roughly 0.8% just to break
 even. The scanner must rank net expectancy, not raw momentum.
 
 The first 5-year backtest is documented in
-[BSJP_BACKTEST_2026-11-26.md](BSJP_BACKTEST_2026-11-26.md). It did not pass
+[bsjp-backtest-2026-11-26.md](archive/research/bsjp-backtest-2026-11-26.md). It did not pass
 the acceptance criteria; the rules need work before paper trading is promoted.
 
 ## 9. Backtest specification

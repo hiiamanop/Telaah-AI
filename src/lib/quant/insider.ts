@@ -217,10 +217,10 @@ export function analyzeInsiderCluster(
   for (const t of transactions) {
     if (t.action === "BUY") {
       totalBuyShares += t.shares;
-      totalBuyValue += t.value || t.shares * (lastPrice || 1000);
+      totalBuyValue += t.value ?? (lastPrice && t.shares ? t.shares * lastPrice : 0);
     } else if (t.action === "SELL") {
       totalSellShares += t.shares;
-      totalSellValue += t.value || t.shares * (lastPrice || 1000);
+      totalSellValue += t.value ?? (lastPrice && t.shares ? t.shares * lastPrice : 0);
     }
 
     const currentActor = actorMap.get(t.insiderName) || {

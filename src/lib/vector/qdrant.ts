@@ -23,6 +23,7 @@ export interface VectorCachePayload {
   capturedTimestamp: number;
   dataSource: string;
   dataVersion: number;
+  ownerId?: string;
   report: CompanyIntelligenceReport;
 }
 
@@ -134,7 +135,8 @@ export async function searchSemanticReportCache(
   prompt: string,
   symbol?: string,
   minSimilarity: number = 0.88,
-  requiredMode?: AnalysisMode
+  requiredMode?: AnalysisMode,
+  ownerId?: string
 ): Promise<SemanticMatchResult> {
   try {
     const collectionOk = await ensureCollectionExists();
@@ -158,6 +160,10 @@ export async function searchSemanticReportCache(
         key: "symbol",
         match: { value: symbol.toUpperCase().replace(".JK", "") },
       });
+    }
+
+    if (ownerId) {
+      mustConditions.push({ key: "ownerId", match: { value: ownerId } });
     }
 
     // If caller specifically asks for "full" mode, do not serve a "quick" cache
@@ -225,7 +231,8 @@ export async function upsertReportToVectorCache(
   prompt: string,
   symbol: string,
   report: CompanyIntelligenceReport,
-  mode: AnalysisMode
+  mode: AnalysisMode,
+  ownerId?: string
 ): Promise<boolean> {
   if (report.synthesisFailed) {
     return false;
@@ -252,6 +259,7 @@ export async function upsertReportToVectorCache(
       capturedTimestamp: Date.now(),
       dataSource: CACHE_DATA_SOURCE,
       dataVersion: CACHE_DATA_VERSION,
+      ownerId,
       report,
     };
 

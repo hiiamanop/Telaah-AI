@@ -45,7 +45,7 @@ export const TradingPlanModal: React.FC<TradingPlanModalProps> = ({
   if (!isOpen || !tradingPlan) return null;
 
   const currentPlan: HorizonPlan = tradingPlan.horizons[activeHorizon] || tradingPlan.horizons.swing;
-  const price = tradingPlan.currentPrice || currentPrice || 1000;
+  const price = tradingPlan.currentPrice ?? currentPrice ?? 0;
 
   // Position sizing calculations
   const maxRiskAmount = (portfolioCapital * riskPercent) / 100; // Rp risiko max

@@ -131,11 +131,16 @@ export async function consumeRateLimit(
 export async function guardRateLimit(
   req: NextRequest,
   bucket: keyof typeof RATE_LIMIT_RULES,
-  rule: RateLimitRule
+  rule: RateLimitRule,
+  identifier?: string
 ): Promise<NextResponse | null> {
   if (process.env.RATE_LIMIT_ENABLED === "false") return null;
 
-  const decision = await consumeRateLimit(bucket, clientIp(req), rule);
+  const decision = await consumeRateLimit(
+    bucket,
+    identifier ?? clientIp(req),
+    rule
+  );
   if (decision.allowed) return null;
 
   return NextResponse.json(

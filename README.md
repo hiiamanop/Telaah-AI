@@ -2,6 +2,8 @@
 
 Telaah 360 adalah asisten riset saham Bursa Efek Indonesia (IDX) berbasis bukti. Aplikasi menggabungkan data pasar publik Yahoo Finance dan endpoint publik IDX, analisis kuantitatif lokal, model bahasa melalui OpenRouter, dan semantic cache Qdrant untuk menghasilkan riset emiten yang lengkap namun tetap mudah ditelusuri. Tidak perlu API key data pasar untuk jalur default.
 
+> **Telaah v.2** menambahkan hardening keamanan, validasi input, report store di server, grounding verifier, dan pipeline analisis tunggal. Lihat [`docs/telaah-v2/CHANGELOG.md`](./docs/telaah-v2/CHANGELOG.md).
+
 > Telaah 360 adalah alat informasi dan edukasi, bukan rekomendasi beli atau jual dan bukan pengganti penasihat investasi berlisensi.
 
 ## Fitur Utama
@@ -60,7 +62,7 @@ Alur analisis utama:
 
 ## Prasyarat
 
-- Node.js 20+ (Node.js 24 juga didukung)
+- Node.js 20.9+ (Next.js 16; Node.js 24 juga didukung)
 - npm
 - Docker Desktop atau OrbStack untuk semantic cache Qdrant
 - Tidak perlu API key data pasar (Yahoo Finance + IDX)
@@ -80,6 +82,7 @@ Isi nilai environment yang diperlukan di `.env`:
 ```env
 MARKET_DATA_PROVIDER=open
 OPENROUTER_API_KEY=your_openrouter_api_key_here
+OWNER_SECRET=generate_a_long_random_secret
 
 # Opsional; default http://localhost:6333
 QDRANT_URL=http://localhost:6333
@@ -290,14 +293,22 @@ Data belum disinkronkan lintas browser atau akun pengguna.
 
 ## Dokumentasi Proyek
 
-- [`PRD-Telaah-360.md`](./PRD-Telaah-360.md) — product requirements utama
-- [`Design.md`](./Design.md) — rancangan tampilan dan pengalaman pengguna
-- [`API-MAP-Telaah-360.md`](./API-MAP-Telaah-360.md) — pemetaan endpoint
-- [`Sectors-API-v2-Audit.md`](./Sectors-API-v2-Audit.md) — catatan historis audit Sectors API v2 (legacy)
-- [`docs/superpowers/specs/`](./docs/superpowers/specs/) — spesifikasi perubahan besar
+- [`docs/telaah-v1/TELAAH_V1_ARCHITECTURE.md`](./docs/telaah-v1/TELAAH_V1_ARCHITECTURE.md) — checkpoint arsitektur Telaah v.1
+- [`docs/telaah-v1/E2E_FLOWS.md`](./docs/telaah-v1/E2E_FLOWS.md) — detail alur end-to-end
+- [`docs/telaah-v1/AUDIT.md`](./docs/telaah-v1/AUDIT.md) — audit best practices Telaah v.1
+- [`docs/telaah-v2/ARCHITECTURE.md`](./docs/telaah-v2/ARCHITECTURE.md) — delta arsitektur Telaah v.2
+- [`docs/telaah-v2/CHANGELOG.md`](./docs/telaah-v2/CHANGELOG.md) — remediasi audit dan perubahan Telaah v.2
+- [`docs/telaah-v2/RESIDUAL.md`](./docs/telaah-v2/RESIDUAL.md) — risiko yang masih tersisa di v.2
+- [`docs/README.md`](./docs/README.md) — indeks dokumentasi
+- [`docs/superpowers/specs/`](./docs/superpowers/specs/) — spesifikasi desain fitur
 - [`docs/superpowers/plans/`](./docs/superpowers/plans/) — implementation plans
 - [`docs/TELEGRAM_HARMONIC_BRIEF.md`](./docs/TELEGRAM_HARMONIC_BRIEF.md) — operasional bot Telegram dan brief harmonic
 - [`docs/PHASE2_IDX_SCRAPER.md`](./docs/PHASE2_IDX_SCRAPER.md) — scraper IDX, foreign flow, insider PDF, dan batasan data
+- [`docs/BSJP_DAILY.md`](./docs/BSJP_DAILY.md) — spesifikasi strategi BSJP
+- [`docs/ALERTS.md`](./docs/ALERTS.md) — alert dan bandar alerts
+- [`docs/CLOUDFLARE_ACCESS.md`](./docs/CLOUDFLARE_ACCESS.md) — akses Cloudflare
+- [`docs/DEPLOY_PODMAN_CLOUDFLARE.md`](./docs/DEPLOY_PODMAN_CLOUDFLARE.md) — deployment Podman dan Cloudflare
+- [`docs/archive/`](./docs/archive/README.md) — dokumen historis dan legacy
 
 ## Disclaimer
 

@@ -6,6 +6,11 @@ import {
 } from "@/lib/security/rate-limit";
 import { computeTechnicalIndicators } from "@/lib/quant/indicators";
 import { extractValuationMultiples } from "@/lib/sectors/types";
+import {
+  bodyTooLarge,
+  compareRequestSchema,
+  validationMessage,
+} from "@/lib/security/api-schemas";
 
 export interface StockCompareMetric {
   category: string;
@@ -36,7 +41,23 @@ export async function POST(req: NextRequest) {
   if (limited) return limited;
 
   try {
-    const body = await req.json();
+    if (bodyTooLarge(req)) {
+      return NextResponse.json({ error: "Request terlalu besar." }, { status: 413 });
+    }
+    let rawBody: unknown;
+    try {
+      rawBody = await req.json();
+    } catch {
+      return NextResponse.json({ error: "Body JSON tidak valid." }, { status: 400 });
+    }
+    const parsed = compareRequestSchema.safeParse(rawBody);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: validationMessage(parsed.error) },
+        { status: 400 }
+      );
+    }
+    const body = parsed.data;
     let symbolA = body.symbolA?.trim()?.toUpperCase()?.replace(".JK", "");
     let symbolB = body.symbolB?.trim()?.toUpperCase()?.replace(".JK", "");
 

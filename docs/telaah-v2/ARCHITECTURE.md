@@ -1,24 +1,30 @@
 # Telaah v.2 — Architecture Delta
 
 **Base:** Telaah v.1 (`38a012e`)  
-**Branch:** `feat/telaah-v2`
+**Current:** `main` after the v0.2.0 security release and P1 hardening
 
-Dokumen ini hanya menjelaskan perubahan arsitektur dari v.1. Untuk pipeline v.1, lihat [`../telaah-v1/TELAAH_V1_ARCHITECTURE.md`](../telaah-v1/TELAAH_V1_ARCHITECTURE.md).
+This document only covers changes from v.1. For the v.1 pipeline, see
+[`../telaah-v1/TELAAH_V1_ARCHITECTURE.md`](../telaah-v1/TELAAH_V1_ARCHITECTURE.md).
 
 ---
 
-## 1. Request lifecycle v.2
+## 1. Request lifecycle
 
 ```text
+Any page/API
+  proxy.ts
+    public path? (login, auth callback, health, secret cron/webhooks)
+    verify signed Google session cookie
+    attach owner/email headers
+
 POST /api/analyze
-  rate limit (owner jika ada, selain itu IP)
+  rate limit (session owner)
   body size + Zod schema
-  ensure signed owner cookie
-  vision (jika ada gambar) → visionContext
+  vision -> configured LLM vision model
   runAnalysis
     sanitize + guards
-    exact cache (owner + dataVersion + model)
-    semantic cache (owner + dataVersion)
+    exact cache (owner + dataVersion + LLM model)
+    semantic cache (owner + dataVersion + embedding version)
     classifier
     registry ticker validation
     coordinator
@@ -28,64 +34,99 @@ POST /api/analyze
 
 POST /api/qa
   rate limit
-  body size + Zod schema
-  ensure owner
-  reportId → server-side report store
+  reportId -> owner-scoped server report store
   cross-symbol ticker guard
   prompt with untrusted JSON context
-  OpenRouter
+  configured LLM provider
   answer
+
+GET/PUT/DELETE /api/chat/sessions
+  owner-scoped JSON files under data/chat
+  chat images under data/chat-images
 ```
 
-## 2. Yang berubah
+## 2. Changes from v.1
 
-### Owner dan report store
+### Authentication and owner
 
-- Signed HttpOnly owner cookie (`telaah_owner`), HMAC dengan `OWNER_SECRET`.
-- Report disimpan di `report-store` dengan TTL 24 jam, key `ownerId:reportId`.
-- `/api/qa` tidak menerima report object dari client; hanya `reportId`.
-- Cache exact/semantic memakai owner.
+- Google OAuth2/OIDC Authorization Code + PKCE.
+- Signed HttpOnly session cookie (`telaah_auth`), 7-day TTL.
+- `proxy.ts` protects every page and API except the explicit public set.
+- Owner ID comes from Google `sub`; email is only used for the allowlist.
+- Report store, exact cache, semantic cache, QA, and chat history all use the
+  same owner ID.
 
-### Schema dan batas input
+### Report trust
 
-- `src/lib/security/api-schemas.ts` memakai Zod.
-- Batas prompt 4000 karakter, gambar maksimal 4, body maksimal 12 MB.
-- JSON invalid → 400, body besar → 413.
+- Reports are stored server-side with a random `reportId`, TTL 24 hours.
+- `/api/qa` never accepts a client-supplied report object.
+- Cross-symbol QA questions are rejected before the model call.
 
-### Pipeline tunggal
+### Grounding and citations
 
-- Route gambar tidak lagi punya pipeline legacy.
-- Vision menghasilkan konteks, lalu `runAnalysis` yang sama menangani cache, classifier, evidence, synthesis, grounding, dan report store.
+- `src/lib/agent/grounding.ts` checks numeric grounding and citation IDs.
+- `buildNumericCitations()` maps narrative numbers to matching evidence
+  records.
+- `MarkdownText` renders a small database badge next to cited numbers; clicking
+  it opens the evidence drawer at the matching record.
+- Reports store `grounding` and add a limitation when a number is ungrounded.
 
-### Ticker registry
+### LLM provider
 
-- `src/lib/market/ticker-registry.ts` memakai 962 emiten.
-- Lowercase `ptba` dikenali; kata umum seperti `naik` tidak.
-- QA menolak pertanyaan yang menyebut ticker lain dari report aktif.
+- `src/lib/agent/openrouter.ts` is a provider adapter, not an OpenRouter-only
+  client.
+- `LLM_PROVIDER=local`, `LLM_API_STYLE=ollama`, `LLM_BASE_URL`, and
+  `LLM_MODEL` route generation to Ollama.
+- Native Ollama chat uses `stream=false`, `think=false`, JSON format for
+  structured calls, `num_ctx`, and a 300-second timeout.
+- OpenRouter remains available as a provider or explicit fallback.
+- Vision uses the same provider selection through `VISION_*` overrides.
+- Translation uses the configured provider instead of a hard-coded model.
 
-### Grounding
+### Local model runtime
 
-- `src/lib/agent/grounding.ts` memeriksa angka dan sitasi.
-- Report menyimpan `grounding` dan menambahkan limitation jika ada angka tidak ditemukan atau ID sitasi tidak dikenal.
+- Ollama runs inside the production Podman pod as `telaah-ollama`.
+- The pod uses `--share net,uts` (not IPC), and the Ollama container uses
+  `--ipc=host`. Host IPC is required on this machine: with a private IPC
+  namespace, ROCm 7.2 aborts in `common_fit_a` with
+  `Memory critical error ... Memory in use` even when `/dev/shm` is 16 GB.
+- `/dev/kfd` and `/dev/dri` are passed through; ROCm detects the AMD Radeon
+  RX 7600 as `gfx1102`.
+- `qwen3.5:9b-q4_K_M` loads 100% on the GPU at a 16k context (about 6.0 GB of
+  8 GB VRAM).
+- Models are mounted from `$HOME/.ollama`; `OLLAMA_NUM_PARALLEL=1` and
+  `OLLAMA_MAX_LOADED_MODELS=1` keep memory bounded.
+- Health checks `/api/tags` and verifies the configured model exists.
 
-### OpenRouter
+### Embeddings and semantic cache
 
-- Timeout 45 detik.
-- Satu retry untuk 429/5xx.
-- Log `llm_call` berisi model, latency, dan usage.
+- Embeddings are configurable through `EMBEDDING_*`.
+- Qdrant collection names include `EMBEDDING_VERSION`, so a model change cannot
+  mix vector sizes.
+- The collection dimension is checked at startup; a mismatch fails closed.
+- `SEMANTIC_CACHE_THRESHOLD` is 0.82, calibrated on 52 same-symbol
+  positive/negative pairs. See
+  [`evals/cache-precision-2026-12-07.md`](./evals/cache-precision-2026-12-07.md).
 
-### Security headers
+### Server-owned chat history
 
-- CSP dan HSTS ditambahkan.
-- Health check memisahkan dependency opsional (Redis/Qdrant) dari liveness aplikasi.
+- Chat sessions are JSON files under `data/chat/<owner-hash>/`.
+- The server stores the index, messages, report snapshot, pin state, and image
+  URLs.
+- Images are content-addressed files under `data/chat-images/<owner-hash>/`
+  and served through an owner-checked route.
+- localStorage keeps a bounded display cache; it is no longer the source of
+  truth for chat sessions.
 
-## 3. Yang belum berubah
+### Input and transport hardening
 
-- Chat history masih di `localStorage`.
-- Belum ada login/multi-tenant roles.
-- Belum ada full LLM golden set.
-- Semantic cache masih memakai threshold 0.88.
-- Belum ada citation UI per angka.
-- Belum ada model lokal/offline.
+- Zod schemas, 4000-character prompt limit, four images, 12 MB request body.
+- CSP and HSTS headers.
+- Rate limits are owner-scoped when a session exists.
+- Health separates optional dependencies from liveness.
 
-Lihat [`RESIDUAL.md`](./RESIDUAL.md).
+## 3. Remaining gaps
+
+Roles, session revocation, prompt-injection proofing, trusted-proxy rate
+limiting, React 19, dev dependency upgrades, and page decomposition remain
+open. See [`RESIDUAL.md`](./RESIDUAL.md).

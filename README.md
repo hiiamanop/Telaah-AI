@@ -81,7 +81,6 @@ Isi nilai environment yang diperlukan di `.env`:
 
 ```env
 MARKET_DATA_PROVIDER=open
-OPENROUTER_API_KEY=your_openrouter_api_key_here
 OWNER_SECRET=generate_a_long_random_secret
 
 # Google OAuth2 login (single-owner allowlist)
@@ -92,14 +91,31 @@ AUTH_ALLOWED_EMAILS=you@example.com
 AUTH_SESSION_SECRET=generate_another_long_random_secret
 APP_URL=http://localhost:3000
 
+# Local LLM through Ollama (recommended)
+LLM_PROVIDER=local
+LLM_API_STYLE=ollama
+LLM_BASE_URL=http://127.0.0.1:11434
+LLM_API_KEY=ollama
+LLM_MODEL=qwen3.5:9b-q4_K_M
+LLM_CONTEXT_LENGTH=16384
+
+# Optional hosted fallback
+# OPENROUTER_API_KEY=your_openrouter_api_key_here
+# OPENROUTER_MODEL=qwen/qwen3.5-397b-a17b
+
+# Embeddings for the semantic cache
+EMBEDDING_BASE_URL=https://opencode.ai/inference/go/openai/v1
+EMBEDDING_MODEL=qwen3-embedding-8b
+EMBEDDING_DIMENSIONS=4096
+EMBEDDING_VERSION=opencode-go-qwen3-embedding-8b-4096
+OPENCODE_GO_API_KEY=
+
 # Opsional; default http://localhost:6333
 QDRANT_URL=http://localhost:6333
-
-# Opsional; default qwen/qwen3.5-397b-a17b
-OPENROUTER_MODEL=qwen/qwen3.5-397b-a17b
 ```
 
-Jangan commit `.env` atau API key ke repository.
+If `LLM_PROVIDER=local` is not set, the app falls back to the legacy OpenRouter
+configuration. Do not commit `.env` or API keys.
 
 ## Menjalankan Qdrant
 

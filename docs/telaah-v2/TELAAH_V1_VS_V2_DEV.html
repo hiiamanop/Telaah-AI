@@ -1,0 +1,742 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Telaah AI — v1 vs v2 (Dev Analysis)</title>
+<style>
+  :root{
+    --bg:#08090b;
+    --panel:#101216;
+    --panel2:#151820;
+    --line:rgba(255,255,255,.09);
+    --line2:rgba(255,255,255,.14);
+    --text:#f4f4f5;
+    --muted:#a1a1aa;
+    --dim:#71717a;
+    --indigo:#818cf8;
+    --indigo2:#6366f1;
+    --emerald:#34d399;
+    --amber:#fbbf24;
+    --rose:#fb7185;
+    --cyan:#22d3ee;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:var(--sans)}
+  body{overflow:hidden}
+  .stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+  .viewport{width:1280px;height:720px;transform-origin:center center;position:relative}
+  .slide{
+    position:absolute;inset:0;display:none;flex-direction:column;
+    padding:52px 64px 48px;
+    background:
+      radial-gradient(900px 420px at 88% -10%, rgba(99,102,241,.14), transparent 60%),
+      radial-gradient(700px 360px at -5% 110%, rgba(16,185,129,.08), transparent 60%),
+      linear-gradient(180deg,#0b0d11 0%,#08090b 100%);
+    border:1px solid var(--line);
+    border-radius:18px;
+    overflow:hidden;
+  }
+  .slide.active{display:flex}
+  .slide::after{
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background-image:linear-gradient(rgba(255,255,255,.022) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.022) 1px,transparent 1px);
+    background-size:44px 44px;mask-image:linear-gradient(180deg,rgba(0,0,0,.55),transparent 78%);
+  }
+  .slide>*{position:relative;z-index:1}
+  .kicker{font-family:var(--mono);font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--indigo);font-weight:700}
+  h1{font-size:64px;line-height:1.02;letter-spacing:-.04em;margin:12px 0 14px;font-weight:800}
+  h2{font-size:38px;line-height:1.08;letter-spacing:-.03em;margin:8px 0 0;font-weight:800}
+  h3{font-size:17px;line-height:1.25;margin:0 0 8px;font-weight:750;letter-spacing:-.01em}
+  p{font-size:16px;line-height:1.55;color:var(--muted);margin:0}
+  .lead{font-size:19px;line-height:1.55;color:#d4d4d8;max-width:980px}
+  .small{font-size:13px;line-height:1.5;color:var(--dim)}
+  .mono{font-family:var(--mono)}
+  .accent{color:var(--indigo)}
+  .green{color:var(--emerald)}
+  .red{color:var(--rose)}
+  .amber{color:var(--amber)}
+  .header{display:flex;align-items:flex-start;justify-content:space-between;gap:24px;margin-bottom:22px}
+  .header .right{font-family:var(--mono);font-size:10px;color:var(--dim);text-align:right;line-height:1.6;white-space:nowrap}
+  .footer{position:absolute;left:64px;right:64px;bottom:22px;display:flex;justify-content:space-between;align-items:center;font-family:var(--mono);font-size:10px;color:var(--dim);border-top:1px solid var(--line);padding-top:10px}
+  .content{flex:1;min-height:0;display:flex;flex-direction:column;gap:16px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+  .grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+  .card{background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.022));border:1px solid var(--line);border-radius:12px;padding:16px 17px}
+  .card p{font-size:13.5px;line-height:1.5}
+  .card.tight{padding:13px 14px}
+  .card h3{font-size:14.5px}
+  .card .tag{display:inline-block;font-family:var(--mono);font-size:9px;letter-spacing:.1em;text-transform:uppercase;padding:3px 7px;border-radius:999px;border:1px solid var(--line2);color:var(--muted);margin-bottom:9px}
+  .pill{display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:.04em;padding:5px 9px;border-radius:999px;border:1px solid var(--line2);background:rgba(255,255,255,.035);color:var(--muted)}
+  .pill.crit{color:#fecdd3;border-color:rgba(251,113,133,.35);background:rgba(251,113,133,.10)}
+  .pill.high{color:#fde68a;border-color:rgba(251,191,36,.32);background:rgba(251,191,36,.09)}
+  .pill.ok{color:#a7f3d0;border-color:rgba(52,211,153,.32);background:rgba(52,211,153,.09)}
+  .pill.info{color:#c7d2fe;border-color:rgba(129,140,248,.35);background:rgba(129,140,248,.10)}
+  .metric{font-size:34px;font-weight:800;letter-spacing:-.04em;line-height:1;margin:2px 0 4px}
+  .metric.sm{font-size:26px}
+  .metric-label{font-family:var(--mono);font-size:9px;text-transform:uppercase;letter-spacing:.12em;color:var(--dim)}
+  .list{margin:0;padding:0;list-style:none}
+  .list li{position:relative;padding-left:16px;margin:7px 0;font-size:13.5px;line-height:1.45;color:var(--muted)}
+  .list li::before{content:"";position:absolute;left:0;top:8px;width:5px;height:5px;border-radius:99px;background:var(--indigo)}
+  .list.red li::before{background:var(--rose)}
+  .list.green li::before{background:var(--emerald)}
+  .list.amber li::before{background:var(--amber)}
+  .flow{display:flex;align-items:stretch;gap:6px;flex-wrap:nowrap}
+  .step{flex:1;min-width:0;background:rgba(255,255,255,.035);border:1px solid var(--line);border-radius:8px;padding:9px 8px;text-align:center}
+  .step .n{font-family:var(--mono);font-size:9px;color:var(--dim)}
+  .step .t{font-size:10.5px;font-weight:700;line-height:1.2;margin-top:2px;color:#d4d4d8}
+  .step.bad{border-color:rgba(251,113,133,.3);background:rgba(251,113,133,.06)}
+  .step.good{border-color:rgba(52,211,153,.28);background:rgba(52,211,153,.06)}
+  .arrow{align-self:center;color:var(--dim);font-size:12px}
+  .arch{display:grid;grid-template-columns:repeat(5,1fr);gap:9px;align-items:stretch}
+  .arch .box{background:rgba(255,255,255,.035);border:1px solid var(--line);border-radius:9px;padding:11px 10px;min-height:82px}
+  .arch .box .label{font-family:var(--mono);font-size:9px;text-transform:uppercase;letter-spacing:.1em;color:var(--dim);margin-bottom:5px}
+  .arch .box .name{font-size:13px;font-weight:750;line-height:1.2}
+  .arch .box .sub{font-size:10.5px;color:var(--muted);line-height:1.35;margin-top:4px}
+  .arch .box.bad{border-color:rgba(251,113,133,.3)}
+  .arch .box.good{border-color:rgba(52,211,153,.3)}
+  .arch .box.info{border-color:rgba(129,140,248,.3)}
+  .table{width:100%;border-collapse:collapse;font-size:12.5px}
+  .table th{font-family:var(--mono);font-size:9px;text-transform:uppercase;letter-spacing:.1em;color:var(--dim);text-align:left;padding:8px 10px;border-bottom:1px solid var(--line2);font-weight:700}
+  .table td{padding:8px 10px;border-bottom:1px solid var(--line);color:var(--muted);vertical-align:top;line-height:1.4}
+  .table tr:last-child td{border-bottom:none}
+  .table td:first-child{color:#e4e4e7;font-weight:650}
+  .dot{display:inline-block;width:8px;height:8px;border-radius:99px;margin-right:6px;vertical-align:1px}
+  .dot.r{background:var(--rose)}
+  .dot.a{background:var(--amber)}
+  .dot.g{background:var(--emerald)}
+  .quote{border-left:2px solid var(--indigo2);padding:10px 14px;background:rgba(99,102,241,.07);border-radius:0 8px 8px 0;font-size:14px;color:#c7d2fe;line-height:1.5}
+  .title-meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+  .title-grid{display:grid;grid-template-columns:1.25fr .75fr;gap:30px;align-items:center;height:100%}
+  .big-number{font-size:86px;line-height:.9;letter-spacing:-.06em;font-weight:850;margin:0}
+  .big-number small{font-size:22px;letter-spacing:-.02em;color:var(--dim);font-weight:700}
+  .score-row{display:grid;grid-template-columns:1.1fr .7fr .7fr;gap:8px;align-items:center;padding:7px 9px;border-radius:7px;background:rgba(255,255,255,.025);border:1px solid var(--line);font-size:11.5px}
+  .score-row .k{font-weight:700;color:#e4e4e7}
+  .score-row .v{color:var(--muted)}
+  .score-row .v.g{color:#a7f3d0}
+  .score-row .v.a{color:#fde68a}
+  .score-row .v.r{color:#fecdd3}
+  .notes-panel{
+    position:fixed;left:24px;right:24px;bottom:18px;z-index:50;display:none;
+    background:#0d0f14;border:1px solid var(--line2);border-radius:12px;padding:14px 18px;
+    box-shadow:0 18px 60px rgba(0,0,0,.55);
+  }
+  body.notes-open .notes-panel{display:block}
+  .notes-panel .label{font-family:var(--mono);font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--indigo);margin-bottom:5px}
+  .notes-panel p{font-size:13px;color:#d4d4d8;line-height:1.5}
+  .controls{position:fixed;right:18px;bottom:14px;z-index:40;display:flex;align-items:center;gap:8px}
+  .controls button{background:rgba(255,255,255,.06);color:#d4d4d8;border:1px solid var(--line2);border-radius:8px;width:30px;height:30px;cursor:pointer;font-size:14px}
+  .controls button:hover{background:rgba(255,255,255,.12)}
+  .controls .counter{font-family:var(--mono);font-size:10px;color:var(--dim);min-width:54px;text-align:center}
+  .hint{position:fixed;left:18px;bottom:14px;z-index:40;font-family:var(--mono);font-size:9px;color:var(--dim)}
+  @media print{
+    html,body{overflow:visible;background:#fff}
+    .stage{position:static;display:block}
+    .viewport{transform:none!important;width:1280px;height:720px}
+    .slide{display:flex!important;position:relative;page-break-after:always;break-after:page;border-radius:0;border:none}
+    .controls,.hint,.notes-panel{display:none!important}
+    @page{size:1280px 720px;margin:0}
+  }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="viewport" id="viewport">
+
+    <!-- 1 -->
+    <section class="slide active" data-notes="Deck ini menjelaskan v1 apa adanya, gap-nya, lalu v2 sebagai delta yang terukur. Baseline v1 38a012e, production v2 c72e031 per 8 Desember 2026.">
+      <div class="title-grid">
+        <div>
+          <div class="kicker">Dev analysis · IDX research system</div>
+          <h1>Telaah AI<br/><span class="accent">v1 → v2</span></h1>
+          <p class="lead">Dari prototipe riset yang kaya fitur menjadi sistem produksi single-owner: auth, bukti, model lokal, cache yang terukur, dan operasi yang bisa dirawat.</p>
+          <div class="title-meta">
+            <span class="pill info">v1 baseline · 38a012e</span>
+            <span class="pill ok">v2 production · c72e031</span>
+            <span class="pill">8 Desember 2026</span>
+          </div>
+        </div>
+        <div class="card" style="padding:22px">
+          <div class="metric-label">Tesis deck</div>
+          <p style="font-size:18px;line-height:1.45;color:#e4e4e7;margin-top:8px">
+            v1 membuktikan <strong>produknya bisa ada</strong>.<br/>
+            v2 membuktikan <strong>sistemnya bisa dipercaya</strong>.
+          </p>
+          <div style="height:1px;background:var(--line);margin:16px 0"></div>
+          <p class="small">Bukan rewrite. Delta yang dipilih berdasarkan audit, lalu diukur dengan eval dan smoke production.</p>
+        </div>
+      </div>
+      <div class="footer"><span>Telaah AI · v1 vs v2</span><span>01 / 16</span></div>
+    </section>
+
+    <!-- 2 -->
+    <section class="slide" data-notes="Ringkasnya: v1 kuat di produk dan quant, lemah di boundary. v2 tidak menambah semua fitur baru; v2 menutup gap yang membuat output tidak bisa dipercaya dan sistem tidak bisa dioperasikan.">
+      <div class="header">
+        <div><div class="kicker">Executive verdict</div><h2>v1 kuat sebagai produk,<br/>belum aman sebagai sistem.</h2></div>
+        <div class="right">audit v1<br/>5 area gap<br/>1 production boundary</div>
+      </div>
+      <div class="content">
+        <div class="grid3">
+          <div class="card">
+            <span class="tag">Yang sudah benar</span>
+            <h3>Fondasi riset</h3>
+            <ul class="list green">
+              <li>Provider abstraction + capability gating</li>
+              <li>Quant deterministik, bukan LLM</li>
+              <li>Status unavailable yang jujur</li>
+              <li>Surface produk luas: report, chart, screener, harmonic, portfolio</li>
+            </ul>
+          </div>
+          <div class="card">
+            <span class="tag">Yang belum aman</span>
+            <h3>Boundary dan bukti</h3>
+            <ul class="list red">
+              <li>Dependency critical/high + SSRF</li>
+              <li>Report/QA percaya client</li>
+              <li>Tidak ada verifier angka</li>
+              <li>Cache global, tanpa owner/version</li>
+              <li>Tidak ada auth, eval, tracing, cost</li>
+            </ul>
+          </div>
+          <div class="card">
+            <span class="tag">Arah v2</span>
+            <h3>Produksi single-owner</h3>
+            <ul class="list">
+              <li>Google OIDC + owner isolation</li>
+              <li>Server-owned report/chat</li>
+              <li>Grounding + sitasi per angka</li>
+              <li>Ollama lokal di GPU</li>
+              <li>Eval, health, backup, audit</li>
+            </ul>
+          </div>
+        </div>
+        <div class="quote">Pertanyaan v2 bukan “fitur apa lagi?”, tapi “apakah angka, konteks, dan operasi ini bisa dipertanggungjawabkan?”</div>
+      </div>
+      <div class="footer"><span>Telaah AI · v1 vs v2</span><span>02 / 16</span></div>
+    </section>
+
+    <!-- 3 -->
+    <section class="slide" data-notes="v1 adalah aplikasi Next.js dengan agent layer, OpenMarketProvider, OpenRouter, Redis, dan Qdrant. Browser menyimpan session, watchlist, dan portfolio di localStorage. Tidak ada server session, auth, atau reportId.">
+      <div class="header">
+        <div><div class="kicker">v1 as-is · topology</div><h2>Satu aplikasi, banyak surface,<br/>boundary masih tipis.</h2></div>
+        <div class="right">Next.js 14<br/>OpenRouter<br/>localStorage</div>
+      </div>
+      <div class="content">
+        <div class="arch">
+          <div class="box bad"><div class="label">Client</div><div class="name">Browser</div><div class="sub">Chat · report canvas · watchlist · portfolio<br/>localStorage: sessions, cache, watchlist</div></div>
+          <div class="box"><div class="label">App</div><div class="name">Next.js App Router</div><div class="sub">/api/analyze · /api/qa · /api/compare · chart · screener · harmonic</div></div>
+          <div class="box"><div class="label">Agent</div><div class="name">Guards → classifier → coordinator → quant → synthesizer</div><div class="sub">cache exact + semantic<br/>claims + evidence</div></div>
+          <div class="box"><div class="label">Data</div><div class="name">OpenMarketProvider</div><div class="sub">Yahoo Finance + IDX scraper<br/>Sectors legacy optional</div></div>
+          <div class="box bad"><div class="label">AI</div><div class="name">OpenRouter</div><div class="sub">synthesis · classifier · vision · embeddings</div></div>
+        </div>
+        <div class="grid3">
+          <div class="card tight"><h3>Storage</h3><p>Redis: exact cache, translation, alert dedupe. Qdrant: semantic report cache + harmonic knowledge. Files: market cache, alerts, BSJP.</p></div>
+          <div class="card tight"><h3>Runtime</h3><p>Podman pod: app · scraper · Redis · Qdrant · cloudflared. Health check bercampur liveness dan dependency.</p></div>
+          <div class="card tight" style="border-color:rgba(251,113,133,.3)"><h3>Perimeter</h3><p>Cloudflare Access adalah satu-satunya login. Aplikasi sendiri tidak punya auth, session, atau owner identity.</p></div>
+        </div>
+      </div>
+      <div class="footer"><span>Telaah AI · v1 as-is</span><span>03 / 16</span></div>
+    </section>
+
+    <!-- 4 -->
+    <section class="slide" data-notes="Pipeline v1 sudah punya guard, dua cache, classifier, evidence, dan synthesis. Yang tidak ada: registry ticker, report store, verifier, dan boundary owner. Text dan image sempat punya jalur duplikat.">
+      <div class="header">
+        <div><div class="kicker">v1 as-is · pipeline</div><h2>/api/analyze: urutannya benar,<br/>pengamannya belum cukup.</h2></div>
+        <div class="right">rate limit → cache → LLM<br/>tanpa reportId</div>
+      </div>
+      <div class="content">
+        <div class="flow">
+          <div class="step"><div class="n">01</div><div class="t">Rate limit</div></div><div class="arrow">→</div>
+          <div class="step"><div class="n">02</div><div class="t">Parse body</div></div><div class="arrow">→</div>
+          <div class="step"><div class="n">03</div><div class="t">Vision?</div></div><div class="arrow">→</div>
+          <div class="step"><div class="n">04</div><div class="t">Sanitize + guards</div></div><div class="arrow">→</div>
+          <div class="step bad"><div class="n">05</div><div class="t">Exact cache</div></div><div class="arrow">→</div>
+          <div class="step bad"><div class="n">06</div><div class="t">Semantic cache 0.88</div></div>
+        </div>
+        <div class="flow">
+          <div class="step"><div class="n">07</div><div class="t">Classifier LLM</div></div><div class="arrow">→</div>
+          <div class="step bad"><div class="n">08</div><div class="t">Validasi 4 huruf</div></div><div class="arrow">→</div>
+          <div class="step"><div class="n">09</div><div class="t">Cache lagi</div></div><div class="arrow">→</div>
+          <div class="step"><div class="n">10</div><div class="t">Evidence plan</div></div><div class="arrow">→</div>
+          <div class="step bad"><div class="n">11</div><div class="t">Synthesis</div></div><div class="arrow">→</div>
+          <div class="step bad"><div class="n">12</div><div class="t">Cache write</div></div>
+        </div>
+        <div class="grid2">
+          <div class="card">
+            <span class="tag">Sudah ada</span>
+            <ul class="list green">
+              <li>Exact + semantic cache, freshness override</li>
+              <li>Classifier untuk symbol/intent/claims</li>
+              <li>Quant deterministik sebelum LLM</li>
+              <li>Evidence plan dan JSON synthesis</li>
+            </ul>
+          </div>
+          <div class="card">
+            <span class="tag">Belum ada</span>
+            <ul class="list red">
+              <li>Registry 962 ticker; validasi hanya <span class="mono">^[A-Z]{4}$</span></li>
+              <li>Report store + <span class="mono">reportId</span>; response report mentah</li>
+              <li>Grounding verifier; angka model tidak dicek</li>
+              <li>Owner/cache version/model di key</li>
+              <li>Satu pipeline untuk teks dan gambar</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div class="footer"><span>Telaah AI · v1 as-is</span><span>04 / 16</span></div>
+    </section>
+
+    <!-- 5 -->
+    <section class="slide" data-notes="Jangan hanya menjual gap. v1 sudah punya fondasi yang mahal: provider abstraction, capability gating, quant deterministik, dan kejujuran saat data tidak tersedia. v2 membangun di atas ini, bukan menggantinya.">
+      <div class="header">
+        <div><div class="kicker">v1 · what worked</div><h2>Yang tidak perlu dibuang.</h2></div>
+        <div class="right">foundation<br/>bukan utang</div>
+      </div>
+      <div class="content">
+        <div class="grid2">
+          <div class="card"><span class="tag">01 · architecture</span><h3>Provider abstraction + capability gating</h3><p>Modul tidak dipaksa saat provider tidak mendukung. Satu modul gagal tidak menjatuhkan seluruh report; limitations dicatat.</p></div>
+          <div class="card"><span class="tag">02 · correctness</span><h3>Quant deterministik</h3><p>Financial health, flow, integrity, technical, dan trading plan dihitung lokal. LLM dipakai untuk sintesis, bukan aritmetika.</p></div>
+          <div class="card"><span class="tag">03 · honesty</span><h3>Unavailable states</h3><p>Banyak modul mengembalikan <span class="mono">partial</span>/<span class="mono">unavailable</span>, bukan angka nol. Ini fondasi trust yang penting.</p></div>
+          <div class="card"><span class="tag">04 · product</span><h3>Surface yang luas</h3><p>Chat, report canvas, chart, screener, harmonic, insider, commodity, portfolio, alert, Telegram, dan BSJP sudah punya bentuk.</p></div>
+        </div>
+        <div class="quote">v1 adalah prototipe riset yang ambisius. v2 tidak meremehkannya; v2 memberi batas, bukti, dan operasi.</div>
+      </div>
+      <div class="footer"><span>Telaah AI · v1 strengths</span><span>05 / 16</span></div>
+    </section>
+
+    <!-- 6 -->
+    <section class="slide" data-notes="Gap keamanan v1 bukan teoretis: dependency critical, SSRF dari URL di gambar, tidak ada schema/body limit, dan prompt injection baru regex. Ini yang membuat v1 tidak layak diekspos tanpa perimeter tambahan.">
+      <div class="header">
+        <div><div class="kicker">v1 · security & input</div><h2>Empat gap yang bisa langsung<br/>menjadi insiden.</h2></div>
+        <div class="right">critical / high<br/>audit 2026-12-07</div>
+      </div>
+      <div class="content">
+        <div class="grid2">
+          <div class="card" style="border-color:rgba(251,113,133,.32)">
+            <span class="pill crit">critical</span>
+            <h3 style="margin-top:10px">Dependency & SSRF</h3>
+            <p>Next 14.2.24, PostCSS, Zod: 1 critical + 2 high. <span class="mono">web-fetcher</span> mengambil URL dari gambar tanpa allowlist, private-IP block, redirect validation, timeout, atau size cap.</p>
+          </div>
+          <div class="card" style="border-color:rgba(251,113,133,.32)">
+            <span class="pill crit">critical</span>
+            <h3 style="margin-top:10px">Input tanpa schema</h3>
+            <p>Zod ada di dependency tetapi tidak dipakai di route utama. Tidak ada body size, image count/size, atau schema validation yang konsisten.</p>
+          </div>
+          <div class="card" style="border-color:rgba(251,191,36,.3)">
+            <span class="pill high">high</span>
+            <h3 style="margin-top:10px">Prompt injection</h3>
+            <p>Guard hanya beberapa regex. <span class="mono">report</span>, <span class="mono">visionContext</span>, dan <span class="mono">webArticleContent</span> masuk ke prompt tanpa pembatas data yang kuat.</p>
+          </div>
+          <div class="card" style="border-color:rgba(251,191,36,.3)">
+            <span class="pill high">high</span>
+            <h3 style="margin-top:10px">Tanpa auth</h3>
+            <p>Tidak ada login, owner identity, atau rate limit per owner. Cloudflare Access adalah perimeter tunggal; siapa pun yang melewatinya bisa memakai LLM.</p>
+          </div>
+        </div>
+      </div>
+      <div class="footer"><span>Telaah AI · v1 gaps</span><span>06 / 16</span></div>
+    </section>
+
+    <!-- 7 -->
+    <section class="slide" data-notes="Gap kedua adalah trust dan integritas data. Model bisa mengarang angka karena tidak ada verifier. QA menerima report dari client. Cache global. Trading plan punya fallback Rp1.000. Unit/period masih heuristic. Semua ini terlihat seperti fitur, sampai angkanya salah.">
+      <div class="header">
+        <div><div class="kicker">v1 · trust & integrity</div><h2>Output terlihat rapi,<br/>tetapi belum bisa diaudit.</h2></div>
+        <div class="right">grounding · cache<br/>data integrity</div>
+      </div>
+      <div class="content">
+        <div class="grid2">
+          <div class="card">
+            <span class="tag">AI trust</span>
+            <ul class="list red">
+              <li>Tidak ada numeric/citation verifier; angka model tidak dicek ke evidence</li>
+              <li><span class="mono">/api/qa</span> menerima <span class="mono">report</span> dan <span class="mono">history</span> dari client; tidak ada signature atau server store</li>
+              <li>Grounding hanya heuristic; UI belum menampilkan sitasi per angka</li>
+              <li>Prompt injection dari report/vision/web belum diisolasi</li>
+            </ul>
+          </div>
+          <div class="card">
+            <span class="tag">Data integrity</span>
+            <ul class="list red">
+              <li>Trading plan fallback harga <span class="mono">Rp 1.000</span></li>
+              <li>Unit/period heuristic; fallback annual bisa diperlakukan seperti kuartal</li>
+              <li>Ticker: regex/LLM, lowercase tidak konsisten</li>
+              <li>Cache global: tanpa owner, dataVersion, model, embedding version</li>
+              <li>Duplicate text/image pipeline</li>
+            </ul>
+          </div>
+        </div>
+        <div class="grid3">
+          <div class="card tight"><div class="metric sm red">1c / 2h</div><div class="metric-label">dependency audit</div></div>
+          <div class="card tight"><div class="metric sm red">0</div><div class="metric-label">grounding verifier</div></div>
+          <div class="card tight"><div class="metric sm red">global</div><div class="metric-label">cache scope</div></div>
+        </div>
+      </div>
+      <div class="footer"><span>Telaah AI · v1 gaps</span><span>07 / 16</span></div>
+    </section>
+
+    <!-- 8 -->
+    <section class="slide" data-notes="Risk map-nya: security dan trust adalah merah; data integrity dan context isolation kuning-merah; observability merah; ops kuning. Urutan remediasi harus mengikuti risiko, bukan fitur yang paling menyenangkan.">
+      <div class="header">
+        <div><div class="kicker">v1 · risk map</div><h2>Urutan kerja v2 ditentukan<br/>oleh risiko, bukan fitur.</h2></div>
+        <div class="right">severity × blast radius<br/>bukan jumlah temuan</div>
+      </div>
+      <div class="content">
+        <div class="grid2">
+          <div class="card" style="border-color:rgba(251,113,133,.3)">
+            <div class="pill crit">critical / high</div>
+            <h3 style="margin-top:10px">Security boundary</h3>
+            <p>Dependency, SSRF, schema, auth, prompt injection. Kalau ini gagal, semua fitur lain tidak relevan.</p>
+          </div>
+          <div class="card" style="border-color:rgba(251,113,133,.3)">
+            <div class="pill crit">critical / high</div>
+            <h3 style="margin-top:10px">Trust boundary</h3>
+            <p>Grounding, report ownership, QA context, sitasi. Kalau ini gagal, output terlihat benar tetapi menyesatkan.</p>
+          </div>
+          <div class="card" style="border-color:rgba(251,191,36,.3)">
+            <div class="pill high">high</div>
+            <h3 style="margin-top:10px">Data integrity</h3>
+            <p>Harga, unit, period, ticker, cache version. Kalau ini gagal, angka salah dengan percaya diri.</p>
+          </div>
+          <div class="card" style="border-color:rgba(251,191,36,.3)">
+            <div class="pill high">high</div>
+            <h3 style="margin-top:10px">Context isolation</h3>
+            <p>Owner, session, history, cache. Kalau ini gagal, satu pengguna bisa melihat atau memakai konteks pengguna lain.</p>
+          </div>
+          <div class="card" style="border-color:rgba(251,191,36,.3)">
+            <div class="pill high">high</div>
+            <h3 style="margin-top:10px">Measurement</h3>
+            <p>Eval, trace, token, cost, latency. Tanpa ini, perubahan tidak bisa dibandingkan atau dipertanggungjawabkan.</p>
+          </div>
+          <div class="card">
+            <div class="pill">medium</div>
+            <h3 style="margin-top:10px">Ops durability</h3>
+            <p>Liveness, readiness, auto-start, backup, restart. Bukan fitur, tetapi menentukan apakah sistem bisa dipulihkan.</p>
+          </div>
+        </div>
+      </div>
+      <div class="footer"><span>Telaah AI · v1 risk</span><span>08 / 16</span></div>
+    </section>
+
+    <!-- 9 -->
+    <section class="slide" data-notes="Prinsip v2: evidence first, server-owned, local-first LLM, measure every change, fail closed, single-owner. Ini alasan beberapa fitur lama tidak langsung dibawa kembali. v2 memilih boundary dulu.">
+      <div class="header">
+        <div><div class="kicker">v2 · design principles</div><h2>Enam keputusan yang<br/>membentuk v2.</h2></div>
+        <div class="right">delta, not rewrite<br/>production-first</div>
+      </div>
+      <div class="content">
+        <div class="grid3">
+          <div class="card"><div class="metric sm">01</div><h3>Evidence first</h3><p>Setiap angka dan klaim harus bisa dilacak ke evidence. Model tidak boleh menjadi sumber fakta.</p></div>
+          <div class="card"><div class="metric sm">02</div><h3>Server-owned</h3><p>Report, chat, cache, dan owner identity pindah ke server. Client hanya memegang tampilan.</p></div>
+          <div class="card"><div class="metric sm">03</div><h3>Local-first LLM</h3><p>Ollama di GPU untuk synthesis, vision, dan translation. OpenRouter menjadi opsi, bukan ketergantungan.</p></div>
+          <div class="card"><div class="metric sm">04</div><h3>Measure every change</h3><p>Cache, LLM, router, security, dan E2E punya harness. Keputusan berdasarkan angka.</p></div>
+          <div class="card"><div class="metric sm">05</div><h3>Fail closed</h3><p>Schema, auth, SSRF, Qdrant dimension, dan readiness gagal dengan jelas, bukan diam-diam.</p></div>
+          <div class="card"><div class="metric sm">06</div><h3>Single owner</h3><p>Scope produk jelas: satu owner, bukan multi-tenant SaaS. Ini menyederhanakan auth dan storage.</p></div>
+        </div>
+        <div class="quote">v2 bukan “v1 + fitur”. v2 adalah v1 dengan boundary yang dibuat eksplisit.</div>
+      </div>
+      <div class="footer"><span>Telaah AI · v2 principles</span><span>09 / 16</span></div>
+    </section>
+
+    <!-- 10 -->
+    <section class="slide" data-notes="Arsitektur v2: proxy memverifikasi session Google di setiap request. Analyze menyimpan report ke report store dan mengembalikan reportId. QA hanya menerima reportId. Chat punya store sendiri. Ollama dan embedding berjalan lokal. Ops punya health, dashboard, backup.">
+      <div class="header">
+        <div><div class="kicker">v2 · architecture</div><h2>Boundary baru: auth, owner,<br/>reportId, dan local model.</h2></div>
+        <div class="right">proxy.ts<br/>owner-scoped<br/>Ollama ROCm</div>
+      </div>
+      <div class="content">
+        <div class="arch" style="grid-template-columns:repeat(4,1fr)">
+          <div class="box info"><div class="label">Edge</div><div class="name">proxy.ts</div><div class="sub">Google session verify · public allowlist · owner headers</div></div>
+          <div class="box info"><div class="label">API</div><div class="name">analyze · QA · chat</div><div class="sub">Zod · rate limit · body limits · cross-symbol guard</div></div>
+          <div class="box good"><div class="label">Trust</div><div class="name">Report store</div><div class="sub">random reportId · owner-scoped · TTL 7 hari · GET /api/reports/&lt;id&gt;</div></div>
+          <div class="box good"><div class="label">LLM</div><div class="name">Ollama lokal</div><div class="sub">qwen3.5:9b · 100% GPU · 16k context · vision + text</div></div>
+        </div>
+        <div class="grid3">
+          <div class="card tight"><h3>Evidence & cache</h3><p>Grounding verifier · per-number citations · exact + semantic cache owner/versioned · threshold 0.82.</p></div>
+          <div class="card tight"><h3>Chat & realtime</h3><p>Server files + image store · Redis SSE events · delete/pin/clear lintas tab tanpa reload.</p></div>
+          <div class="card tight"><h3>Ops</h3><p><span class="mono">/ops</span> token/latency/cost/auth audit · health live/ready · systemd auto-start · backup 14 hari.</p></div>
+        </div>
+      </div>
+      <div class="footer"><span>Telaah AI · v2 architecture</span><span>10 / 16</span></div>
+    </section>
+
+    <!-- 11 -->
+    <section class="slide" data-notes="Security v2: OIDC PKCE, allowlist, owner dari sub, session version untuk revocation, audit login, CSP/HSTS, SSRF allowlist, Zod, rate limit, trusted proxy. Red-team 32/32. Ini bukan jaminan sempurna, tetapi boundary-nya sekarang eksplisit.">
+      <div class="header">
+        <div><div class="kicker">v2 · security</div><h2>Dari “Cloudflare saja”<br/>menjadi defense in depth.</h2></div>
+        <div class="right">red-team 32/32<br/>auth + input + output</div>
+      </div>
+      <div class="content">
+        <div class="grid2">
+          <div class="card">
+            <span class="tag">Identity</span>
+            <ul class="list green">
+              <li>Google OAuth2/OIDC Authorization Code + PKCE</li>
+              <li>State, nonce, JWKS, <span class="mono">email_verified</span></li>
+              <li>Allowlist email; owner = hash(Google <span class="mono">sub</span>)</li>
+              <li><span class="mono">AUTH_SESSION_VERSION</span> + audit login di <span class="mono">/ops</span></li>
+            </ul>
+          </div>
+          <div class="card">
+            <span class="tag">Input / output</span>
+            <ul class="list green">
+              <li>Zod schema, 4.000 char, 4 images, 12 MB body</li>
+              <li>SSRF allowlist, private-IP block, redirect validation, timeout</li>
+              <li>CSP + HSTS; logo CDN diizinkan eksplisit</li>
+              <li>Injection guard + red-team harness 32/32</li>
+            </ul>
+          </div>
+        </div>
+        <div class="grid3">
+          <div class="card tight"><div class="metric sm green">0</div><div class="metric-label">production audit</div></div>
+          <div class="card tight"><div class="metric sm green">32/32</div><div class="metric-label">security red-team</div></div>
+          <div class="card tight"><div class="metric sm green">7d</div><div class="metric-label">session TTL + revocation</div></div>
+        </div>
+        <div class="quote">Prompt injection tidak pernah “selesai”. Yang bisa dilakukan: batasi input, isolasi data, tolak role-change, dan uji ulang setiap perubahan.</div>
+      </div>
+      <div class="footer"><span>Telaah AI · v2 security</span><span>11 / 16</span></div>
+    </section>
+
+    <!-- 12 -->
+    <section class="slide" data-notes="Trust v2: report disimpan server-side, QA hanya reportId, cross-symbol guard, grounding verifier, sitasi per angka, period contract, cache versioning. Eval: LLM 30/30, router 42/42, cache precision/recall 1.0.">
+      <div class="header">
+        <div><div class="kicker">v2 · evidence</div><h2>Angka harus punya alamat.</h2></div>
+        <div class="right">grounding · citations<br/>period contract</div>
+      </div>
+      <div class="content">
+        <div class="grid2">
+          <div class="card">
+            <span class="tag">Report & QA</span>
+            <ul class="list green">
+              <li><span class="mono">/api/qa</span> hanya menerima <span class="mono">reportId</span>, bukan report client</li>
+              <li>Cross-symbol guard: PTBA vs BBCA ditolak sebelum LLM</li>
+              <li>Report store owner-scoped + TTL 7 hari</li>
+              <li>Grounding report: numeric ratio, invalid IDs, limitations</li>
+            </ul>
+          </div>
+          <div class="card">
+            <span class="tag">Evidence & cache</span>
+            <ul class="list green">
+              <li>Sitasi per angka → klik badge → evidence drawer</li>
+              <li>Semantic cache owner + dataVersion + model + embedding version</li>
+              <li>Threshold 0.82 dari 52 pasangan; precision/recall 1.0</li>
+              <li><span class="mono">historical_financials</span> unknown: QoQ/YoY tidak dihitung</li>
+            </ul>
+          </div>
+        </div>
+        <div class="grid4">
+          <div class="card tight"><div class="metric sm green">30/30</div><div class="metric-label">LLM golden set</div></div>
+          <div class="card tight"><div class="metric sm green">42/42</div><div class="metric-label">router</div></div>
+          <div class="card tight"><div class="metric sm green">1.0</div><div class="metric-label">cache precision</div></div>
+          <div class="card tight"><div class="metric sm green">1.0</div><div class="metric-label">cache recall</div></div>
+        </div>
+      </div>
+      <div class="footer"><span>Telaah AI · v2 evidence</span><span>12 / 16</span></div>
+    </section>
+
+    <!-- 13 -->
+    <section class="slide" data-notes="Model v2 pindah ke Ollama lokal. qwen3.5 9B q4 di RX 7600, 100% GPU, 16k context, 6 GB VRAM. Eval QA 30/30, p50 1.5 detik, p95 4.2 detik. Embedding qwen3-embedding-8b 4096 dimensi. Trade-off: kualitas 9B vs 397B hosted, jadi eval dan guard menjadi wajib.">
+      <div class="header">
+        <div><div class="kicker">v2 · model runtime</div><h2>OpenRouter → Ollama,<br/>100% GPU.</h2></div>
+        <div class="right">qwen3.5:9b-q4_K_M<br/>RX 7600 · ROCm</div>
+      </div>
+      <div class="content">
+        <div class="grid2">
+          <div class="card">
+            <span class="tag">Runtime</span>
+            <ul class="list">
+              <li>AMD RX 7600 8 GB · ROCm 7.2 · gfx1102</li>
+              <li>Ollama <span class="mono">--ipc=host</span>; private IPC crash di memory fit</li>
+              <li>16k context · 6.0 GB VRAM · 100% GPU</li>
+              <li>Synthesis, vision, translation memakai provider yang sama</li>
+            </ul>
+          </div>
+          <div class="card">
+            <span class="tag">Measured</span>
+            <div class="grid2" style="margin-top:6px">
+              <div><div class="metric">30/30</div><div class="metric-label">LLM eval</div></div>
+              <div><div class="metric">1.5s</div><div class="metric-label">p50 latency</div></div>
+              <div><div class="metric">4.2s</div><div class="metric-label">p95 latency</div></div>
+              <div><div class="metric">$0</div><div class="metric-label">local cost</div></div>
+            </div>
+          </div>
+        </div>
+        <div class="card" style="border-color:rgba(251,191,36,.3)">
+          <span class="pill high">trade-off</span>
+          <p style="margin-top:9px">Model lokal 9B lebih murah dan privat, tetapi bukan 397B hosted. Karena itu v2 menambahkan golden set, grounding, dan refusal checks; kualitas harus dibuktikan, bukan diasumsikan.</p>
+        </div>
+      </div>
+      <div class="footer"><span>Telaah AI · v2 model</span><span>13 / 16</span></div>
+    </section>
+
+    <!-- 14 -->
+    <section class="slide" data-notes="Chat v2 tidak lagi mati jika tidak ada ticker. Router 11 intent, 42/42. Ada education, market, portfolio, stock ideas. Chat history server-owned, SSE realtime, logo fix, Stockbit session. Ops dashboard menutup blind spot token/cost/latency.">
+      <div class="header">
+        <div><div class="kicker">v2 · chat & operations</div><h2>Dari “ticker atau tidak bisa”<br/>menjadi router yang umum.</h2></div>
+        <div class="right">42/42 router<br/>SSE · /ops</div>
+      </div>
+      <div class="content">
+        <div class="grid2">
+          <div class="card">
+            <span class="tag">General router</span>
+            <ul class="list green">
+              <li>11 intent: company, compare, sector, ideas, education, market, portfolio, finance, smalltalk, injection, out-of-scope</li>
+              <li>Rules dulu; LLM hanya untuk ambigu</li>
+              <li>Allowed finance 10/10, injection 12/12, out-of-scope 10/10</li>
+              <li>Jawaban luwes, dibatasi ~250 kata, tanpa LaTeX</li>
+            </ul>
+          </div>
+          <div class="card">
+            <span class="tag">Chat & ops</span>
+            <ul class="list green">
+              <li>Session, messages, report, image di server</li>
+              <li>Delete/pin/clear via API + Redis SSE; lintas tab tanpa reload</li>
+              <li>Logo CSP fix; Stockbit session sampai 14 Des</li>
+              <li><span class="mono">/ops</span>: token, p95, cost, login audit</li>
+            </ul>
+          </div>
+        </div>
+        <div class="grid3">
+          <div class="card tight"><div class="metric sm green">42/42</div><div class="metric-label">router golden set</div></div>
+          <div class="card tight"><div class="metric sm green">SSE</div><div class="metric-label">localhost + HTTPS</div></div>
+          <div class="card tight"><div class="metric sm green">/ops</div><div class="metric-label">telemetry + audit</div></div>
+        </div>
+      </div>
+      <div class="footer"><span>Telaah AI · v2 chat</span><span>14 / 16</span></div>
+    </section>
+
+    <!-- 15 -->
+    <section class="slide" data-notes="Scorecard-nya: auth, report trust, cache, ticker, grounding, eval, observability, chat history, ops, model, security. Hampir semua naik dari merah/kuning ke hijau. Yang belum: roles/multi-tenant, refactor, React 19, dev deps, full restore drill, offline.">
+      <div class="header">
+        <div><div class="kicker">Scorecard</div><h2>v1 vs v2, per boundary.</h2></div>
+        <div class="right">before → after<br/>berdasarkan audit</div>
+      </div>
+      <div class="content">
+        <div class="grid2" style="gap:10px">
+          <div>
+            <div class="score-row"><div class="k">Authentication</div><div class="v r">Cloudflare only</div><div class="v g">Google OIDC + owner</div></div>
+            <div class="score-row"><div class="k">Report trust</div><div class="v r">client-supplied</div><div class="v g">server + reportId</div></div>
+            <div class="score-row"><div class="k">Cache</div><div class="v r">global</div><div class="v g">owner + versioned</div></div>
+            <div class="score-row"><div class="k">Ticker</div><div class="v a">4-letter regex</div><div class="v g">962 registry</div></div>
+            <div class="score-row"><div class="k">Grounding</div><div class="v r">none</div><div class="v g">verifier + citations</div></div>
+            <div class="score-row"><div class="k">Evaluation</div><div class="v r">none</div><div class="v g">LLM/cache/router/security</div></div>
+          </div>
+          <div>
+            <div class="score-row"><div class="k">Observability</div><div class="v r">logs only</div><div class="v g">/ops + health</div></div>
+            <div class="score-row"><div class="k">Chat history</div><div class="v r">localStorage</div><div class="v g">server + SSE</div></div>
+            <div class="score-row"><div class="k">Ops</div><div class="v a">manual</div><div class="v g">auto-start + backup</div></div>
+            <div class="score-row"><div class="k">Model</div><div class="v a">OpenRouter</div><div class="v g">local Ollama GPU</div></div>
+            <div class="score-row"><div class="k">Security deps</div><div class="v r">1c / 2h</div><div class="v g">0 production</div></div>
+            <div class="score-row"><div class="k">Code size</div><div class="v a">page ~1.6k</div><div class="v a">still large</div></div>
+          </div>
+        </div>
+        <div class="quote">Hampir semua boundary naik. Yang tersisa adalah kualitas kode, multi-tenant, dan operasi skala.</div>
+      </div>
+      <div class="footer"><span>Telaah AI · scorecard</span><span>15 / 16</span></div>
+    </section>
+
+    <!-- 16 -->
+    <section class="slide" data-notes="Production evidence: commit c72e031, tests 269, audit 0, health ready 200, GPU 100%, backup 2.7 MB, SSE verified. Residual risks tetap ada. Closing: v2 bukan feature-complete, tetapi boundary-complete untuk single-owner research.">
+      <div class="header">
+        <div><div class="kicker">Production evidence</div><h2>v2 sudah live.<br/>Sisa risikonya jelas.</h2></div>
+        <div class="right">c72e031 · 8 Dec 2026<br/>single-owner production</div>
+      </div>
+      <div class="content">
+        <div class="grid4">
+          <div class="card tight"><div class="metric sm">269</div><div class="metric-label">tests / 65 files</div></div>
+          <div class="card tight"><div class="metric sm">0</div><div class="metric-label">production audit</div></div>
+          <div class="card tight"><div class="metric sm">32/32</div><div class="metric-label">security red-team</div></div>
+          <div class="card tight"><div class="metric sm">100%</div><div class="metric-label">Ollama GPU</div></div>
+        </div>
+        <div class="grid2">
+          <div class="card">
+            <span class="tag">Masih terbuka</span>
+            <ul class="list amber">
+              <li>Role admin/viewer & multi-tenant policy</li>
+              <li>Refactor <span class="mono">page.tsx</span> dan <span class="mono">any</span></li>
+              <li>React 19 + upgrade ESLint/Vitest</li>
+              <li>Sitasi QA/claim reasoning</li>
+              <li>Full pod restore drill, Stockbit manual, offline market data</li>
+            </ul>
+          </div>
+          <div class="card">
+            <span class="tag">Cara membaca status</span>
+            <p style="font-size:14px;line-height:1.55;color:#d4d4d8">
+              v2 bukan “feature-complete”.<br/>
+              v2 adalah <strong>boundary-complete</strong> untuk satu owner: auth, bukti, model lokal, cache terukur, chat server-owned, dan operasi yang bisa dipulihkan.
+            </p>
+            <div style="height:1px;background:var(--line);margin:12px 0"></div>
+            <p class="small">Langkah berikutnya: refactor & React 19, lalu putuskan apakah multi-tenant/offline adalah kebutuhan produk.</p>
+          </div>
+        </div>
+      </div>
+      <div class="footer"><span>Telaah AI · v1 vs v2</span><span>16 / 16</span></div>
+    </section>
+
+  </div>
+</div>
+
+<div class="notes-panel" id="notesPanel">
+  <div class="label">Speaker notes</div>
+  <p id="notesText"></p>
+</div>
+
+<div class="controls">
+  <button type="button" id="prev" aria-label="Previous slide">‹</button>
+  <span class="counter" id="counter">01 / 16</span>
+  <button type="button" id="next" aria-label="Next slide">›</button>
+</div>
+<div class="hint">← → navigasi · N notes · F fullscreen · P print</div>
+
+<script>
+  const slides = [...document.querySelectorAll(".slide")];
+  const viewport = document.getElementById("viewport");
+  const counter = document.getElementById("counter");
+  const notesText = document.getElementById("notesText");
+  const notesPanel = document.getElementById("notesPanel");
+  let index = 0;
+
+  function pad(value){ return String(value).padStart(2, "0"); }
+
+  function render(){
+    slides.forEach((slide, i) => slide.classList.toggle("active", i === index));
+    counter.textContent = `${pad(index + 1)} / ${pad(slides.length)}`;
+    notesText.textContent = slides[index]?.dataset.notes || "";
+  }
+
+  function fit(){
+    const scale = Math.min(
+      (window.innerWidth - 28) / 1280,
+      (window.innerHeight - 28) / 720
+    );
+    viewport.style.transform = `scale(${scale})`;
+  }
+
+  function go(next){
+    index = Math.max(0, Math.min(slides.length - 1, next));
+    render();
+  }
+
+  document.getElementById("prev").addEventListener("click", () => go(index - 1));
+  document.getElementById("next").addEventListener("click", () => go(index + 1));
+
+  document.addEventListener("keydown", (event) => {
+    if (["ArrowRight", "PageDown", " "].includes(event.key)) { event.preventDefault(); go(index + 1); }
+    else if (["ArrowLeft", "PageUp"].includes(event.key)) { event.preventDefault(); go(index - 1); }
+    else if (event.key === "Home") go(0);
+    else if (event.key === "End") go(slides.length - 1);
+    else if (event.key.toLowerCase() === "n") document.body.classList.toggle("notes-open");
+    else if (event.key.toLowerCase() === "f") {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+      else document.exitFullscreen?.();
+    } else if (event.key.toLowerCase() === "p") window.print();
+  });
+
+  window.addEventListener("resize", fit);
+  fit();
+  render();
+</script>
+</body>
+</html>

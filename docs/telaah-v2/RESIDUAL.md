@@ -119,11 +119,17 @@ add a local data snapshot and a local embedding model.
 
 - PR #32 sudah merged; production `webos` menjalankan **v0.2.0**.
 - PR #33 (Google OAuth2 login) merged dan deployed 2026-12-07 pada commit `7ce8c1e`.
+- PR #34 (P1 citations, Ollama, server chat history) merged dan deployed 2026-12-07 pada commit `bbbe810`.
 - `OWNER_SECRET` dan enam auth env (`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`, `AUTH_ALLOWED_EMAILS`, `AUTH_SESSION_SECRET`, `APP_URL`) sudah diset di `.env` production dengan backup.
+- `LLM_PROVIDER=local`, `LLM_BASE_URL=http://127.0.0.1:11434`, `LLM_MODEL=qwen3.5:9b-q4_K_M`, `LLM_CONTEXT_LENGTH=16384`.
+- Ollama berjalan di pod dengan `ollama/ollama:rocm`, `/dev/kfd`, `/dev/dri`, dan `--ipc=host`; model **100% GPU** di RX 7600, 6.0 GB VRAM.
+- Embedding production memakai `qwen3-embedding-8b` 4096 dimensi; koleksi Qdrant baru berisi 1 point setelah analyze BBCA.
 - `npm audit --omit=dev` = 0.
-- Smoke auth: `/` → `/login`; `/api/analyze` tanpa cookie → 401; `/api/auth/login` → Google dengan PKCE; callback state invalid → `/login?error=state`; session sintetis → analyze BBCA 200 + `reportId`, QA 200, cross-symbol guard 200, `/api/auth/me` benar.
-- Smoke production: analyze BBCA → 200 + `reportId`; QA dengan `reportId` → 200; cross-symbol guard → 200 dengan pesan.
-- Health: app/Redis/Qdrant/scraper/OpenRouter ok; Stockbit degraded (known token issue).
+- Smoke auth: `/` → `/login`; `/api/analyze` tanpa cookie → 401; `/api/auth/login` → Google dengan PKCE; callback state invalid → `/login?error=state`; session sintetis → `/api/auth/me` benar.
+- Smoke P1: analyze BBCA full → 200, `reportId`, `synthesisFailed=false`, grounding 1 (85 s); QA → 200 (3,2 s); cross-symbol guard → 200; semantic cache paraphrase → hit dengan score 0.894 (0,9 s); cross-owner QA → 409.
+- Smoke chat: upload gambar → 200; PUT/GET list/GET session → 200; GET gambar → 200 `image/png`; PATCH pin → 200; DELETE → 200; GET setelah delete → 404.
+- Health: app/Redis/Qdrant/scraper/LLM ok; Stockbit degraded (known token issue).
+- Eval: cache 52 pairs (precision/recall 1.0 di 0.82); LLM golden set 30/30, p50 1,5 s, p95 4,2 s.
 - Sisa verifikasi: login browser nyata dengan akun allowlist, lalu logout.
 
-Aturan untuk perubahan berikutnya tetap: jangan deploy jika audit production tidak nol, dan uji analyze → QA → cross-symbol → restart sebelum menganggap rilis aman.
+Aturan untuk perubahan berikutnya tetap: jangan deploy jika audit production tidak nol, dan uji analyze → QA → cross-symbol → chat history → restart sebelum menganggap rilis aman.

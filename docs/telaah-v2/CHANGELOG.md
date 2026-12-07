@@ -174,9 +174,11 @@ New scripts:
 ## Verification
 
 - `npx tsc --noEmit`: clean
-- `npm test`: 216 passed / 54 files
+- `npm test`: 241 passed / 59 files
 - `npm run eval:v2`: 10/10
-- `npm run lint`: 0 errors (4 existing warnings)
+- `npm run eval:cache`: threshold 0.82, precision 1.0 / recall 1.0
+- `npm run eval:llm`: 30/30 on local Ollama, p50 1.5 s / p95 4.2 s
+- `npm run lint`: 0 errors (3 existing warnings)
 - `npm run build`: passes on Next 16.5.1
 - `npm audit --omit=dev`: 0 vulnerabilities
-- SSRF, ticker, grounding, report-store tests added
+- SSRF, ticker, grounding, report-store, chat-store, QA prompt, and LLM routing tests added

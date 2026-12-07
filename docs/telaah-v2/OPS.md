@@ -75,6 +75,12 @@ a local file with mode 600, then delete the file.
 
 Health reports `degraded` when the refresh token has 3 days or less left.
 
+Verified 2026-12-08: session status `configured=true, logged_in=true,
+expired=false`, refresh valid until 2026-12-14; `/api/health` Stockbit `ok`.
+SSE chat events were verified through both `127.0.0.1:3000` and
+`https://telaah.hiiamanop.my.id`; `session_deleted` arrived without reload.
+Company logo CDN returns HTTP 200 and is allowed by CSP.
+
 ## Known manual work
 
 - Stockbit refresh-token relogin.

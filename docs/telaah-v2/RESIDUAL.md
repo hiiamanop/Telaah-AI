@@ -137,11 +137,13 @@ add a local data snapshot and a local embedding model.
 
 ## Status deployment
 
-- Production `webos` berjalan pada **`eceff76`** (P1/P2 hardening + backup fixes).
+- Production `webos` berjalan pada **`c72e031`** (P1/P2 hardening + chat SSE,
+  logo CSP, dan Stockbit session).
 - PR #33 (Google OAuth2 login) deployed `7ce8c1e`; PR #34 (P1 citations, Ollama,
   server chat history) deployed `bbbe810`; PR #35/#36 (general router + answer
   style) deployed `945e8b5`; PR #37 (P1/P2 hardening) deployed `3328479`;
-  PR #38/#39 (backup root/exclude) deployed `eceff76`.
+  PR #38/#39 (backup root/exclude) deployed `eceff76`; PR #40 (docs) deployed
+  `40cae83`; PR #41 (chat delete/SSE, logos, Stockbit) deployed `c72e031`.
 - `OWNER_SECRET`, enam auth env, `AUTH_SESSION_VERSION=1`, and
   `TRUST_PROXY_HEADERS=true` are set in `.env` production with backups.
 - `LLM_PROVIDER=local`, `LLM_BASE_URL=http://127.0.0.1:11434`,
@@ -163,10 +165,16 @@ add a local data snapshot and a local embedding model.
   `GET /api/reports/<id>` 200; QA with `reportId` 200 (2,4 s).
 - Smoke chat: upload gambar → 200; PUT/GET list/GET session → 200; GET gambar →
   200 `image/png`; PATCH pin → 200; DELETE → 200; GET setelah delete → 404.
+- Realtime chat: mutasi mem-publish event owner-scoped ke Redis
+  (`telaah:chat:events:<owner>`) dan `/api/chat/events` mengalirkannya lewat
+  SSE. Diuji di localhost dan HTTPS Cloudflare: `session_deleted` diterima
+  tanpa reload.
+- Logo emiten: CSP mengizinkan `assets.stockbit.com` dan `www.google.com`;
+  logo BBCA mengembalikan HTTP 200. Setelah hard refresh, logo tampil.
 - Ops: `telaah-pod.service` + `telaah-backup.timer` enabled; backup 2,7 MB
   without Qdrant; file-level restore drill passed.
-- Health: app/Redis/Qdrant/scraper/LLM ok; Stockbit degraded (known token
-  issue).
+- Health: app/Redis/Qdrant/scraper/LLM ok; Stockbit **ok** (refresh token
+  tersisa 6 hari, valid sampai 2026-12-14).
 - Eval: cache 52 pairs (precision/recall 1.0 at 0.82); LLM golden set 30/30;
   router 42/42; security red-team 32/32.
 - Sisa verifikasi: login browser nyata dengan akun allowlist, lalu logout.

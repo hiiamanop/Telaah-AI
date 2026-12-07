@@ -124,21 +124,25 @@ export async function POST(req: NextRequest) {
       visionContext,
     });
 
-    let answer = "";
+    const fallbackAnswer =
+      `**Berdasarkan data pasar yang tersedia untuk ${report.symbol} (${report.companyName})**:\n\n` +
+      `• **Ringkasan:** ${report.directAnswer}\n` +
+      `• **Harga & Tren:** Rp ${report.technical.lastPrice.toLocaleString("id-ID")} (${report.technical.trendAssessment})\n` +
+      `• **Foreign Flow (Asing):** ${report.flowLens.foreignFlow.recentTrend}\n\n` +
+      `*Catatan:* Gunakan menu Studio 360° jika ingin melihat grafik candlestick dan broker summary detail.`;
+
+    let answer = fallbackAnswer;
     if (isLlmConfigured()) {
-      answer = await callOpenRouter<string>({
-        systemPrompt,
-        userPrompt,
-        responseFormat: "text",
-        temperature: 0.2,
-      });
-    } else {
-      // Fallback ringkasan edukatif berbasis data laporan langsung
-      answer = `**Berdasarkan data pasar yang tersedia untuk ${report.symbol} (${report.companyName})**:\n\n` +
-        `• **Ringkasan:** ${report.directAnswer}\n` +
-        `• **Harga & Tren:** Rp ${report.technical.lastPrice.toLocaleString("id-ID")} (${report.technical.trendAssessment})\n` +
-        `• **Foreign Flow (Asing):** ${report.flowLens.foreignFlow.recentTrend}\n\n` +
-        `*Catatan:* Gunakan menu Studio 360° jika ingin melihat grafik candlestick dan broker summary detail.`;
+      try {
+        answer = await callOpenRouter<string>({
+          systemPrompt,
+          userPrompt,
+          responseFormat: "text",
+          temperature: 0.2,
+        });
+      } catch (error) {
+        console.warn("QA model unavailable; using report summary fallback:", error);
+      }
     }
 
     const response = NextResponse.json({ success: true, answer });

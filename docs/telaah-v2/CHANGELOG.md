@@ -2,7 +2,7 @@
 
 **Branch:** `feat/telaah-v2`  
 **Base:** `38a012e` (Telaah v.1)  
-**Status:** implemented and verified locally; not deployed yet
+**Status:** v.2 deployed to production as v0.2.0; Google OAuth2 login deployed 2026-12-07 as commit `7ce8c1e`.
 
 Dokumen ini memetakan temuan audit Telaah v.1 ke perubahan di v.2.
 

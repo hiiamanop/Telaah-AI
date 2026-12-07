@@ -1,6 +1,6 @@
 # Telaah v.2 — Google OAuth2 Login
 
-**Status:** implemented on branch `feat/oauth2-auth`; production deployment pending Google credentials.
+**Status:** deployed to production on 2026-12-07 (commit `7ce8c1e`). Google OAuth client and the six auth env vars are configured on `webos`. Proxy, synthetic-session analyze/QA, and bad-state callback smoke tests pass. Real browser login still needs owner confirmation.
 
 ## Model akses
 
@@ -113,17 +113,19 @@ Endpoint lain memerlukan session.
 
 ## Deployment checklist
 
-1. Buat OAuth client di Google Cloud.
-2. Set lima environment variable di `.env` production.
-3. Backup `.env` sebelum edit.
-4. `npm run build`.
-5. Restart pod.
-6. Buka `/login`, login dengan email allowlist.
+1. ~~Buat OAuth client di Google Cloud.~~ Done 2026-12-07.
+2. ~~Set enam environment variable di `.env` production.~~ Done; `.env` backed up before edit.
+3. ~~Backup `.env` sebelum edit.~~ Done.
+4. ~~`npm run build`.~~ Done via `deploy/podman/up.sh`.
+5. ~~Restart pod.~~ Done.
+6. Buka `/login`, login dengan email allowlist. **Pending owner confirmation.**
 7. Cek `/api/auth/me` mengembalikan email yang benar.
 8. Analyze satu emiten → dapat `reportId`.
 9. QA dengan `reportId` → 200.
 10. Logout → `/login`.
-11. Buka `/api/analyze` tanpa cookie → 401.
+11. Buka `/api/analyze` tanpa cookie → 401. Verified.
+
+Catatan: jika Google Cloud project masih berstatus **Testing**, email owner harus terdaftar sebagai test user di OAuth consent screen. Jika tidak, Google menampilkan `Access blocked` sebelum callback.
 
 ## Belum termasuk
 

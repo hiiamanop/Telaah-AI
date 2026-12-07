@@ -9,13 +9,13 @@ Tidak semua temuan audit bisa ditutup dalam satu perubahan tanpa mengganti arsit
 
 ## Masih terbuka
 
-### 1. Full authentication and tenant isolation
+### 1. Roles, tenant policy, and session revocation
 
-V.2 menambahkan signed owner cookie, owner-scoped report store/cache, `reportId` verification, dan rate limit per owner jika cookie tersedia. Tetapi belum ada login, role, atau multi-tenant authorization. Cloudflare Access masih menjadi perimeter utama.
+Google OAuth2/OIDC login sudah aktif di production dengan allowlist owner dan owner ID dari Google `sub`. Report store, cache exact/semantic, dan `/api/qa` memakai owner dari session. Yang belum ada: role admin/viewer, invitation flow multi-tenant, dan pencabutan session sebelum TTL 7 hari.
 
-**Risiko:** siapa pun yang bisa melewati Cloudflare Access dapat membuat owner baru dan memakai LLM.
+**Risiko:** akun yang dihapus dari `AUTH_ALLOWED_EMAILS` masih memegang cookie valid sampai TTL habis; tidak ada audit trail login.
 
-**Next:** auth provider atau signed session dengan allowlist owner; role/tenant policy.
+**Next:** role/tenant policy, session version/revocation, dan log login gagal/berhasil.
 
 ### 2. Full LLM evaluation harness
 
@@ -100,11 +100,13 @@ Synthesis masih OpenRouter hosted. Tidak ada model lokal di v.2.
 
 ## Status deployment
 
-- PR #32 sudah merged.
-- Production `webos` menjalankan **v0.2.0**.
-- `OWNER_SECRET` sudah diset di `.env` production dengan backup.
+- PR #32 sudah merged; production `webos` menjalankan **v0.2.0**.
+- PR #33 (Google OAuth2 login) merged dan deployed 2026-12-07 pada commit `7ce8c1e`.
+- `OWNER_SECRET` dan enam auth env (`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`, `AUTH_ALLOWED_EMAILS`, `AUTH_SESSION_SECRET`, `APP_URL`) sudah diset di `.env` production dengan backup.
 - `npm audit --omit=dev` = 0.
-- Smoke production: analyze BBCA → 200 + `reportId`; QA dengan `reportId` → 200; cross-symbol guard → 200 dengan pesan; public page → 200.
+- Smoke auth: `/` → `/login`; `/api/analyze` tanpa cookie → 401; `/api/auth/login` → Google dengan PKCE; callback state invalid → `/login?error=state`; session sintetis → analyze BBCA 200 + `reportId`, QA 200, cross-symbol guard 200, `/api/auth/me` benar.
+- Smoke production: analyze BBCA → 200 + `reportId`; QA dengan `reportId` → 200; cross-symbol guard → 200 dengan pesan.
 - Health: app/Redis/Qdrant/scraper/OpenRouter ok; Stockbit degraded (known token issue).
+- Sisa verifikasi: login browser nyata dengan akun allowlist, lalu logout.
 
 Aturan untuk perubahan berikutnya tetap: jangan deploy jika audit production tidak nol, dan uji analyze → QA → cross-symbol → restart sebelum menganggap rilis aman.

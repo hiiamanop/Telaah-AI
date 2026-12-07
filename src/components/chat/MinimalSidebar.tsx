@@ -27,6 +27,7 @@ interface MinimalSidebarProps {
   watchlistSymbols: string[];
   onSelectSymbol: (symbol: string) => void;
   onClearAllSessions: () => void;
+  userEmail?: string | null;
 }
 
 export const MinimalSidebar: React.FC<MinimalSidebarProps> = ({
@@ -41,6 +42,7 @@ export const MinimalSidebar: React.FC<MinimalSidebarProps> = ({
   watchlistSymbols,
   onSelectSymbol,
   onClearAllSessions,
+  userEmail,
 }) => {
   const { t } = useI18n();
   const [activeSubTab, setActiveSubTab] = useState<"chats" | "watchlist">("chats");
@@ -274,6 +276,19 @@ export const MinimalSidebar: React.FC<MinimalSidebarProps> = ({
                 <MessageSquare className="w-4 h-4" />
               </button>
             ))}
+          </div>
+        )}
+        {isOpen && userEmail && (
+          <div className="border-t border-slate-200 dark:border-white/10 p-3 shrink-0">
+            <div className="text-[10px] font-mono text-slate-400 truncate" title={userEmail}>
+              {userEmail}
+            </div>
+            <a
+              href="/api/auth/logout"
+              className="mt-1 inline-block text-[10px] font-mono text-slate-500 hover:text-rose-500 transition"
+            >
+              Keluar
+            </a>
           </div>
         )}
       </aside>

@@ -13,6 +13,7 @@ Dokumen di repo ini harus sesuai dengan kode Telaah v.1 yang benar-benar berjala
 | [`telaah-v1/E2E_FLOWS.md`](./telaah-v1/E2E_FLOWS.md) | Detail per alur end-to-end: ticker detection, analisis teks, narasi, QA, comparison, gambar, cache, provider gagal |
 | [`telaah-v1/AUDIT.md`](./telaah-v1/AUDIT.md) | Audit Telaah v.1 terhadap best practices: security, grounding, data integrity, cache, API, observability |
 | [`telaah-v2/ARCHITECTURE.md`](./telaah-v2/ARCHITECTURE.md) | Delta arsitektur Telaah v.2 |
+| [`telaah-v2/AUTH.md`](./telaah-v2/AUTH.md) | Setup Google OAuth2, allowlist, session, owner isolation |
 | [`telaah-v2/CHANGELOG.md`](./telaah-v2/CHANGELOG.md) | Remediasi audit v.1 dan perubahan Telaah v.2 |
 | [`telaah-v2/RESIDUAL.md`](./telaah-v2/RESIDUAL.md) | Risiko dan pekerjaan yang masih tersisa di v.2 |
 | [`../README.md`](../README.md) | Produk, fitur, quickstart, environment, route utama |

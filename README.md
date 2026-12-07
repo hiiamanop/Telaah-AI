@@ -84,6 +84,14 @@ MARKET_DATA_PROVIDER=open
 OPENROUTER_API_KEY=your_openrouter_api_key_here
 OWNER_SECRET=generate_a_long_random_secret
 
+# Google OAuth2 login (single-owner allowlist)
+GOOGLE_CLIENT_ID=your_google_client_id
+GOOGLE_CLIENT_SECRET=your_google_client_secret
+GOOGLE_REDIRECT_URI=http://localhost:3000/api/auth/callback
+AUTH_ALLOWED_EMAILS=you@example.com
+AUTH_SESSION_SECRET=generate_another_long_random_secret
+APP_URL=http://localhost:3000
+
 # Opsional; default http://localhost:6333
 QDRANT_URL=http://localhost:6333
 
@@ -140,6 +148,28 @@ docker exec -it telaah-redis redis-cli ping
 ```
 
 Redis bersifat opsional; jika Redis tidak aktif, sistem otomatis beralih ke cache memori lokal aman.
+
+## Login Google OAuth2
+
+Telaah v.2 memakai Google OAuth2/OIDC dengan single-owner allowlist.
+
+1. Buat **OAuth client ID** tipe **Web application** di Google Cloud Console.
+2. Tambahkan authorized redirect URI:
+   - `http://localhost:3000/api/auth/callback`
+   - `https://telaah.hiiamanop.my.id/api/auth/callback` (production)
+3. Set environment:
+   ```env
+   GOOGLE_CLIENT_ID=...
+   GOOGLE_CLIENT_SECRET=...
+   GOOGLE_REDIRECT_URI=http://localhost:3000/api/auth/callback
+   AUTH_ALLOWED_EMAILS=you@example.com
+   AUTH_SESSION_SECRET=...
+   APP_URL=http://localhost:3000
+   ```
+4. Hanya email di `AUTH_ALLOWED_EMAILS` yang boleh masuk. Setiap email mendapat owner ID stabil dari Google `sub`.
+5. Semua route aplikasi dan API dilindungi proxy; hanya `/login`, `/api/auth/*`, `/api/health`, dan endpoint secret cron/webhook yang publik.
+
+Panduan lengkap: [`docs/telaah-v2/AUTH.md`](./docs/telaah-v2/AUTH.md).
 
 ## Menjalankan Aplikasi
 
@@ -297,6 +327,7 @@ Data belum disinkronkan lintas browser atau akun pengguna.
 - [`docs/telaah-v1/E2E_FLOWS.md`](./docs/telaah-v1/E2E_FLOWS.md) — detail alur end-to-end
 - [`docs/telaah-v1/AUDIT.md`](./docs/telaah-v1/AUDIT.md) — audit best practices Telaah v.1
 - [`docs/telaah-v2/ARCHITECTURE.md`](./docs/telaah-v2/ARCHITECTURE.md) — delta arsitektur Telaah v.2
+- [`docs/telaah-v2/AUTH.md`](./docs/telaah-v2/AUTH.md) — setup Google OAuth2 dan owner allowlist
 - [`docs/telaah-v2/CHANGELOG.md`](./docs/telaah-v2/CHANGELOG.md) — remediasi audit dan perubahan Telaah v.2
 - [`docs/telaah-v2/RESIDUAL.md`](./docs/telaah-v2/RESIDUAL.md) — risiko yang masih tersisa di v.2
 - [`docs/README.md`](./docs/README.md) — indeks dokumentasi

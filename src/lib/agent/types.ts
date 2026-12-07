@@ -19,7 +19,7 @@ import type { GroundingReport } from "./grounding";
 export type AnalysisMode = "quick" | "full";
 
 export const REPORT_DATA_SOURCE = "open-market";
-export const REPORT_DATA_VERSION = 10;
+export const REPORT_DATA_VERSION = 11;
 
 /**
  * Manual update for a period the provider has not ingested yet. This is a

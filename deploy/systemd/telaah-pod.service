@@ -1,0 +1,14 @@
+[Unit]
+Description=Start the Telaah Podman pod
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+WorkingDirectory=%h/workspace/Telaah-AI
+ExecStart=/usr/bin/podman pod start telaah-pod
+ExecStop=/usr/bin/podman pod stop telaah-pod
+
+[Install]
+WantedBy=default.target

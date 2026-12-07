@@ -171,6 +171,8 @@ export function isLlmConfigured(): boolean {
   return Boolean(process.env.LLM_API_KEY || process.env.OPENROUTER_API_KEY);
 }
 
+import { recordLlmUsage } from "@/lib/observability/llm-usage";
+
 type ApiStyle = "ollama" | "openai";
 
 interface LlmConfig {
@@ -189,6 +191,7 @@ interface CallOptions {
   responseFormat?: "json" | "text";
   temperature?: number;
   maxTokens?: number;
+  operation?: string;
   onUsage?: (usage: LlmUsage) => void;
 }
 
@@ -403,6 +406,15 @@ async function makeOllamaRequest<T>(
   };
   trace("llm_call", config.model, startedAt, usage);
   options.onUsage?.(usage);
+  void recordLlmUsage({
+    provider: config.label,
+    model: config.model,
+    operation: options.operation ?? "llm",
+    promptTokens: usage.promptTokens ?? null,
+    completionTokens: usage.completionTokens ?? null,
+    totalTokens: usage.totalTokens ?? null,
+    latencyMs: Date.now() - startedAt,
+  });
 
   const rawContent = data?.message?.content;
   if (typeof rawContent !== "string" || !rawContent.trim()) {
@@ -482,6 +494,15 @@ async function makeOpenAiRequest<T>(
   };
   trace("llm_call", modelToUse, startedAt, usage);
   options.onUsage?.(usage);
+  void recordLlmUsage({
+    provider: config.label,
+    model: modelToUse,
+    operation: options.operation ?? "llm",
+    promptTokens: usage.promptTokens ?? null,
+    completionTokens: usage.completionTokens ?? null,
+    totalTokens: usage.totalTokens ?? null,
+    latencyMs: Date.now() - startedAt,
+  });
 
   const rawContent = data.choices?.[0]?.message?.content;
   if (typeof rawContent !== "string" || !rawContent.trim()) {

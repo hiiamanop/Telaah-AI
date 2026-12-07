@@ -91,7 +91,6 @@ export function analyzeFinancialHealth(
     if (companyReportFinancials?.historical_financials && companyReportFinancials.historical_financials.length > 0) {
       const hist = companyReportFinancials.historical_financials;
       const latest = hist[hist.length - 1];
-      const prev = hist.length > 1 ? hist[hist.length - 2] : null;
 
       const normLatest: NormalizedFinancialPeriod = {
         date: latest.date,
@@ -119,8 +118,8 @@ export function analyzeFinancialHealth(
         unit: "Rupiah",
         latest: normLatest,
         qoqGrowth: {
-          revenuePct: prev ? calcGrowth(latest.revenue, prev.revenue) : null,
-          netIncomePct: prev ? calcGrowth(latest.net_income, prev.net_income) : null,
+          revenuePct: null,
+          netIncomePct: null,
         },
         yoyGrowth: {
           revenuePct: null,

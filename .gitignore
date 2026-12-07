@@ -60,6 +60,9 @@ data/bandar-alerts.log
 data/backups/
 data/harmonic_alerts_cache.json
 data/alert_watchlist.json
+data/auth/
+data/chat/
+data/chat-images/
 
 # python scraper
 __pycache__/

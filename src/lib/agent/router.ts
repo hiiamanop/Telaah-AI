@@ -319,6 +319,7 @@ async function routeWithLlm(text: string): Promise<RouteDecision> {
       userPrompt: `Input pengguna:\n"""\n${text.slice(0, 4000)}\n"""`,
       temperature: 0.1,
       maxTokens: 300,
+      operation: "router",
     });
     return parseDecision(result, text);
   } catch (error) {

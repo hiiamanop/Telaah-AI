@@ -113,6 +113,7 @@ export async function answerGeneralQuestion(params: {
       responseFormat: "text",
       temperature: 0.35,
       maxTokens: 1000,
+      operation: "general_answer",
     });
   } catch (error) {
     console.warn("General answer model unavailable:", error);

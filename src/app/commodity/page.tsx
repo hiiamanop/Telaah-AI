@@ -69,7 +69,7 @@ export default function CommodityPage() {
     setSymbol(clean);
     setIsLoading(true);
 
-    const cached = getReportFromCache(clean);
+    const cached = await getReportFromCache(clean);
     if (cached && cached.commodityLens?.isCommodityIssuer) {
       setReport(cached);
       setIsLoading(false);

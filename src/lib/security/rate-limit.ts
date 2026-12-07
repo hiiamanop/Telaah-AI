@@ -30,6 +30,8 @@ export const RATE_LIMIT_RULES = {
   harmonicAlerts: { limit: 12, windowMs: 60_000 },
   chat: { limit: 120, windowMs: 60_000 },
   chatImages: { limit: 30, windowMs: 60_000 },
+  ops: { limit: 120, windowMs: 60_000 },
+  reports: { limit: 120, windowMs: 60_000 },
 } satisfies Record<string, RateLimitRule>;
 
 const REDIS_PREFIX = "telaah:rl:";
@@ -69,6 +71,9 @@ export function decisionFor(
 }
 
 export function clientIp(req: NextRequest): string {
+  const trustProxy = process.env.TRUST_PROXY_HEADERS !== "false";
+  if (!trustProxy) return "local";
+
   const cloudflare = req.headers.get("cf-connecting-ip")?.trim();
   if (cloudflare) return cloudflare;
 

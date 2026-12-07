@@ -19,6 +19,9 @@ GOOGLE_CLIENT_SECRET=...
 GOOGLE_REDIRECT_URI=https://telaah.hiiamanop.my.id/api/auth/callback
 AUTH_ALLOWED_EMAILS=you@example.com
 AUTH_SESSION_SECRET=long-random-secret
+AUTH_SESSION_VERSION=1
+# Optional; default data/auth/events.jsonl
+AUTH_EVENTS_FILE=
 APP_URL=https://telaah.hiiamanop.my.id
 ```
 
@@ -28,6 +31,8 @@ Catatan:
 - `AUTH_ALLOWED_EMAILS` boleh berisi beberapa email dipisahkan koma. Setiap email menjadi owner/tenant terpisah.
 - Untuk single-owner, isi satu email saja.
 - `AUTH_SESSION_SECRET` minimal 32 byte acak. Jangan memakai secret yang sama dengan API key lain.
+- `AUTH_SESSION_VERSION` adalah versi global session. Naikkan nilainya lalu restart untuk mencabut semua cookie lama.
+- `AUTH_EVENTS_FILE` opsional; default `data/auth/events.jsonl`.
 - `OWNER_SECRET` tetap dipakai untuk fallback owner cookie lokal/test; production sebaiknya memakai `AUTH_SESSION_SECRET`.
 
 ## Setup Google Cloud
@@ -69,16 +74,20 @@ GET /api/auth/logout
 ## Session
 
 - Cookie: `telaah_auth`, HttpOnly, SameSite=Lax, Secure di production.
-- Isi: `sub`, `email`, `name`, `picture`, `ownerId`, `iat`, `exp`.
+- Isi: `sub`, `email`, `name`, `picture`, `ownerId`, `jti`, `sessionVersion`, `iat`, `exp`.
 - TTL: 7 hari.
 - Signature: HMAC-SHA256.
 - `AUTH_SESSION_SECRET` wajib ada; tanpa itu login tidak dikonfigurasi.
+- Revocation: naikkan `AUTH_SESSION_VERSION` lalu restart. Semua token dengan versi lama ditolak.
+- Audit: login sukses/gagal ditulis ke `data/auth/events.jsonl` (tanpa token/secret).
+  Owner bisa melihatnya di `/ops` atau `GET /api/auth/events`.
 
 ## Owner isolation
 
 - `ownerId = own_google_<sha256(sub)[:24]>`.
-- `/api/analyze` menyimpan report ke report store dengan owner ini.
+- `/api/analyze` menyimpan report ke report store dengan owner ini (TTL 7 hari).
 - `/api/qa` hanya bisa mengambil report dari owner yang sama.
+- `/api/reports/<id>` mengambil report owner-scoped untuk canvas.
 - Exact cache dan semantic cache memakai owner ini.
 - API tanpa session → 401.
 - Page tanpa session → redirect `/login?next=...`.
@@ -93,6 +102,8 @@ Proxy mengizinkan:
 - `/api/auth/logout`
 - `/api/auth/me`
 - `/api/health`
+- `/api/health/live`
+- `/api/health/ready`
 - `/api/telegram/webhook` (secret Telegram)
 - `/api/brief/harmonic` (Bearer `BRIEF_SECRET`)
 - `/api/alerts/run` (secret alert)

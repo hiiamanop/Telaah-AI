@@ -48,6 +48,7 @@ CRITICAL RULES:
         userPrompt: text,
         responseFormat: "text",
         temperature: 0.1,
+        operation: "translate",
       });
     } catch (error) {
       console.warn("Translation model unavailable:", error);

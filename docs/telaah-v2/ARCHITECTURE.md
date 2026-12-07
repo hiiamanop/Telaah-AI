@@ -51,6 +51,10 @@ GET/PUT/DELETE /api/chat/sessions
 
 - Google OAuth2/OIDC Authorization Code + PKCE.
 - Signed HttpOnly session cookie (`telaah_auth`), 7-day TTL.
+- `AUTH_SESSION_VERSION` is embedded in the token; bump it and restart to
+  revoke every existing session.
+- Login success/failure events are appended to `data/auth/events.jsonl` and
+  shown in `/ops`.
 - `proxy.ts` protects every page and API except the explicit public set.
 - Owner ID comes from Google `sub`; email is only used for the allowlist.
 - Report store, exact cache, semantic cache, QA, and chat history all use the
@@ -58,8 +62,11 @@ GET/PUT/DELETE /api/chat/sessions
 
 ### Report trust
 
-- Reports are stored server-side with a random `reportId`, TTL 24 hours.
+- Reports are stored server-side with a random `reportId`, TTL 7 days.
 - `/api/qa` never accepts a client-supplied report object.
+- `GET /api/reports/<id>` returns the owner-scoped report to the canvas.
+- localStorage stores only history summaries; full reports are no longer
+  written there. Legacy full-report keys are deleted on first read.
 - Cross-symbol QA questions are rejected before the model call.
 
 ### General intent router
@@ -133,6 +140,29 @@ GET/PUT/DELETE /api/chat/sessions
   and served through an owner-checked route.
 - localStorage keeps a bounded display cache; it is no longer the source of
   truth for chat sessions.
+
+### Period contract
+
+- Provider financials are marked `quarter`, `annual`, or `unknown`.
+- The `historical_financials` fallback is marked `unknown` and no longer
+  computes QoQ/YoY as if it were quarterly.
+- The coordinator adds an explicit limitation, and the financial chart labels
+  unknown periods by date instead of inventing a quarter label.
+
+### Operations
+
+- `/ops` shows LLM calls, prompt/completion tokens, p50/p95 latency, estimated
+  cost, usage by model/operation, recent calls, and login audit events.
+- Usage is recorded from the provider adapter and vision calls into Redis
+  (30-day retention, 500-event cap) with an in-memory fallback.
+- `GET /api/ops/llm-usage` is owner-scoped. Cost is zero for local Ollama;
+  optional `LLM_INPUT_PRICE_PER_M`/`LLM_OUTPUT_PRICE_PER_M` price hosted models.
+- `/api/health/live` is liveness. `/api/health/ready` checks the LLM and reports
+  Redis/Qdrant/scraper as degraded dependencies; it returns 503 when the LLM is
+  not usable.
+- `deploy/backup.sh` archives `.env` and `data/` (Qdrant optional) and keeps 14
+  daily archives. `deploy/podman/enable-autostart.sh` installs the user systemd
+  units for pod start and the backup timer.
 
 ### Input and transport hardening
 

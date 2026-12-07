@@ -9,13 +9,14 @@ Tidak semua temuan audit bisa ditutup dalam satu perubahan tanpa mengganti arsit
 
 ## Masih terbuka
 
-### 1. Roles, tenant policy, and session revocation
+### 1. Roles and multi-tenant policy
 
-Google OAuth2/OIDC login sudah aktif di production dengan allowlist owner dan owner ID dari Google `sub`. Report store, cache exact/semantic, dan `/api/qa` memakai owner dari session. Yang belum ada: role admin/viewer, invitation flow multi-tenant, dan pencabutan session sebelum TTL 7 hari.
+Google OAuth2/OIDC login is active with an allowlist, owner ID from Google
+`sub`, session version revocation, and a login audit trail in `/ops`. What is
+still missing is role-based access (admin/viewer), an invitation flow, and
+per-tenant policy for a future multi-user product.
 
-**Risiko:** akun yang dihapus dari `AUTH_ALLOWED_EMAILS` masih memegang cookie valid sampai TTL habis; tidak ada audit trail login.
-
-**Next:** role/tenant policy, session version/revocation, dan log login gagal/berhasil.
+**Next:** add roles only when multi-user becomes a product requirement.
 
 ### 2. Full LLM evaluation harness
 
@@ -30,7 +31,9 @@ with the local LLM fallback, p95 2.1 s. Report:
 [`evals/router-golden-2026-12-07.md`](./evals/router-golden-2026-12-07.md).
 
 **Next:** expand the golden sets, add a retrieval-specific fixture, and compare
-local and hosted models on the same cases.
+local and hosted models on the same cases. `eval:security` adds 32
+injection/scope/allowed cases (32/32) in
+[`evals/security-red-team-2026-12-07.md`](./evals/security-red-team-2026-12-07.md).
 
 ### 3. Per-number citation UI
 
@@ -55,25 +58,29 @@ prefix, or prompt template. Report:
 
 ### 5. Prompt injection is not fully solvable
 
-Guard regex diperluas, report/vision/web data dibungkus sebagai untrusted, dan QA memakai JSON context. Tetapi tidak ada jaminan model tidak bisa dipengaruhi instruksi dalam data.
+Guard regex was expanded, report/vision/web data is wrapped as untrusted, QA
+uses JSON context, and `eval:security` covers 32 injection/scope/allowed cases
+(32/32). There is still no guarantee that instructions embedded in data cannot
+influence a model.
 
-**Next:** output policy enforcement, allowlist tools, structured decoding, dan red-team suite.
+**Next:** output policy enforcement, tool allowlists, structured decoding for
+more paths, and regular red-team runs.
 
-### 6. Report cache still uses localStorage
+### 6. Report canvas cache
 
-Chat sessions, messages, reports inside sessions, and images are now
-server-owned. The report canvas still writes a full report to localStorage as
-an offline display cache (`telaah360_cache_rep_*`), so XSS on the origin could
-read the cached report until it is evicted.
+Resolved. Full reports are stored server-side and fetched through the
+owner-scoped `GET /api/reports/<id>`; localStorage keeps history summaries
+only. Legacy full-report keys are deleted on first read.
 
-**Next:** add `GET /api/reports/<id>` and make the canvas fetch the server copy;
-keep localStorage to summaries only.
+### 7. Rate limit still trusts proxy headers
 
-### 7. Rate limit masih mempercayai proxy header
+`TRUST_PROXY_HEADERS` is now explicit and defaults to true for the
+Cloudflare-tunnel deployment. The app port is bound to `127.0.0.1`; if that
+binding changes or a direct listener is added, set
+`TRUST_PROXY_HEADERS=false`. Header spoofing is only possible if an attacker
+can reach the app directly.
 
-Rate limit sekarang memakai owner jika cookie tersedia, tetapi `clientIp` masih mempercayai `cf-connecting-ip`/`x-forwarded-for` untuk request tanpa owner. Header ini bisa dipalsukan jika aplikasi tidak hanya dijangkau lewat Cloudflare.
-
-**Next:** verifikasi trusted proxy dan batasi port aplikasi ke tunnel/localhost.
+**Next:** add a signed proxy header if the deployment topology changes.
 
 ### 8. React 18 on Next 16
 
@@ -95,18 +102,25 @@ Production audit bersih. `npm audit` penuh masih melaporkan advisory di ESLint/V
 
 ### 11. Ops durability
 
-- Podman belum auto-start.
-- Backup/restore belum otomatis.
-- Scraper/Stockbit session manual.
-- Tidak ada dashboard token/cost/latency.
+- Podman auto-start is installed through a user systemd unit
+  (`deploy/podman/enable-autostart.sh`).
+- Daily backup/restore is available through `deploy/backup.sh` and the
+  `telaah-backup.timer` (14-day retention).
+- `/ops` provides LLM token/latency/cost and login audit visibility.
+- Stockbit session relogin is still manual; Qdrant backup is opt-in via
+  `INCLUDE_QDRANT=1`.
 
-**Next:** systemd/quadlet, backup job, OpenRouter health/metrics, scheduled index refresh.
+**Next:** verify a restore drill and decide whether Qdrant should be included in
+every backup.
 
 ### 12. Annual/quarterly fallback
 
-V.2 menandai `periodType` dan tidak menebak unit growth. Tetapi fallback `historical_financials` masih bisa berasal dari data annual; UI menandainya “periode tidak diketahui”, bukan menjamin 3M.
+Resolved for the known fallback path. `historical_financials` is marked
+`unknown`, QoQ/YoY are not computed from it, and the coordinator/UI expose the
+limitation. A future provider should still supply `periodType` directly.
 
-**Next:** kontrak period type dari provider; tolak data yang tidak punya metadata.
+**Next:** extend the provider contract when a compliant data source is
+available.
 
 ### 13. Local LLM, hosted market data
 

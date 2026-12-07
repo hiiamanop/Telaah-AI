@@ -24,6 +24,11 @@ const WATCHLIST_STORAGE_KEY = "telaah360_watchlist_v2";
 const WATCHLIST_MIGRATION_KEY = "telaah360_watchlist_default_removed_v1";
 const LEGACY_DEFAULT_WATCHLIST = ["BBCA", "ADRO", "BBRI"];
 const MAX_HISTORY_ITEMS = 15;
+const MEMORY_REPORT_TTL_MS = 5 * 60 * 1000;
+const reportMemory = new Map<
+  string,
+  { report: CompanyIntelligenceReport; expiresAt: number }
+>();
 
 /**
  * Format relative time (e.g. "Baru saja", "15 mnt lalu", "2 jam lalu", "Kemarin")
@@ -155,15 +160,11 @@ export function saveReportToHistory(report: CompanyIntelligenceReport): void {
   };
 
   try {
-    // 1. Simpan full report di cache key tersendiri; jangan cache fallback LLM.
-    const cacheKey = `${REPORT_CACHE_KEY_PREFIX}${clean}`;
-    if (report.synthesisFailed) {
-      localStorage.removeItem(cacheKey);
-    } else {
-      localStorage.setItem(cacheKey, JSON.stringify(report));
-    }
+    // The full report lives in the server report store, keyed by reportId.
+    // Keep localStorage to summaries only; remove any legacy full copy.
+    localStorage.removeItem(`${REPORT_CACHE_KEY_PREFIX}${clean}`);
 
-    // 2. Perbarui list riwayat
+    // Perbarui list riwayat
     const existing = getHistory().filter((item) => item.symbol !== clean);
     const updated = [summaryItem, ...existing].slice(0, MAX_HISTORY_ITEMS);
     localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(updated));
@@ -186,23 +187,52 @@ export function isReportCacheCompatible(report: {
 }
 
 /**
- * Mengambil full report yang tersimpan dari cache lokal (0 Kredit API)
+ * Mengambil full report dari server (owner-scoped, reportId). localStorage is
+ * only a legacy one-time fallback; new responses no longer write full reports.
  */
-export function getReportFromCache(symbol: string): CompanyIntelligenceReport | null {
+export async function getReportFromCache(
+  symbol: string
+): Promise<CompanyIntelligenceReport | null> {
   if (typeof window === "undefined") return null;
   const clean = symbol.toUpperCase().trim();
-  const cacheKey = `${REPORT_CACHE_KEY_PREFIX}${clean}`;
+
+  const memory = reportMemory.get(clean);
+  if (memory && memory.expiresAt > Date.now()) {
+    return memory.report;
+  }
+  reportMemory.delete(clean);
+
+  const item = getHistory().find((entry) => entry.symbol === clean);
+  if (item?.id) {
+    try {
+      const response = await fetch(
+        `/api/reports/${encodeURIComponent(item.id)}`,
+        { cache: "no-store" }
+      );
+      if (response.ok) {
+        const data = await response.json();
+        const report = data?.report as CompanyIntelligenceReport | undefined;
+        if (report && isReportCacheCompatible(report)) {
+          reportMemory.set(clean, {
+            report,
+            expiresAt: Date.now() + MEMORY_REPORT_TTL_MS,
+          });
+          return report;
+        }
+      }
+    } catch {
+      // Fall through to the legacy local copy below.
+    }
+  }
+
   try {
+    const cacheKey = `${REPORT_CACHE_KEY_PREFIX}${clean}`;
     const raw = localStorage.getItem(cacheKey);
     if (!raw) return null;
+    localStorage.removeItem(cacheKey);
     const report = JSON.parse(raw) as CompanyIntelligenceReport;
-    if (!isReportCacheCompatible(report)) {
-      localStorage.removeItem(cacheKey);
-      return null;
-    }
-    return report;
-  } catch (err) {
-    console.error(`Gagal membaca cache report untuk ${clean}:`, err);
+    return isReportCacheCompatible(report) ? report : null;
+  } catch {
     return null;
   }
 }

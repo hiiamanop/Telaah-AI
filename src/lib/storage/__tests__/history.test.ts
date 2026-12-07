@@ -35,12 +35,13 @@ describe("watchlist defaults", () => {
 });
 
 describe("report cache versioning", () => {
-  it("ignores a report from an older data source/version", () => {
+  it("ignores a report from an older data source/version", async () => {
     localStorage.setItem(
       "telaah360_cache_rep_BBCA",
       JSON.stringify({ symbol: "BBCA", dataSource: "sectors", dataVersion: 0 })
     );
-    expect(getReportFromCache("BBCA")).toBeNull();
+    await expect(getReportFromCache("BBCA")).resolves.toBeNull();
+    expect(localStorage.getItem("telaah360_cache_rep_BBCA")).toBeNull();
     expect(isReportCacheCompatible({ dataSource: "sectors", dataVersion: 0 })).toBe(false);
   });
 

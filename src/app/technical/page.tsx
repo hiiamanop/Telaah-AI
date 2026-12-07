@@ -59,7 +59,7 @@ export default function TechnicalPage() {
     setSelectedSymbol(clean);
     setIsLoading(true);
 
-    const cached = getReportFromCache(clean);
+    const cached = await getReportFromCache(clean);
     if (cached && cached.technical && cached.technical.chartSeries?.length > 20) {
       setReport(cached);
       setIsLoading(false);

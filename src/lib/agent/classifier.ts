@@ -45,6 +45,7 @@ ATURAN KEAMANAN:
       systemPrompt,
       userPrompt,
       temperature: 0.1,
+      operation: "classifier",
     });
 
     // Sanitasi simbol

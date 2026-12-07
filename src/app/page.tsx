@@ -1093,6 +1093,7 @@ export default function Home() {
                   setSelectedEvidenceId(null);
                   setIsEvidenceOpen(true);
                 }}
+                onSelectEvidence={handleOpenEvidenceWithId}
                 onToggleCopilot={() => setIsCopilotOpen((prev) => !prev)}
                 onShare={() => setIsShareCardOpen(true)}
                 onOpenTradingPlan={() => setIsTradingPlanOpen(true)}

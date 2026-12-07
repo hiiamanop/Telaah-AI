@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useMemo, useState, useEffect } from "react";
 import {
   Calendar,
   Database,
@@ -32,10 +32,12 @@ import { toggleWatchlist, isWatchlisted } from "@/lib/storage/history";
 import { CompanyLogo } from "./CompanyLogo";
 import { useI18n } from "@/lib/i18n/context";
 import { AutoTranslateText } from "@/components/chat/AutoTranslateText";
+import { buildNumericCitations } from "@/lib/agent/grounding";
 
 interface ReportHeaderProps {
   report: CompanyIntelligenceReport;
   onOpenEvidence: () => void;
+  onSelectEvidence?: (evidenceId: string) => void;
   onToggleCopilot?: () => void;
   onShare: () => void;
   onOpenTradingPlan?: () => void;
@@ -44,6 +46,7 @@ interface ReportHeaderProps {
 export const ReportHeader: React.FC<ReportHeaderProps> = ({
   report,
   onOpenEvidence,
+  onSelectEvidence,
   onToggleCopilot,
   onShare,
   onOpenTradingPlan,
@@ -52,6 +55,24 @@ export const ReportHeader: React.FC<ReportHeaderProps> = ({
   const [inWatchlist, setInWatchlist] = useState(false);
   const [isRetailMode, setIsRetailMode] = useState(false);
   const [showIntegrityDetails, setShowIntegrityDetails] = useState(false);
+
+  const numericCitations = useMemo(
+    () =>
+      buildNumericCitations(
+        `${report.directAnswer ?? ""}\n${report.executiveSummary ?? ""}`,
+        report.evidenceRecords ?? []
+      ),
+    [report]
+  );
+
+  const retailCitations = useMemo(
+    () =>
+      buildNumericCitations(
+        report.integrity?.retailSummary || report.directAnswer || "",
+        report.evidenceRecords ?? []
+      ),
+    [report]
+  );
 
   useEffect(() => {
     if (report?.symbol) {
@@ -603,7 +624,12 @@ export const ReportHeader: React.FC<ReportHeaderProps> = ({
                 <span>Terjemahan Bahasa Warung Kopi:</span>
               </div>
           <div className="text-xs sm:text-[13px] leading-relaxed text-white">
-            <AutoTranslateText text={integrity?.retailSummary || report.directAnswer} className="text-white" />
+            <AutoTranslateText
+              text={integrity?.retailSummary || report.directAnswer}
+              className="text-white"
+              citations={retailCitations}
+              onSelectEvidence={onSelectEvidence}
+            />
           </div>
               {report.flowLens?.bandarmologySummary && (
                 <div className="text-[11px] text-amber-200/90 pt-2 border-t border-amber-500/20 flex items-center gap-1.5">
@@ -615,11 +641,21 @@ export const ReportHeader: React.FC<ReportHeaderProps> = ({
           ) : (
             <>
               <div className="font-semibold text-white text-xs sm:text-[13px] leading-relaxed">
-                <AutoTranslateText text={report.directAnswer} className="text-white font-medium" />
+                <AutoTranslateText
+                  text={report.directAnswer}
+                  className="text-white font-medium"
+                  citations={numericCitations}
+                  onSelectEvidence={onSelectEvidence}
+                />
               </div>
               {report.executiveSummary && report.executiveSummary !== report.directAnswer && (
                 <div className="text-[11px] text-slate-200 leading-relaxed pt-1.5 border-t border-slate-800">
-                  <AutoTranslateText text={report.executiveSummary} className="text-slate-200" />
+                  <AutoTranslateText
+                    text={report.executiveSummary}
+                    className="text-slate-200"
+                    citations={numericCitations}
+                    onSelectEvidence={onSelectEvidence}
+                  />
                 </div>
               )}
             </>

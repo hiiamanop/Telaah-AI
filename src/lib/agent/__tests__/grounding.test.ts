@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { extractNumbers, verifyGrounding } from "../grounding";
+import {
+  buildNumericCitations,
+  extractNumbers,
+  verifyGrounding,
+} from "../grounding";
 
 describe("grounding verifier", () => {
   it("matches Indonesian formatted numbers to raw values", () => {
@@ -27,5 +31,59 @@ describe("grounding verifier", () => {
     const numbers = extractNumbers("Pada 2026, [ev_fin_01] menunjukkan 10%.");
     expect(numbers.some((token) => token.value === 2026)).toBe(false);
     expect(numbers.some((token) => token.value === 10)).toBe(true);
+  });
+
+  it("maps narrative numbers to matching evidence modules", () => {
+    const citations = buildNumericCitations(
+      "Laba bersih Rp 1,76 T dengan margin 13,4% dan PER 8,2x.",
+      [
+        {
+          id: "ev_fin_01",
+          module: "financials",
+          summary: "Laba bersih Rp 1,76 T, margin 13,4%.",
+          rawData: { netIncome: 1_760_000_000_000, netMarginPct: 13.4 },
+        },
+        {
+          id: "ev_valuation_01",
+          module: "valuation",
+          summary: "PER 8,2x.",
+          rawData: { pe: 8.2 },
+        },
+      ]
+    );
+
+    expect(citations.find((item) => item.raw === "Rp 1,76 T")?.evidenceIds).toEqual([
+      "ev_fin_01",
+    ]);
+    expect(citations.find((item) => item.raw === "13,4%")?.evidenceIds).toEqual([
+      "ev_fin_01",
+    ]);
+    expect(citations.find((item) => item.raw === "8,2")?.evidenceIds).toEqual([
+      "ev_valuation_01",
+    ]);
+  });
+
+  it("does not cite numbers that are absent from every evidence record", () => {
+    const citations = buildNumericCitations("Laba bersih Rp 9,99 T.", [
+      {
+        id: "ev_fin_01",
+        module: "financials",
+        summary: "Laba bersih Rp 1,76 T.",
+        rawData: { netIncome: 1_760_000_000_000 },
+      },
+    ]);
+    expect(citations).toEqual([]);
+  });
+
+  it("skips incidental list and quarter numbers", () => {
+    const citations = buildNumericCitations("Q1 2026 dan nomor 1.", [
+      {
+        id: "ev_fin_01",
+        module: "financials",
+        summary: "Tidak ada angka material.",
+        rawData: { q1: 1 },
+      },
+    ]);
+    expect(citations).toEqual([]);
   });
 });

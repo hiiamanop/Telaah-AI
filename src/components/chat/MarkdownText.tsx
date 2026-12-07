@@ -1,15 +1,76 @@
 "use client";
 
 import React from "react";
+import { Database } from "lucide-react";
+import { NumericCitation, extractNumberSpans } from "@/lib/agent/grounding";
 
 interface MarkdownTextProps {
   content: string;
   className?: string;
   isUser?: boolean;
+  citations?: NumericCitation[];
+  onSelectEvidence?: (evidenceId: string) => void;
+}
+
+interface CitationContext {
+  citations: Map<string, NumericCitation>;
+  onSelectEvidence?: (evidenceId: string) => void;
+}
+
+function citationKey(raw: string): string {
+  return raw.toLowerCase().replace(/\s+/g, " ").trim();
+}
+
+function renderTextWithCitations(
+  text: string,
+  context?: CitationContext
+): React.ReactNode {
+  if (!context || context.citations.size === 0) return text;
+
+  const tokens = extractNumberSpans(text);
+  if (tokens.length === 0) return text;
+
+  const nodes: React.ReactNode[] = [];
+  let cursor = 0;
+
+  tokens.forEach((token, index) => {
+    const citation = context.citations.get(citationKey(token.raw));
+    if (!citation) return;
+
+    if (token.start > cursor) nodes.push(text.slice(cursor, token.start));
+
+    nodes.push(
+      <span key={`cite-${index}`} className="whitespace-nowrap">
+        {text.slice(token.start, token.end)}
+        <button
+          type="button"
+          onClick={(event) => {
+            event.stopPropagation();
+            context.onSelectEvidence?.(citation.evidenceIds[0]);
+          }}
+          title={`Sumber: ${citation.evidenceIds.join(", ")}`}
+          aria-label={`Lihat bukti angka ${token.raw}`}
+          className="ml-0.5 inline-flex align-super text-indigo-600 dark:text-indigo-400 hover:text-indigo-500 dark:hover:text-indigo-300 transition-colors"
+        >
+          <Database className="h-2.5 w-2.5" strokeWidth={2.4} />
+        </button>
+      </span>
+    );
+    cursor = token.end;
+  });
+
+  if (cursor === 0) return text;
+  if (cursor < text.length) nodes.push(text.slice(cursor));
+  return nodes;
 }
 
 // Parses inline markdown: **bold**, *italic*, `code`
-function renderInline(text: string, isUser: boolean, overrideClass?: string): React.ReactNode[] {
+function renderInline(
+  text: string,
+  isUser: boolean,
+  overrideClass?: string,
+  citationContext?: CitationContext
+): React.ReactNode[] {
   const regex = /(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`)/g;
   const parts = text.split(regex);
 
@@ -22,7 +83,7 @@ function renderInline(text: string, isUser: boolean, overrideClass?: string): Re
             overrideClass ? "text-inherit font-extrabold" : isUser ? "text-white font-extrabold" : "text-slate-900 dark:text-white"
           }`}
         >
-          {part.slice(2, -2)}
+          {renderTextWithCitations(part.slice(2, -2), citationContext)}
         </strong>
       );
     }
@@ -34,7 +95,7 @@ function renderInline(text: string, isUser: boolean, overrideClass?: string): Re
             overrideClass ? "text-inherit" : isUser ? "text-slate-200" : "text-slate-700 dark:text-slate-300"
           }`}
         >
-          {part.slice(1, -1)}
+          {renderTextWithCitations(part.slice(1, -1), citationContext)}
         </em>
       );
     }
@@ -52,11 +113,18 @@ function renderInline(text: string, isUser: boolean, overrideClass?: string): Re
         </code>
       );
     }
-    return part;
+    return (
+      <React.Fragment key={index}>
+        {renderTextWithCitations(part, citationContext)}
+      </React.Fragment>
+    );
   });
 }
 
-function parseMarkdownTable(lines: string[]): React.ReactNode | null {
+function parseMarkdownTable(
+  lines: string[],
+  citationContext?: CitationContext
+): React.ReactNode | null {
   if (lines.length < 2) return null;
 
   // Header line
@@ -89,7 +157,7 @@ function parseMarkdownTable(lines: string[]): React.ReactNode | null {
           <tr>
             {headers.map((h, hIdx) => (
               <th key={hIdx} className="py-2 px-2.5 font-bold">
-                {renderInline(h, false)}
+                {renderInline(h, false, undefined, citationContext)}
               </th>
             ))}
           </tr>
@@ -99,7 +167,7 @@ function parseMarkdownTable(lines: string[]): React.ReactNode | null {
             <tr key={rIdx} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/40 transition">
               {r.map((cell, cIdx) => (
                 <td key={cIdx} className="py-2 px-2.5 text-slate-800 dark:text-slate-200 leading-snug">
-                  {renderInline(cell, false)}
+                  {renderInline(cell, false, undefined, citationContext)}
                 </td>
               ))}
             </tr>
@@ -114,8 +182,20 @@ export const MarkdownText: React.FC<MarkdownTextProps> = ({
   content,
   className = "",
   isUser = false,
+  citations,
+  onSelectEvidence,
 }) => {
   if (!content) return null;
+
+  const citationContext: CitationContext | undefined =
+    citations && citations.length > 0
+      ? {
+          citations: new Map(
+            citations.map((citation) => [citationKey(citation.raw), citation])
+          ),
+          onSelectEvidence,
+        }
+      : undefined;
 
   // If message is from user, render with inline formatting
   if (isUser) {
@@ -123,7 +203,7 @@ export const MarkdownText: React.FC<MarkdownTextProps> = ({
     return (
       <div className={`space-y-1 text-xs sm:text-[13px] leading-relaxed ${className}`}>
         {lines.map((line, idx) => (
-          <p key={idx}>{renderInline(line, true)}</p>
+          <p key={idx}>{renderInline(line, true, undefined, citationContext)}</p>
         ))}
       </div>
     );
@@ -140,7 +220,7 @@ export const MarkdownText: React.FC<MarkdownTextProps> = ({
 
         // Check if markdown table (contains | and header separator ---)
         if (lines.length >= 2 && lines[0].includes("|") && lines[1].includes("|") && lines[1].includes("-")) {
-          const tableNode = parseMarkdownTable(lines);
+          const tableNode = parseMarkdownTable(lines, citationContext);
           if (tableNode) return <React.Fragment key={bIdx}>{tableNode}</React.Fragment>;
         }
 
@@ -163,14 +243,14 @@ export const MarkdownText: React.FC<MarkdownTextProps> = ({
                     <li key={lIdx} className="flex items-start gap-2">
                       <span className="w-1.5 h-1.5 rounded-full bg-indigo-500 shrink-0 mt-1.5" />
                       <div className="flex-1 leading-relaxed">
-                        {renderInline(bulletMatch[1], false)}
+                        {renderInline(bulletMatch[1], false, undefined, citationContext)}
                       </div>
                     </li>
                   );
                 }
                 return (
                   <p key={lIdx} className="pl-3.5">
-                    {renderInline(trimmed, false)}
+                    {renderInline(trimmed, false, undefined, citationContext)}
                   </p>
                 );
               })}
@@ -186,7 +266,7 @@ export const MarkdownText: React.FC<MarkdownTextProps> = ({
               key={bIdx}
               className="font-bold text-slate-900 dark:text-white text-sm pb-0.5 tracking-tight"
             >
-              {renderInline(trimmedFirst.replace(/^#+\s+/, ""), false)}
+              {renderInline(trimmedFirst.replace(/^#+\s+/, ""), false, undefined, citationContext)}
             </div>
           );
         }
@@ -196,7 +276,7 @@ export const MarkdownText: React.FC<MarkdownTextProps> = ({
           <p key={bIdx} className="whitespace-normal">
             {lines.map((line, lIdx) => (
               <React.Fragment key={lIdx}>
-                {renderInline(line, false, className)}
+                {renderInline(line, false, className, citationContext)}
                 {lIdx < lines.length - 1 && <br />}
               </React.Fragment>
             ))}

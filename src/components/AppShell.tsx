@@ -15,6 +15,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [sessions, setSessions] = useState<ChatSession[]>([]);
   const [watchlist, setWatchlist] = useState<string[]>([]);
   const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
+  const [userEmail, setUserEmail] = useState<string | null>(null);
 
   const refresh = () => {
     try {
@@ -24,6 +25,22 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     }
     setWatchlist(getWatchlistSymbols());
   };
+
+  useEffect(() => {
+    if (pathname === "/login") return;
+    let cancelled = false;
+    fetch("/api/auth/me", { cache: "no-store" })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data) => {
+        if (!cancelled) setUserEmail(data?.email ?? null);
+      })
+      .catch(() => {
+        if (!cancelled) setUserEmail(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [pathname]);
 
   useEffect(() => {
     refresh();
@@ -57,6 +74,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     window.dispatchEvent(new CustomEvent("telaah:navigate", { detail: query }));
   };
 
+  if (pathname === "/login") {
+    return <>{children}</>;
+  }
+
   return (
     <div className="min-h-[100dvh] flex bg-[#f7f7f8] dark:bg-[#121214]">
       <MinimalSidebar
@@ -73,6 +94,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         onClearAllSessions={() => {
           if (confirm("Apakah Anda yakin ingin menghapus seluruh riwayat obrolan?")) persist([]);
         }}
+        userEmail={userEmail}
       />
       <div className="flex-1 min-w-0">{children}</div>
     </div>

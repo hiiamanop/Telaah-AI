@@ -1,0 +1,78 @@
+import { afterEach, describe, expect, it } from "vitest";
+import { NextRequest } from "next/server";
+import {
+  createSessionToken,
+  getAuthSession,
+  ownerIdForGoogleSub,
+  safeReturnTo,
+  verifySessionToken,
+} from "../session";
+import { isEmailAllowed, pkceChallenge } from "../google";
+
+const PROFILE = {
+  sub: "google-sub-123",
+  email: "owner@example.com",
+  emailVerified: true,
+  name: "Owner",
+};
+
+afterEach(() => {
+  delete process.env.AUTH_SESSION_SECRET;
+  delete process.env.AUTH_ALLOWED_EMAILS;
+});
+
+describe("auth session", () => {
+  it("signs and verifies a session token", () => {
+    process.env.AUTH_SESSION_SECRET = "test-secret";
+    const token = createSessionToken(PROFILE);
+    const session = verifySessionToken(token);
+    expect(session?.email).toBe("owner@example.com");
+    expect(session?.ownerId).toBe(ownerIdForGoogleSub(PROFILE.sub));
+    expect(session?.exp).toBeGreaterThan(session!.iat);
+  });
+
+  it("rejects a tampered token", () => {
+    process.env.AUTH_SESSION_SECRET = "test-secret";
+    const token = createSessionToken(PROFILE);
+    const [payload, signature] = token.split(".");
+    const tampered = `${payload.slice(0, -1)}x.${signature}`;
+    expect(verifySessionToken(tampered)).toBeNull();
+  });
+
+  it("rejects a token signed with a different secret", () => {
+    process.env.AUTH_SESSION_SECRET = "secret-a";
+    const token = createSessionToken(PROFILE);
+    process.env.AUTH_SESSION_SECRET = "secret-b";
+    expect(verifySessionToken(token)).toBeNull();
+  });
+
+  it("reads the session from the request cookie", () => {
+    process.env.AUTH_SESSION_SECRET = "test-secret";
+    const token = createSessionToken(PROFILE);
+    const req = new NextRequest("http://localhost/", {
+      headers: { cookie: `telaah_auth=${token}` },
+    });
+    expect(getAuthSession(req)?.email).toBe("owner@example.com");
+  });
+
+  it("only allows safe relative return paths", () => {
+    expect(safeReturnTo("/?symbol=BBCA")).toBe("/?symbol=BBCA");
+    expect(safeReturnTo("https://evil.example")).toBe("/");
+    expect(safeReturnTo("//evil.example")).toBe("/");
+    expect(safeReturnTo("/api/auth/login")).toBe("/");
+  });
+});
+
+describe("google helpers", () => {
+  it("computes the RFC PKCE challenge", () => {
+    expect(
+      pkceChallenge("dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk")
+    ).toBe("E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM");
+  });
+
+  it("checks the email allowlist case-insensitively", () => {
+    process.env.AUTH_ALLOWED_EMAILS = "Owner@Example.com, second@example.com";
+    expect(isEmailAllowed("owner@example.com")).toBe(true);
+    expect(isEmailAllowed("other@example.com")).toBe(false);
+  });
+});

@@ -1,0 +1,134 @@
+# Telaah v.2 — Google OAuth2 Login
+
+**Status:** implemented on branch `feat/oauth2-auth`; production deployment pending Google credentials.
+
+## Model akses
+
+Telaah memakai **Google OAuth2 / OpenID Connect Authorization Code + PKCE** dengan **single-owner allowlist**.
+
+- Hanya email di `AUTH_ALLOWED_EMAILS` yang boleh masuk.
+- Owner ID diturunkan dari Google `sub`, bukan email, sehingga perubahan email tidak memindahkan report.
+- Report store, cache exact, dan cache semantic memakai owner ID yang sama.
+- Semua route aplikasi dan API dilindungi proxy; hanya login, auth callback, health, dan endpoint cron/webhook bertanda secret yang publik.
+
+## Environment
+
+```env
+GOOGLE_CLIENT_ID=...
+GOOGLE_CLIENT_SECRET=...
+GOOGLE_REDIRECT_URI=https://telaah.hiiamanop.my.id/api/auth/callback
+AUTH_ALLOWED_EMAILS=you@example.com
+AUTH_SESSION_SECRET=long-random-secret
+APP_URL=https://telaah.hiiamanop.my.id
+```
+
+Catatan:
+
+- `GOOGLE_REDIRECT_URI` harus **persis** sama dengan authorized redirect URI di Google Cloud Console.
+- `AUTH_ALLOWED_EMAILS` boleh berisi beberapa email dipisahkan koma. Setiap email menjadi owner/tenant terpisah.
+- Untuk single-owner, isi satu email saja.
+- `AUTH_SESSION_SECRET` minimal 32 byte acak. Jangan memakai secret yang sama dengan API key lain.
+- `OWNER_SECRET` tetap dipakai untuk fallback owner cookie lokal/test; production sebaiknya memakai `AUTH_SESSION_SECRET`.
+
+## Setup Google Cloud
+
+1. Buka Google Cloud Console → **APIs & Services** → **Credentials**.
+2. Buat **OAuth client ID** tipe **Web application**.
+3. Isi **Authorized redirect URIs**:
+   - `http://localhost:3000/api/auth/callback`
+   - `https://telaah.hiiamanop.my.id/api/auth/callback`
+4. Simpan client ID dan client secret ke `.env` server.
+5. Set `AUTH_ALLOWED_EMAILS` ke email Google yang diizinkan.
+6. Restart aplikasi.
+
+Tidak perlu mengaktifkan Google People API; scope `openid email profile` cukup.
+
+## Alur login
+
+```text
+GET /api/auth/login
+  → buat state, nonce, PKCE verifier
+  → set cookie HttpOnly (state/nonce/verifier/next)
+  → redirect ke accounts.google.com
+
+Google callback
+  → GET /api/auth/callback?code=...&state=...
+  → verifikasi state cookie
+  → tukar code + PKCE verifier ke token endpoint
+  → verifikasi signature ID token dengan Google JWKS
+  → verifikasi issuer, audience, exp, nonce, email_verified
+  → cek email di AUTH_ALLOWED_EMAILS
+  → buat signed session cookie
+  → redirect ke halaman awal
+
+GET /api/auth/logout
+  → hapus session cookie
+  → redirect /login
+```
+
+## Session
+
+- Cookie: `telaah_auth`, HttpOnly, SameSite=Lax, Secure di production.
+- Isi: `sub`, `email`, `name`, `picture`, `ownerId`, `iat`, `exp`.
+- TTL: 7 hari.
+- Signature: HMAC-SHA256.
+- `AUTH_SESSION_SECRET` wajib ada; tanpa itu login tidak dikonfigurasi.
+
+## Owner isolation
+
+- `ownerId = own_google_<sha256(sub)[:24]>`.
+- `/api/analyze` menyimpan report ke report store dengan owner ini.
+- `/api/qa` hanya bisa mengambil report dari owner yang sama.
+- Exact cache dan semantic cache memakai owner ini.
+- API tanpa session → 401.
+- Page tanpa session → redirect `/login?next=...`.
+
+## Public endpoints
+
+Proxy mengizinkan:
+
+- `/login`
+- `/api/auth/login`
+- `/api/auth/callback`
+- `/api/auth/logout`
+- `/api/auth/me`
+- `/api/health`
+- `/api/telegram/webhook` (secret Telegram)
+- `/api/brief/harmonic` (Bearer `BRIEF_SECRET`)
+- `/api/alerts/run` (secret alert)
+- `/api/stockbit/session-check` (secret)
+
+Endpoint lain memerlukan session.
+
+## Security notes
+
+- State dan nonce mencegah CSRF/replay.
+- PKCE mencegah code interception.
+- ID token diverifikasi dengan JWKS Google, bukan hanya decode.
+- `email_verified` harus true.
+- Return path hanya relatif; `//evil.com` dan URL absolut ditolak.
+- Session cookie HttpOnly; tidak bisa dibaca JavaScript.
+- Logout menghapus cookie sesi.
+- Tidak ada refresh token Google yang disimpan.
+
+## Deployment checklist
+
+1. Buat OAuth client di Google Cloud.
+2. Set lima environment variable di `.env` production.
+3. Backup `.env` sebelum edit.
+4. `npm run build`.
+5. Restart pod.
+6. Buka `/login`, login dengan email allowlist.
+7. Cek `/api/auth/me` mengembalikan email yang benar.
+8. Analyze satu emiten → dapat `reportId`.
+9. QA dengan `reportId` → 200.
+10. Logout → `/login`.
+11. Buka `/api/analyze` tanpa cookie → 401.
+
+## Belum termasuk
+
+- Role admin/viewer.
+- Multi-tenant invitation flow.
+- Refresh token Google.
+- Account deletion/export.
+- SSO perusahaan (SAML).

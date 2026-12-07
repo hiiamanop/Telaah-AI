@@ -1,5 +1,6 @@
 import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 import type { NextRequest, NextResponse } from "next/server";
+import { getAuthSession } from "@/lib/auth/session";
 
 const COOKIE_NAME = "telaah_owner";
 const FALLBACK_SECRET = randomUUID();
@@ -27,6 +28,8 @@ function parseOwnerCookie(value: string | undefined): string | null {
 }
 
 export function getOwnerId(req: NextRequest): string | null {
+  const auth = getAuthSession(req);
+  if (auth) return auth.ownerId;
   return parseOwnerCookie(req.cookies?.get?.(COOKIE_NAME)?.value);
 }
 
@@ -47,7 +50,9 @@ export function setOwnerCookie(response: NextResponse, ownerId: string): void {
 }
 
 export function ensureOwner(req: NextRequest): { ownerId: string; isNew: boolean } {
-  const existing = getOwnerId(req);
+  const auth = getAuthSession(req);
+  if (auth) return { ownerId: auth.ownerId, isNew: false };
+  const existing = parseOwnerCookie(req.cookies?.get?.(COOKIE_NAME)?.value);
   if (existing) return { ownerId: existing, isNew: false };
   return { ownerId: newOwnerId(), isNew: true };
 }

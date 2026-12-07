@@ -23,6 +23,16 @@ import { DividendCalculatorModal } from "@/components/retail/DividendCalculatorM
 import { ShareAlphaCardModal } from "@/components/retail/ShareAlphaCardModal";
 import { TradingPlanModal } from "@/components/retail/TradingPlanModal";
 import { ChatMessage, ChatSession } from "@/components/chat/types";
+import {
+  clearChatSessions,
+  deleteChatSession,
+  fetchChatSession,
+  fetchChatSessions,
+  patchChatSession,
+  queueChatSessionSave,
+  saveChatSessionNow,
+  summaryToSession,
+} from "@/lib/chat/client";
 import { AnalysisMode, CompanyIntelligenceReport } from "@/lib/agent/types";
 import { extractValuationMultiples } from "@/lib/sectors/types";
 import { searchEmiten, IDXCompany } from "@/lib/sectors/companies";
@@ -64,6 +74,54 @@ import {
 } from "lucide-react";
 
 type DashboardTab = "overview" | "financials" | "flow" | "technical" | "peers" | "claims" | "commodity" | "all";
+
+const CHAT_SESSION_CACHE_KEY = "telaah_chat_sessions";
+
+/**
+ * localStorage is a display cache only. Images live on the server, so the
+ * cache keeps text and report metadata bounded and replaceable.
+ */
+function cacheSessionsLocally(updatedSessions: ChatSession[]): void {
+  if (typeof window === "undefined") return;
+  try {
+    const cached = updatedSessions.slice(0, 10).map((session) => ({
+      ...session,
+      messages: session.messages.map((message) => {
+        if (!message.images || message.images.length === 0) return message;
+        return {
+          ...message,
+          images: message.images.filter((image) => !image.startsWith("data:")),
+        };
+      }),
+    }));
+    localStorage.setItem(CHAT_SESSION_CACHE_KEY, JSON.stringify(cached));
+    window.dispatchEvent(new Event("telaah:sessions"));
+  } catch (error) {
+    console.warn("Gagal menyimpan cache sesi:", error);
+  }
+}
+
+function readLocalSessions(): ChatSession[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = localStorage.getItem(CHAT_SESSION_CACHE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter((session): session is ChatSession => Boolean(session?.id))
+      .map((session) => ({
+        ...session,
+        messages: Array.isArray(session.messages) ? session.messages : [],
+        report:
+          session.report && isReportCacheCompatible(session.report)
+            ? session.report
+            : null,
+      }));
+  } catch {
+    return [];
+  }
+}
 
 export default function Home() {
   const { t } = useI18n();
@@ -185,50 +243,124 @@ export default function Home() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, []);
 
-  // Initial load: restore latest viewed report & chat sessions
+  // Initial load: server-owned chat history, with localStorage as fallback.
   useEffect(() => {
+    let cancelled = false;
     const history = getHistory();
     setSidebarHistory(history);
     setSidebarWatchlist(getWatchlistSymbols());
 
-    try {
-      const savedSessions = localStorage.getItem("telaah_chat_sessions");
-      if (savedSessions) {
-        const parsed = JSON.parse(savedSessions);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          const sanitized: ChatSession[] = parsed.map((session: ChatSession) => ({
-            ...session,
-            report:
-              session.report && isReportCacheCompatible(session.report)
-                ? session.report
-                : null,
-          }));
-          const requestedId = new URLSearchParams(window.location.search).get("session");
-          const selected = (requestedId && parsed.find((session: ChatSession) => session.id === requestedId)) || parsed[0];
-          setSessions(parsed);
-          setActiveSessionId(selected.id);
-          setMessages(selected.messages || []);
-          if (selected.report) setReport(selected.report);
-          if (typeof window !== "undefined") {
-            const currentUrl = new URL(window.location.href);
-            if (currentUrl.searchParams.get("session") !== selected.id && !currentUrl.searchParams.has("symbol")) {
-              currentUrl.searchParams.set("session", selected.id);
-              currentUrl.searchParams.delete("newChat");
-              window.history.replaceState(null, "", currentUrl.toString());
-            }
-          }
-          return;
+    const applySession = (session: ChatSession) => {
+      setActiveSessionId(session.id);
+      setMessages(session.messages || []);
+      setReport(
+        session.report && isReportCacheCompatible(session.report)
+          ? session.report
+          : null
+      );
+      if (typeof window !== "undefined") {
+        const currentUrl = new URL(window.location.href);
+        if (
+          currentUrl.searchParams.get("session") !== session.id &&
+          !currentUrl.searchParams.has("symbol")
+        ) {
+          currentUrl.searchParams.set("session", session.id);
+          currentUrl.searchParams.delete("newChat");
+          window.history.replaceState(null, "", currentUrl.toString());
         }
       }
-    } catch (e) {}
+    };
 
-    // Fallback: check history for report
-    if (history.length > 0 && !report) {
-      const latest = getReportFromCache(history[0].symbol);
-      if (latest) {
-        setReport(latest);
+    const fallbackToLocal = () => {
+      const localSessions = readLocalSessions();
+      if (localSessions.length === 0) {
+        if (history.length > 0 && !cancelled) {
+          const latest = getReportFromCache(history[0].symbol);
+          if (latest) setReport(latest);
+        }
+        return;
       }
-    }
+
+      const requestedId = new URLSearchParams(window.location.search).get("session");
+      const selected =
+        (requestedId &&
+          localSessions.find((session) => session.id === requestedId)) ||
+        localSessions[0];
+      if (cancelled) return;
+
+      setSessions(localSessions);
+      applySession(selected);
+
+      // One-time migration. The next load reads the server copy.
+      void (async () => {
+        for (const session of localSessions) {
+          try {
+            await saveChatSessionNow(session);
+          } catch (error) {
+            console.warn("Local chat migration failed:", error);
+            break;
+          }
+        }
+      })();
+    };
+
+    void (async () => {
+      try {
+        const summaries = await fetchChatSessions();
+        if (cancelled) return;
+
+        if (summaries.length > 0) {
+          const list = summaries.map(summaryToSession);
+          const requestedId = new URLSearchParams(window.location.search).get("session");
+          const targetId =
+            (requestedId && list.some((session) => session.id === requestedId)
+              ? requestedId
+              : list[0].id) || list[0].id;
+
+          try {
+            const full = await fetchChatSession(targetId);
+            if (cancelled) return;
+            if (full) {
+              const merged = list.map((session) =>
+                session.id === full.id ? { ...session, ...full } : session
+              );
+              setSessions(merged);
+              cacheSessionsLocally(merged);
+              applySession(full);
+              return;
+            }
+          } catch (error) {
+            console.warn("Failed to load active chat session:", error);
+          }
+
+          const localMatch = readLocalSessions().find(
+            (session) => session.id === targetId
+          );
+          if (localMatch) {
+            const merged = list.map((session) =>
+              session.id === localMatch.id
+                ? { ...session, ...localMatch }
+                : session
+            );
+            setSessions(merged);
+            applySession(localMatch);
+            return;
+          }
+
+          setSessions(list);
+          applySession(list[0]);
+          return;
+        }
+      } catch (error) {
+        console.warn("Server chat history unavailable; using local cache.", error);
+      }
+
+      if (!cancelled) fallbackToLocal();
+    })();
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   // Handle URL ?symbol= query parameter (e.g. redirected from Watchlist)
@@ -290,26 +422,7 @@ export default function Home() {
   };
   const persistSessions = (updatedSessions: ChatSession[]) => {
     setSessions(updatedSessions);
-    try {
-      localStorage.setItem("telaah_chat_sessions", JSON.stringify(updatedSessions));
-      window.dispatchEvent(new Event("telaah:sessions"));
-    } catch (e: any) {
-      try {
-        const sanitized = updatedSessions.slice(0, 10).map((s) => ({
-          ...s,
-          messages: s.messages.map((m) => {
-            if (m.images && m.images.length > 0) {
-              return { ...m, images: m.images.slice(0, 1) };
-            }
-            return m;
-          }),
-        }));
-        localStorage.setItem("telaah_chat_sessions", JSON.stringify(sanitized));
-        window.dispatchEvent(new Event("telaah:sessions"));
-      } catch (err2) {
-        console.warn("Storage quota limit reached:", err2);
-      }
-    }
+    cacheSessionsLocally(updatedSessions);
   };
 
   const handleNewChat = () => {
@@ -323,6 +436,9 @@ export default function Home() {
     };
     const updated = [newSession, ...sessions];
     persistSessions(updated);
+    void saveChatSessionNow(newSession).catch((error) => {
+      console.warn("Gagal menyimpan sesi baru ke server:", error);
+    });
     setActiveSessionId(newSessionId);
     setMessages([]);
     setReport(null); // Reset konteks emiten global
@@ -335,34 +451,49 @@ export default function Home() {
     }
   };
 
-  const handleSelectSession = (sessionId: string) => {
-    const session = sessions.find((s) => s.id === sessionId);
-    if (session) {
-      setActiveSessionId(session.id);
-      setMessages(session.messages);
-      setReport(
-        session.report && isReportCacheCompatible(session.report)
-          ? session.report
-          : null
-      );
-      setViewMode("chat"); // Pastikan selalu kembali ke tampilan history chat utama
-      if (typeof window !== "undefined") {
-        const url = new URL(window.location.href);
-        url.searchParams.set("session", session.id);
-        url.searchParams.delete("newChat");
-        window.history.replaceState(null, "", url.toString());
-      }
+  const handleSelectSession = async (sessionId: string) => {
+    const summary = sessions.find((s) => s.id === sessionId);
+    let session = summary ?? null;
+
+    try {
+      const fetched = await fetchChatSession(sessionId);
+      if (fetched) session = fetched;
+    } catch (error) {
+      console.warn("Gagal memuat sesi dari server:", error);
+    }
+
+    if (!session) return;
+
+    setSessions((current) =>
+      current.map((item) =>
+        item.id === sessionId ? { ...item, ...session } : item
+      )
+    );
+    setActiveSessionId(session.id);
+    setMessages(session.messages || []);
+    setReport(
+      session.report && isReportCacheCompatible(session.report)
+        ? session.report
+        : null
+    );
+    setViewMode("chat"); // Pastikan selalu kembali ke tampilan history chat utama
+    if (typeof window !== "undefined") {
+      const url = new URL(window.location.href);
+      url.searchParams.set("session", session.id);
+      url.searchParams.delete("newChat");
+      window.history.replaceState(null, "", url.toString());
     }
   };
 
   const handleDeleteSession = (sessionId: string) => {
     const updated = sessions.filter((s) => s.id !== sessionId);
     persistSessions(updated);
+    void deleteChatSession(sessionId).catch((error) => {
+      console.warn("Gagal menghapus sesi di server:", error);
+    });
     if (activeSessionId === sessionId) {
       if (updated.length > 0) {
-        setActiveSessionId(updated[0].id);
-        setMessages(updated[0].messages);
-        if (updated[0].report) setReport(updated[0].report);
+        void handleSelectSession(updated[0].id);
       } else {
         handleNewChat();
       }
@@ -370,15 +501,25 @@ export default function Home() {
   };
 
   const handleTogglePinSession = (sessionId: string) => {
+    const target = sessions.find((s) => s.id === sessionId);
+    const nextPinned = !target?.isPinned;
     const updated = sessions.map((s) =>
-      s.id === sessionId ? { ...s, isPinned: !s.isPinned } : s
+      s.id === sessionId ? { ...s, isPinned: nextPinned } : s
     );
     persistSessions(updated);
+    void patchChatSession(sessionId, { isPinned: nextPinned }).catch((error) => {
+      console.warn("Gagal menyimpan pin sesi:", error);
+    });
   };
 
-  const handleClearAllSessions = () => {
+  const handleClearAllSessions = async () => {
     if (confirm("Apakah Anda yakin ingin menghapus seluruh riwayat obrolan?")) {
       persistSessions([]);
+      try {
+        await clearChatSessions();
+      } catch (error) {
+        console.warn("Gagal menghapus riwayat obrolan di server:", error);
+      }
       handleNewChat();
     }
   };
@@ -652,6 +793,10 @@ export default function Home() {
     }
 
     persistSessions(currentList);
+    const currentSession = currentList.find((s) => s.id === currentId);
+    if (currentSession) {
+      queueChatSessionSave(currentSession);
+    }
 
     if (typeof window !== "undefined" && currentId) {
       const url = new URL(window.location.href);
@@ -1093,6 +1238,7 @@ export default function Home() {
                   setSelectedEvidenceId(null);
                   setIsEvidenceOpen(true);
                 }}
+                onSelectEvidence={handleOpenEvidenceWithId}
                 onToggleCopilot={() => setIsCopilotOpen((prev) => !prev)}
                 onShare={() => setIsShareCardOpen(true)}
                 onOpenTradingPlan={() => setIsTradingPlanOpen(true)}

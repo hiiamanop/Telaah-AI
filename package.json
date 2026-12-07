@@ -9,7 +9,9 @@
     "lint": "eslint src --ext .ts,.tsx",
     "test": "vitest run",
     "test:watch": "vitest",
-    "eval:v2": "tsx scripts/eval-v2.ts"
+    "eval:v2": "tsx scripts/eval-v2.ts",
+    "eval:cache": "tsx scripts/eval-cache.ts",
+    "eval:llm": "tsx scripts/eval-llm.ts"
   },
   "dependencies": {
     "clsx": "^2.1.1",

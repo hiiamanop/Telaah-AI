@@ -110,13 +110,41 @@ export async function GET() {
 
   checks.stockbit = await timed(checkStockbit);
 
-  checks.openrouter = {
-    status: process.env.OPENROUTER_API_KEY ? "ok" : "degraded",
-    detail: process.env.OPENROUTER_API_KEY
-      ? "API key configured"
-      : "OPENROUTER_API_KEY belum diset",
-    latencyMs: 0,
-  };
+  checks.llm = await timed(async () => {
+    const provider = (process.env.LLM_PROVIDER || "openrouter").toLowerCase();
+    const style = (
+      process.env.LLM_API_STYLE ||
+      (provider === "local" || provider === "ollama" ? "ollama" : "openai")
+    ).toLowerCase();
+    const model = process.env.LLM_MODEL || process.env.OPENROUTER_MODEL || "";
+
+    if (style === "ollama") {
+      const base = (process.env.LLM_BASE_URL || "http://127.0.0.1:11434")
+        .replace(/\/v1$/i, "")
+        .replace(/\/+$/, "");
+      const response = await fetch(`${base}/api/tags`, {
+        signal: AbortSignal.timeout(3000),
+      });
+      if (!response.ok) {
+        return { status: "down", detail: `Ollama HTTP ${response.status}` };
+      }
+      const data = await response.json();
+      const names = Array.isArray(data.models)
+        ? data.models.map((item: any) => String(item.name || ""))
+        : [];
+      if (model && !names.includes(model)) {
+        return { status: "degraded", detail: `model ${model} tidak ada di Ollama` };
+      }
+      return { status: "ok", detail: model || "ollama" };
+    }
+
+    return {
+      status: process.env.OPENROUTER_API_KEY ? "ok" : "degraded",
+      detail: process.env.OPENROUTER_API_KEY
+        ? "API key configured"
+        : "OPENROUTER_API_KEY belum diset",
+    };
+  });
 
   // Redis and Qdrant have in-process/lexical fallbacks; they must not turn the
   // whole application into a false 503. Only the app itself is a hard liveness

@@ -129,6 +129,48 @@ Dokumen ini memetakan temuan audit Telaah v.1 ke perubahan di v.2.
 
 ---
 
+## P1 hardening (2026-12-07)
+
+### Authentication shipped
+
+Google OAuth2/OIDC single-owner login is deployed. `proxy.ts` protects pages and
+APIs; report store, caches, QA, and chat history use the session owner.
+
+### Per-number citations
+
+Report answers now map numbers to evidence records and render a clickable badge
+that opens the matching evidence. Implemented in `grounding.ts`,
+`MarkdownText.tsx`, and `ReportHeader.tsx`.
+
+### Local model
+
+Generation, vision, and translation use a configurable provider. Production
+uses Ollama `qwen3.5:9b-q4_K_M` inside the Podman pod, with the ROCm image and
+AMD GPU devices. OpenRouter remains an optional provider/fallback.
+
+### Cache calibration
+
+Embeddings are configurable (`qwen3-embedding-8b`, 4096 dimensions) and the
+Qdrant collection name includes `EMBEDDING_VERSION`. The semantic threshold is
+0.82 after a 52-pair precision/recall run; see
+`evals/cache-precision-2026-12-07.md`.
+
+### Server-owned chat history
+
+Chat sessions, messages, report snapshots, pin state, and images are stored
+under `data/chat` and `data/chat-images`, scoped by owner. localStorage is a
+bounded display cache.
+
+### Evaluations
+
+New scripts:
+
+- `npm run eval:cache`: semantic-cache threshold sweep.
+- `npm run eval:llm`: 30-question golden set with keyword, refusal, grounding,
+  latency, and token metrics.
+
+---
+
 ## Verification
 
 - `npx tsc --noEmit`: clean

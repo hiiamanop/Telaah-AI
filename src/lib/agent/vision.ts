@@ -11,6 +11,162 @@ export interface VisionExtractionResult {
   webArticleContent?: string | null;
 }
 
+interface VisionConfig {
+  style: "ollama" | "openai";
+  baseUrl: string;
+  model: string;
+  apiKey: string;
+  timeoutMs: number;
+}
+
+function visionConfig(): VisionConfig {
+  const provider = (
+    process.env.VISION_PROVIDER ||
+    process.env.LLM_PROVIDER ||
+    "openrouter"
+  ).toLowerCase();
+  const rawStyle = (
+    process.env.VISION_API_STYLE ||
+    process.env.LLM_API_STYLE ||
+    (provider === "local" || provider === "ollama" ? "ollama" : "openai")
+  ).toLowerCase();
+  const baseUrl = (
+    process.env.VISION_BASE_URL ||
+    process.env.LLM_BASE_URL ||
+    "http://127.0.0.1:11434"
+  )
+    .trim()
+    .replace(/\/+$/, "");
+  return {
+    style: rawStyle === "ollama" ? "ollama" : "openai",
+    baseUrl,
+    model:
+      process.env.VISION_MODEL ||
+      process.env.LLM_MODEL ||
+      "qwen3.5:9b-q4_K_M",
+    apiKey:
+      process.env.VISION_API_KEY ||
+      process.env.LLM_API_KEY ||
+      process.env.OPENROUTER_API_KEY ||
+      "",
+    timeoutMs: Number(process.env.VISION_TIMEOUT_MS || 300_000),
+  };
+}
+
+function stripDataUrl(image: string): string {
+  return image.replace(/^data:image\/[a-z0-9.+-]+;base64,/i, "");
+}
+
+function parseVisionJson(raw: string): Record<string, unknown> {
+  let text = raw.replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
+  const fenced = text.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  if (fenced?.[1]) text = fenced[1].trim();
+  const first = text.indexOf("{");
+  const last = text.lastIndexOf("}");
+  if (first === -1 || last <= first) {
+    throw new Error("Vision response did not contain a JSON object.");
+  }
+  return JSON.parse(text.slice(first, last + 1)) as Record<string, unknown>;
+}
+
+async function extractWithOllamaVision(
+  images: string[],
+  userText: string,
+  systemPrompt: string,
+  config: VisionConfig
+): Promise<string> {
+  const base = config.baseUrl.replace(/\/v1$/i, "");
+  const response = await fetch(`${base}/api/chat`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      ...(config.apiKey && config.apiKey !== "ollama"
+        ? { Authorization: `Bearer ${config.apiKey}` }
+        : {}),
+    },
+    body: JSON.stringify({
+      model: config.model,
+      stream: false,
+      think: false,
+      format: "json",
+      messages: [
+        { role: "system", content: systemPrompt },
+        {
+          role: "user",
+          content: userText,
+          images: images.slice(0, 4).map(stripDataUrl),
+        },
+      ],
+      options: {
+        temperature: 0.1,
+        num_predict: Number(process.env.VISION_MAX_TOKENS || 3000),
+        num_ctx: Number(process.env.VISION_CONTEXT_LENGTH || 16384),
+      },
+    }),
+    signal: AbortSignal.timeout(config.timeoutMs),
+  });
+
+  if (!response.ok) {
+    const detail = await response.text().catch(() => response.statusText);
+    throw new Error(`Ollama vision error [${response.status}]: ${detail}`);
+  }
+  const data = await response.json();
+  const content = data?.message?.content;
+  if (typeof content !== "string" || !content.trim()) {
+    throw new Error("Ollama vision returned an empty response.");
+  }
+  return content;
+}
+
+async function extractWithOpenAiVision(
+  images: string[],
+  userText: string,
+  systemPrompt: string,
+  config: VisionConfig,
+  model: string
+): Promise<string> {
+  const imageContents = images.slice(0, 4).map((image) => ({
+    type: "image_url",
+    image_url: {
+      url: image.startsWith("data:") ? image : `data:image/jpeg;base64,${image}`,
+    },
+  }));
+
+  const res = await fetch(`${config.baseUrl}/chat/completions`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${config.apiKey}`,
+      "Content-Type": "application/json",
+      "HTTP-Referer": "https://telaah360.local",
+      "X-Title": "Telaah 360",
+    },
+    body: JSON.stringify({
+      model,
+      temperature: 0.1,
+      response_format: { type: "json_object" },
+      messages: [
+        { role: "system", content: systemPrompt },
+        {
+          role: "user",
+          content: [{ type: "text", text: userText }, ...imageContents],
+        },
+      ],
+    }),
+    signal: AbortSignal.timeout(config.timeoutMs),
+  });
+
+  if (!res.ok) {
+    const detail = await res.text().catch(() => res.statusText);
+    throw new Error(`Vision error [${res.status}]: ${detail}`);
+  }
+  const data = await res.json();
+  const content = data.choices?.[0]?.message?.content;
+  if (typeof content !== "string" || !content.trim()) {
+    throw new Error("Vision model returned an empty response.");
+  }
+  return content;
+}
+
 /**
  * High-accuracy Vision Analyst using flagship multimodal model.
  * Inspects image(s), extracts all factual data, and if a news article
@@ -20,8 +176,8 @@ export async function extractVisionDataWithClaude(
   images: string[],
   userPrompt?: string
 ): Promise<VisionExtractionResult> {
-  const apiKey = process.env.OPENROUTER_API_KEY;
-  if (!apiKey || !images || images.length === 0) {
+  const config = visionConfig();
+  if (!images || images.length === 0) {
     return {
       detectedTicker: null,
       companyName: null,
@@ -30,14 +186,6 @@ export async function extractVisionDataWithClaude(
       summary: "",
     };
   }
-
-  // Format multimodal content
-  const imageContents = images.slice(0, 4).map((imgBase64) => ({
-    type: "image_url",
-    image_url: {
-      url: imgBase64.startsWith("data:") ? imgBase64 : `data:image/jpeg;base64,${imgBase64}`,
-    },
-  }));
 
   const systemPrompt = `You are a high-precision Indonesian Stock Exchange (IDX) Vision OCR Analyst.
 Your task is to analyze the provided image(s) related to Indonesian stocks (IDX) and extract all factual data.
@@ -69,46 +217,35 @@ You MUST respond strictly in valid JSON matching this schema:
     ? `Catatan/Pertanyaan Pengguna: "${userPrompt}"\n\nEkstrak seluruh informasi pasar modal dari gambar terlampir.`
     : "Ekstrak seluruh informasi pasar modal dari gambar terlampir.";
 
-  // Primary model: Claude 3.7 Sonnet, fallback: GPT-4o
-  const modelsToTry = [
-    process.env.VISION_MODEL || "anthropic/claude-3.7-sonnet",
-    "openai/gpt-4o",
-  ];
+  const modelsToTry = (
+    config.style === "ollama"
+      ? [config.model, process.env.VISION_FALLBACK_MODEL]
+      : [
+          config.model,
+          ...(config.baseUrl.includes("openrouter.ai")
+            ? ["openai/gpt-4o"]
+            : []),
+        ]
+  ).filter((value): value is string => Boolean(value));
 
   let rawContent: string | null = null;
 
   for (const modelName of modelsToTry) {
     try {
-      const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${apiKey}`,
-          "Content-Type": "application/json",
-          "HTTP-Referer": "https://telaah360.local",
-          "X-Title": "Telaah 360",
-        },
-        body: JSON.stringify({
-          model: modelName,
-          temperature: 0.1,
-          response_format: { type: "json_object" },
-          messages: [
-            { role: "system", content: systemPrompt },
-            {
-              role: "user",
-              content: [
-                { type: "text", text: userText },
-                ...imageContents,
-              ],
-            },
-          ],
-        }),
-      });
-
-      if (res.ok) {
-        const data = await res.json();
-        rawContent = data.choices?.[0]?.message?.content;
-        if (rawContent) break;
-      }
+      rawContent =
+        config.style === "ollama"
+          ? await extractWithOllamaVision(images, userText, systemPrompt, {
+              ...config,
+              model: modelName,
+            })
+          : await extractWithOpenAiVision(
+              images,
+              userText,
+              systemPrompt,
+              config,
+              modelName
+            );
+      if (rawContent) break;
     } catch (err) {
       console.warn(`Vision model ${modelName} failed, attempting next model:`, err);
     }
@@ -125,7 +262,16 @@ You MUST respond strictly in valid JSON matching this schema:
   }
 
   try {
-    const parsed = JSON.parse(rawContent);
+    const parsed = parseVisionJson(rawContent) as {
+      detectedTicker?: string;
+      companyName?: string;
+      imageType?: VisionExtractionResult["imageType"];
+      extractedData?: string;
+      summary?: string;
+      detectedUrl?: string;
+      newsHeadline?: string;
+      needsWebFetch?: boolean;
+    };
     const detectedTicker = parsed.detectedTicker ? parsed.detectedTicker.toUpperCase().trim() : null;
     const companyName = parsed.companyName || null;
     const imageType = parsed.imageType || "general";

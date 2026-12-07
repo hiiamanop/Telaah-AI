@@ -19,21 +19,35 @@ Google OAuth2/OIDC login sudah aktif di production dengan allowlist owner dan ow
 
 ### 2. Full LLM evaluation harness
 
-`eval:v2` hanya deterministic checks: ticker, schema, grounding, SSRF. Belum ada 30–50 pertanyaan golden set untuk retrieval, faithfulness, numeric accuracy, refusal, latency, dan cost.
+`eval:v2` remains the deterministic CI check. `eval:llm` runs a 30-question
+golden set against the configured provider. On 2026-12-07 with
+`qwen3.5:9b-q4_K_M` on the RX 7600: 30/30 pass, 100% keyword, 100% refusal,
+100% numeric grounding, p50 1.5 s, p95 4.2 s. Report:
+[`evals/llm-golden-2026-12-07.md`](./evals/llm-golden-2026-12-07.md).
 
-**Next:** golden set + rubric + live eval report; jangan jadikan CI gate sampai stabil.
+**Next:** expand the golden set, add a retrieval-specific fixture, and compare
+local and hosted models on the same cases.
 
 ### 3. Per-number citation UI
 
-`report.grounding` dan evidence ID sudah ada di server, tetapi report canvas belum menampilkan sitasi per angka/klaim. Yang terlihat masih label sumber per modul.
+Implemented. `buildNumericCitations()` maps numbers in the direct answer and
+executive summary to evidence records, and `MarkdownText` renders a clickable
+badge that opens the evidence drawer. Numbers that do not match any evidence
+record remain uncited.
 
-**Next:** render `grounding` + `evidenceRecords` per claim/number.
+**Next:** extend the same rendering to QA answers and claim reasoning.
 
 ### 4. Semantic cache precision
 
-Cache sudah owner-scoped dan versioned, tetapi threshold 0.88 belum diukur precision/recall-nya. Prompt mirip masih bisa mengambil report yang tidak tepat.
+Measured with `eval:cache` on 2026-12-07 using `qwen3-embedding-8b` (4096
+dimensions): old threshold 0.88 had precision 1.0 and recall 0.4; threshold
+0.82 had precision 1.0 and recall 1.0 on 20 paraphrases and 28 same-symbol
+negatives. Production now uses 0.82.
 
-**Next:** evaluasi cache dengan pasangan prompt positif/negatif; pertimbangkan exact/semantic split.
+**Caveat:** the positive minimum was 0.823 and the strongest negative was
+0.808. Re-run the harness after changing the embedding model, instruction
+prefix, or prompt template. Report:
+[`evals/cache-precision-2026-12-07.md`](./evals/cache-precision-2026-12-07.md).
 
 ### 5. Prompt injection is not fully solvable
 
@@ -41,15 +55,15 @@ Guard regex diperluas, report/vision/web data dibungkus sebagai untrusted, dan Q
 
 **Next:** output policy enforcement, allowlist tools, structured decoding, dan red-team suite.
 
-### 6. Local storage still owns chat history
+### 6. Report cache still uses localStorage
 
-Chat, report objects, dan data URL gambar masih disimpan di `localStorage`. Ini berarti:
-- tidak ada sinkronisasi lintas perangkat;
-- tidak ada retensi/eraser server;
-- quota browser bisa penuh;
-- XSS pada origin bisa membaca history.
+Chat sessions, messages, reports inside sessions, and images are now
+server-owned. The report canvas still writes a full report to localStorage as
+an offline display cache (`telaah360_cache_rep_*`), so XSS on the origin could
+read the cached report until it is evicted.
 
-**Next:** server-owned session/history + object storage; localStorage hanya cache tampilan.
+**Next:** add `GET /api/reports/<id>` and make the canvas fetch the server copy;
+keep localStorage to summaries only.
 
 ### 7. Rate limit masih mempercayai proxy header
 
@@ -90,11 +104,14 @@ V.2 menandai `periodType` dan tidak menebak unit growth. Tetapi fallback `histor
 
 **Next:** kontrak period type dari provider; tolak data yang tidak punya metadata.
 
-### 13. No full offline mode
+### 13. Local LLM, hosted market data
 
-Synthesis masih OpenRouter hosted. Tidak ada model lokal di v.2.
+Synthesis, vision, and translation can now run on a local Ollama model. Market
+data, web fetch, and embeddings still depend on external services, so the app
+is not fully offline.
 
-**Next:** tentukan apakah target produk memang hosted; jika offline, tambahkan model lokal dan evaluasi kualitas.
+**Next:** decide whether offline market data is a product requirement; if yes,
+add a local data snapshot and a local embedding model.
 
 ---
 

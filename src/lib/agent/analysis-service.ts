@@ -20,6 +20,7 @@ import { getMarketProvider } from "@/lib/market";
 import { isKnownTicker } from "@/lib/market/ticker-registry";
 import { hasNewerFundamentalUpdate } from "@/lib/market/financial-overrides";
 import {
+  SEMANTIC_CACHE_THRESHOLD,
   getTodayWIB,
   searchSemanticReportCache,
   upsertReportToVectorCache,
@@ -53,7 +54,7 @@ function exactTerminalKey(
   symbol: string,
   ownerId?: string
 ): string {
-  const model = process.env.OPENROUTER_MODEL || "qwen/qwen3.5-397b-a17b";
+  const model = process.env.LLM_MODEL || process.env.OPENROUTER_MODEL || "qwen/qwen3.5-397b-a17b";
   return `terminal:exact:v2:${getTodayWIB()}:${hashKey(
     `${prompt}|${mode}|${symbol}|${REPORT_DATA_VERSION}|${model}|${ownerId ?? "public"}`
   )}`;
@@ -145,7 +146,7 @@ export async function runAnalysis(input: AnalysisInput): Promise<AnalysisResult>
     const cacheCheck = await searchSemanticReportCache(
       prompt,
       confirmedSymbol,
-      0.88,
+      SEMANTIC_CACHE_THRESHOLD,
       mode,
       ownerId
     );
@@ -233,7 +234,7 @@ export async function runAnalysis(input: AnalysisInput): Promise<AnalysisResult>
   const cacheHit = await searchSemanticReportCache(
     prompt,
     targetSymbol,
-    0.88,
+    SEMANTIC_CACHE_THRESHOLD,
     mode,
     ownerId
   );

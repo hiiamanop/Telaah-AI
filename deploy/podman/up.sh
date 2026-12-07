@@ -30,7 +30,8 @@ if podman pod exists telaah-pod; then
 fi
 
 echo "Creating pod ..."
-podman pod create --name telaah-pod --restart=unless-stopped -p 127.0.0.1:3000:3000 -p 127.0.0.1:8001:8001
+podman rm -f telaah-ollama >/dev/null 2>&1 || true
+podman pod create --name telaah-pod --restart=unless-stopped --share net,uts -p 127.0.0.1:3000:3000 -p 127.0.0.1:8001:8001
 
 echo "Starting Redis ..."
 podman run -d \
@@ -95,6 +96,30 @@ podman run -d \
   --env QDRANT_URL=http://127.0.0.1:6333 \
   -v "$ROOT/data:/app/data:Z" \
   telaah-ai:local
+
+echo "Starting Ollama in the pod with host IPC ..."
+OLLAMA_MODELS_DIR="${OLLAMA_MODELS_DIR:-$HOME/.ollama}"
+podman run -d \
+  --pod telaah-pod \
+  --name telaah-ollama \
+  --ipc=host \
+  --device /dev/kfd \
+  --device /dev/dri \
+  --restart=unless-stopped \
+  --env OLLAMA_NUM_PARALLEL=1 \
+  --env OLLAMA_MAX_LOADED_MODELS=1 \
+  --env OLLAMA_KEEP_ALIVE=5m \
+  -v "$OLLAMA_MODELS_DIR:/root/.ollama:Z" \
+  docker.io/ollama/ollama:rocm >/dev/null
+
+echo "Waiting for Ollama ..."
+for _ in $(seq 1 60); do
+  if podman exec telaah-ollama ollama list >/dev/null 2>&1; then
+    echo "Ollama ready."
+    break
+  fi
+  sleep 1
+done
 
 TOKEN="$(grep -E '^TUNNEL_TOKEN=' .env | head -1 | cut -d= -f2- || true)"
 if [ -n "${TOKEN:-}" ]; then

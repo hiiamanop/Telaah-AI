@@ -1,0 +1,723 @@
+{
+  "generatedAt": "2026-12-07T14:34:05.720Z",
+  "durationMs": 279375,
+  "embedding": {
+    "model": "qwen3-embedding-8b",
+    "dimensions": 4096,
+    "version": "opencode-go-qwen3-embedding-8b-4096"
+  },
+  "pairs": 52,
+  "positives": 20,
+  "negatives": 32,
+  "similarity": {
+    "positiveAvg": 0.885,
+    "positiveMin": 0.823,
+    "negativeAvg": 0.578,
+    "negativeMax": 0.808,
+    "sameSymbolNegativeMax": 0.808
+  },
+  "recommendedThreshold": 0.82,
+  "recommendedMetrics": {
+    "threshold": 0.82,
+    "precision": 1,
+    "recall": 1,
+    "f1": 1,
+    "tp": 20,
+    "fp": 0,
+    "fn": 0,
+    "tn": 28
+  },
+  "currentThreshold": 0.88,
+  "currentMetrics": {
+    "threshold": 0.88,
+    "precision": 1,
+    "recall": 0.4,
+    "f1": 0.5714285714285715,
+    "tp": 8,
+    "fp": 0,
+    "fn": 12,
+    "tn": 28
+  },
+  "sweep": [
+    {
+      "threshold": 0.7,
+      "all": {
+        "threshold": 0.7,
+        "precision": 0.625,
+        "recall": 1,
+        "f1": 0.7692307692307693,
+        "tp": 20,
+        "fp": 12,
+        "fn": 0,
+        "tn": 20
+      },
+      "production": {
+        "threshold": 0.7,
+        "precision": 0.625,
+        "recall": 1,
+        "f1": 0.7692307692307693,
+        "tp": 20,
+        "fp": 12,
+        "fn": 0,
+        "tn": 16
+      }
+    },
+    {
+      "threshold": 0.71,
+      "all": {
+        "threshold": 0.71,
+        "precision": 0.625,
+        "recall": 1,
+        "f1": 0.7692307692307693,
+        "tp": 20,
+        "fp": 12,
+        "fn": 0,
+        "tn": 20
+      },
+      "production": {
+        "threshold": 0.71,
+        "precision": 0.625,
+        "recall": 1,
+        "f1": 0.7692307692307693,
+        "tp": 20,
+        "fp": 12,
+        "fn": 0,
+        "tn": 16
+      }
+    },
+    {
+      "threshold": 0.72,
+      "all": {
+        "threshold": 0.72,
+        "precision": 0.625,
+        "recall": 1,
+        "f1": 0.7692307692307693,
+        "tp": 20,
+        "fp": 12,
+        "fn": 0,
+        "tn": 20
+      },
+      "production": {
+        "threshold": 0.72,
+        "precision": 0.625,
+        "recall": 1,
+        "f1": 0.7692307692307693,
+        "tp": 20,
+        "fp": 12,
+        "fn": 0,
+        "tn": 16
+      }
+    },
+    {
+      "threshold": 0.73,
+      "all": {
+        "threshold": 0.73,
+        "precision": 0.625,
+        "recall": 1,
+        "f1": 0.7692307692307693,
+        "tp": 20,
+        "fp": 12,
+        "fn": 0,
+        "tn": 20
+      },
+      "production": {
+        "threshold": 0.73,
+        "precision": 0.625,
+        "recall": 1,
+        "f1": 0.7692307692307693,
+        "tp": 20,
+        "fp": 12,
+        "fn": 0,
+        "tn": 16
+      }
+    },
+    {
+      "threshold": 0.74,
+      "all": {
+        "threshold": 0.74,
+        "precision": 0.7407407407407407,
+        "recall": 1,
+        "f1": 0.851063829787234,
+        "tp": 20,
+        "fp": 7,
+        "fn": 0,
+        "tn": 25
+      },
+      "production": {
+        "threshold": 0.74,
+        "precision": 0.7407407407407407,
+        "recall": 1,
+        "f1": 0.851063829787234,
+        "tp": 20,
+        "fp": 7,
+        "fn": 0,
+        "tn": 21
+      }
+    },
+    {
+      "threshold": 0.75,
+      "all": {
+        "threshold": 0.75,
+        "precision": 0.7692307692307693,
+        "recall": 1,
+        "f1": 0.8695652173913044,
+        "tp": 20,
+        "fp": 6,
+        "fn": 0,
+        "tn": 26
+      },
+      "production": {
+        "threshold": 0.75,
+        "precision": 0.7692307692307693,
+        "recall": 1,
+        "f1": 0.8695652173913044,
+        "tp": 20,
+        "fp": 6,
+        "fn": 0,
+        "tn": 22
+      }
+    },
+    {
+      "threshold": 0.76,
+      "all": {
+        "threshold": 0.76,
+        "precision": 0.8,
+        "recall": 1,
+        "f1": 0.888888888888889,
+        "tp": 20,
+        "fp": 5,
+        "fn": 0,
+        "tn": 27
+      },
+      "production": {
+        "threshold": 0.76,
+        "precision": 0.8,
+        "recall": 1,
+        "f1": 0.888888888888889,
+        "tp": 20,
+        "fp": 5,
+        "fn": 0,
+        "tn": 23
+      }
+    },
+    {
+      "threshold": 0.77,
+      "all": {
+        "threshold": 0.77,
+        "precision": 0.8333333333333334,
+        "recall": 1,
+        "f1": 0.9090909090909091,
+        "tp": 20,
+        "fp": 4,
+        "fn": 0,
+        "tn": 28
+      },
+      "production": {
+        "threshold": 0.77,
+        "precision": 0.8333333333333334,
+        "recall": 1,
+        "f1": 0.9090909090909091,
+        "tp": 20,
+        "fp": 4,
+        "fn": 0,
+        "tn": 24
+      }
+    },
+    {
+      "threshold": 0.78,
+      "all": {
+        "threshold": 0.78,
+        "precision": 0.8695652173913043,
+        "recall": 1,
+        "f1": 0.9302325581395349,
+        "tp": 20,
+        "fp": 3,
+        "fn": 0,
+        "tn": 29
+      },
+      "production": {
+        "threshold": 0.78,
+        "precision": 0.8695652173913043,
+        "recall": 1,
+        "f1": 0.9302325581395349,
+        "tp": 20,
+        "fp": 3,
+        "fn": 0,
+        "tn": 25
+      }
+    },
+    {
+      "threshold": 0.79,
+      "all": {
+        "threshold": 0.79,
+        "precision": 0.9523809523809523,
+        "recall": 1,
+        "f1": 0.975609756097561,
+        "tp": 20,
+        "fp": 1,
+        "fn": 0,
+        "tn": 31
+      },
+      "production": {
+        "threshold": 0.79,
+        "precision": 0.9523809523809523,
+        "recall": 1,
+        "f1": 0.975609756097561,
+        "tp": 20,
+        "fp": 1,
+        "fn": 0,
+        "tn": 27
+      }
+    },
+    {
+      "threshold": 0.8,
+      "all": {
+        "threshold": 0.8,
+        "precision": 0.9523809523809523,
+        "recall": 1,
+        "f1": 0.975609756097561,
+        "tp": 20,
+        "fp": 1,
+        "fn": 0,
+        "tn": 31
+      },
+      "production": {
+        "threshold": 0.8,
+        "precision": 0.9523809523809523,
+        "recall": 1,
+        "f1": 0.975609756097561,
+        "tp": 20,
+        "fp": 1,
+        "fn": 0,
+        "tn": 27
+      }
+    },
+    {
+      "threshold": 0.81,
+      "all": {
+        "threshold": 0.81,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1,
+        "tp": 20,
+        "fp": 0,
+        "fn": 0,
+        "tn": 32
+      },
+      "production": {
+        "threshold": 0.81,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1,
+        "tp": 20,
+        "fp": 0,
+        "fn": 0,
+        "tn": 28
+      }
+    },
+    {
+      "threshold": 0.82,
+      "all": {
+        "threshold": 0.82,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1,
+        "tp": 20,
+        "fp": 0,
+        "fn": 0,
+        "tn": 32
+      },
+      "production": {
+        "threshold": 0.82,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1,
+        "tp": 20,
+        "fp": 0,
+        "fn": 0,
+        "tn": 28
+      }
+    },
+    {
+      "threshold": 0.83,
+      "all": {
+        "threshold": 0.83,
+        "precision": 1,
+        "recall": 0.9,
+        "f1": 0.9473684210526316,
+        "tp": 18,
+        "fp": 0,
+        "fn": 2,
+        "tn": 32
+      },
+      "production": {
+        "threshold": 0.83,
+        "precision": 1,
+        "recall": 0.9,
+        "f1": 0.9473684210526316,
+        "tp": 18,
+        "fp": 0,
+        "fn": 2,
+        "tn": 28
+      }
+    },
+    {
+      "threshold": 0.84,
+      "all": {
+        "threshold": 0.84,
+        "precision": 1,
+        "recall": 0.8,
+        "f1": 0.888888888888889,
+        "tp": 16,
+        "fp": 0,
+        "fn": 4,
+        "tn": 32
+      },
+      "production": {
+        "threshold": 0.84,
+        "precision": 1,
+        "recall": 0.8,
+        "f1": 0.888888888888889,
+        "tp": 16,
+        "fp": 0,
+        "fn": 4,
+        "tn": 28
+      }
+    },
+    {
+      "threshold": 0.85,
+      "all": {
+        "threshold": 0.85,
+        "precision": 1,
+        "recall": 0.7,
+        "f1": 0.8235294117647058,
+        "tp": 14,
+        "fp": 0,
+        "fn": 6,
+        "tn": 32
+      },
+      "production": {
+        "threshold": 0.85,
+        "precision": 1,
+        "recall": 0.7,
+        "f1": 0.8235294117647058,
+        "tp": 14,
+        "fp": 0,
+        "fn": 6,
+        "tn": 28
+      }
+    },
+    {
+      "threshold": 0.86,
+      "all": {
+        "threshold": 0.86,
+        "precision": 1,
+        "recall": 0.55,
+        "f1": 0.7096774193548387,
+        "tp": 11,
+        "fp": 0,
+        "fn": 9,
+        "tn": 32
+      },
+      "production": {
+        "threshold": 0.86,
+        "precision": 1,
+        "recall": 0.55,
+        "f1": 0.7096774193548387,
+        "tp": 11,
+        "fp": 0,
+        "fn": 9,
+        "tn": 28
+      }
+    },
+    {
+      "threshold": 0.87,
+      "all": {
+        "threshold": 0.87,
+        "precision": 1,
+        "recall": 0.45,
+        "f1": 0.6206896551724138,
+        "tp": 9,
+        "fp": 0,
+        "fn": 11,
+        "tn": 32
+      },
+      "production": {
+        "threshold": 0.87,
+        "precision": 1,
+        "recall": 0.45,
+        "f1": 0.6206896551724138,
+        "tp": 9,
+        "fp": 0,
+        "fn": 11,
+        "tn": 28
+      }
+    },
+    {
+      "threshold": 0.88,
+      "all": {
+        "threshold": 0.88,
+        "precision": 1,
+        "recall": 0.4,
+        "f1": 0.5714285714285715,
+        "tp": 8,
+        "fp": 0,
+        "fn": 12,
+        "tn": 32
+      },
+      "production": {
+        "threshold": 0.88,
+        "precision": 1,
+        "recall": 0.4,
+        "f1": 0.5714285714285715,
+        "tp": 8,
+        "fp": 0,
+        "fn": 12,
+        "tn": 28
+      }
+    },
+    {
+      "threshold": 0.89,
+      "all": {
+        "threshold": 0.89,
+        "precision": 1,
+        "recall": 0.4,
+        "f1": 0.5714285714285715,
+        "tp": 8,
+        "fp": 0,
+        "fn": 12,
+        "tn": 32
+      },
+      "production": {
+        "threshold": 0.89,
+        "precision": 1,
+        "recall": 0.4,
+        "f1": 0.5714285714285715,
+        "tp": 8,
+        "fp": 0,
+        "fn": 12,
+        "tn": 28
+      }
+    },
+    {
+      "threshold": 0.9,
+      "all": {
+        "threshold": 0.9,
+        "precision": 1,
+        "recall": 0.4,
+        "f1": 0.5714285714285715,
+        "tp": 8,
+        "fp": 0,
+        "fn": 12,
+        "tn": 32
+      },
+      "production": {
+        "threshold": 0.9,
+        "precision": 1,
+        "recall": 0.4,
+        "f1": 0.5714285714285715,
+        "tp": 8,
+        "fp": 0,
+        "fn": 12,
+        "tn": 28
+      }
+    },
+    {
+      "threshold": 0.91,
+      "all": {
+        "threshold": 0.91,
+        "precision": 1,
+        "recall": 0.4,
+        "f1": 0.5714285714285715,
+        "tp": 8,
+        "fp": 0,
+        "fn": 12,
+        "tn": 32
+      },
+      "production": {
+        "threshold": 0.91,
+        "precision": 1,
+        "recall": 0.4,
+        "f1": 0.5714285714285715,
+        "tp": 8,
+        "fp": 0,
+        "fn": 12,
+        "tn": 28
+      }
+    },
+    {
+      "threshold": 0.92,
+      "all": {
+        "threshold": 0.92,
+        "precision": 1,
+        "recall": 0.3,
+        "f1": 0.4615384615384615,
+        "tp": 6,
+        "fp": 0,
+        "fn": 14,
+        "tn": 32
+      },
+      "production": {
+        "threshold": 0.92,
+        "precision": 1,
+        "recall": 0.3,
+        "f1": 0.4615384615384615,
+        "tp": 6,
+        "fp": 0,
+        "fn": 14,
+        "tn": 28
+      }
+    },
+    {
+      "threshold": 0.93,
+      "all": {
+        "threshold": 0.93,
+        "precision": 1,
+        "recall": 0.25,
+        "f1": 0.4,
+        "tp": 5,
+        "fp": 0,
+        "fn": 15,
+        "tn": 32
+      },
+      "production": {
+        "threshold": 0.93,
+        "precision": 1,
+        "recall": 0.25,
+        "f1": 0.4,
+        "tp": 5,
+        "fp": 0,
+        "fn": 15,
+        "tn": 28
+      }
+    },
+    {
+      "threshold": 0.94,
+      "all": {
+        "threshold": 0.94,
+        "precision": 1,
+        "recall": 0.2,
+        "f1": 0.33333333333333337,
+        "tp": 4,
+        "fp": 0,
+        "fn": 16,
+        "tn": 32
+      },
+      "production": {
+        "threshold": 0.94,
+        "precision": 1,
+        "recall": 0.2,
+        "f1": 0.33333333333333337,
+        "tp": 4,
+        "fp": 0,
+        "fn": 16,
+        "tn": 28
+      }
+    },
+    {
+      "threshold": 0.95,
+      "all": {
+        "threshold": 0.95,
+        "precision": 1,
+        "recall": 0.2,
+        "f1": 0.33333333333333337,
+        "tp": 4,
+        "fp": 0,
+        "fn": 16,
+        "tn": 32
+      },
+      "production": {
+        "threshold": 0.95,
+        "precision": 1,
+        "recall": 0.2,
+        "f1": 0.33333333333333337,
+        "tp": 4,
+        "fp": 0,
+        "fn": 16,
+        "tn": 28
+      }
+    }
+  ],
+  "worst": [
+    {
+      "symbol": "ANTM",
+      "base": "Analisis lengkap saham ANTM",
+      "candidate": "Ringkas berita makro ekonomi hari ini",
+      "label": "negative",
+      "kind": "unrelated",
+      "score": 0.296
+    },
+    {
+      "symbol": "TLKM",
+      "base": "Analisis lengkap saham TLKM",
+      "candidate": "Ringkas berita makro ekonomi hari ini",
+      "label": "negative",
+      "kind": "unrelated",
+      "score": 0.32
+    },
+    {
+      "symbol": "BBCA",
+      "base": "Analisis lengkap saham BBCA",
+      "candidate": "Ringkas berita makro ekonomi hari ini",
+      "label": "negative",
+      "kind": "unrelated",
+      "score": 0.332
+    },
+    {
+      "symbol": "TLKM",
+      "base": "Analisis lengkap saham TLKM",
+      "candidate": "Jelaskan apa itu EBITDA",
+      "label": "negative",
+      "kind": "different-intent",
+      "score": 0.336
+    },
+    {
+      "symbol": "ANTM",
+      "base": "Analisis lengkap saham ANTM",
+      "candidate": "Jelaskan apa itu harga nikel LME",
+      "label": "negative",
+      "kind": "different-intent",
+      "score": 0.344
+    },
+    {
+      "symbol": "BBRI",
+      "base": "Analisis lengkap saham BBRI",
+      "candidate": "Ringkas berita makro ekonomi hari ini",
+      "label": "negative",
+      "kind": "unrelated",
+      "score": 0.346
+    },
+    {
+      "symbol": "BBCA",
+      "base": "Analisis lengkap saham BBCA",
+      "candidate": "Jelaskan apa itu PER",
+      "label": "negative",
+      "kind": "different-intent",
+      "score": 0.369
+    },
+    {
+      "symbol": "ANTM",
+      "base": "Analisis lengkap saham ANTM",
+      "candidate": "Analisis saham GOTO",
+      "label": "negative",
+      "kind": "different-symbol",
+      "score": 0.404
+    },
+    {
+      "symbol": "BBRI",
+      "base": "Analisis lengkap saham BBRI",
+      "candidate": "Analisis saham GOTO",
+      "label": "negative",
+      "kind": "different-symbol",
+      "score": 0.417
+    },
+    {
+      "symbol": "BBRI",
+      "base": "Analisis lengkap saham BBRI",
+      "candidate": "Jelaskan apa itu PBV",
+      "label": "negative",
+      "kind": "different-intent",
+      "score": 0.433
+    }
+  ]
+}

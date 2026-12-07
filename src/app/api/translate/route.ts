@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { callOpenRouter } from "@/lib/agent/openrouter";
 import { getCachedTranslation, setCachedTranslation } from "@/lib/storage/redis";
 import {
   RATE_LIMIT_RULES,
@@ -32,46 +33,28 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ translatedText: cached, cached: true });
     }
 
-    // 2. Fallback to OpenRouter LLM for translation
-    const openRouterApiKey = process.env.OPENROUTER_API_KEY;
-    if (!openRouterApiKey) {
-      return NextResponse.json({ translatedText: text, cached: false, note: "No LLM API key configured" });
-    }
-
+    // 2. Translate through the configured LLM provider.
     const langName = targetLang === "zh" ? "Simplified Chinese (简体中文)" : "English";
+    let translatedText = text;
 
-    const prompt = `You are a financial stock market translator. Translate the following Indonesian IDX stock analysis into ${langName}.
+    try {
+      translatedText = await callOpenRouter<string>({
+        systemPrompt: `You are a financial stock market translator. Translate the following Indonesian IDX stock analysis into ${langName}.
 CRITICAL RULES:
 1. Preserve Indonesian IDX stock tickers (e.g. BBCA, BBRI, DEWA, TLKM, ADRO) exactly as they are.
 2. Keep numbers, currencies (Rp, IDR, $, T, B, M), and technical ratio abbreviations (PER, PBV, DER, RSI, WAP, SL, TP, RRR) standard.
 3. Keep the tone natural, sharp, and professional for retail traders.
-4. Output ONLY the translated text, nothing else.
-
-Text to translate:
-"""
-${text}
-"""`;
-
-    const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${openRouterApiKey}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        model: "openai/gpt-4o-mini",
-        messages: [{ role: "user", content: prompt }],
+4. Output ONLY the translated text, nothing else.`,
+        userPrompt: text,
+        responseFormat: "text",
         temperature: 0.1,
-      }),
-    });
-
-    if (!res.ok) {
+      });
+    } catch (error) {
+      console.warn("Translation model unavailable:", error);
       return NextResponse.json({ translatedText: text, cached: false });
     }
 
-    const data = await res.json();
-    let translatedText = data.choices?.[0]?.message?.content?.trim() || text;
-    // Strip leading/trailing triple quotes if LLM wraps output
+    // Strip leading/trailing triple quotes if the model wraps its output.
     if (translatedText.startsWith('"""') && translatedText.endsWith('"""')) {
       translatedText = translatedText.slice(3, -3).trim();
     }

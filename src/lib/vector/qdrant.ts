@@ -8,12 +8,23 @@ import {
 import { getEmbedding } from "./embeddings";
 
 const QDRANT_BASE_URL = process.env.QDRANT_URL || "http://localhost:6333";
-const COLLECTION_NAME = "telaah_intelligence_cache";
-const VECTOR_SIZE = 1536;
+const VECTOR_SIZE = Number(process.env.EMBEDDING_DIMENSIONS || 1536);
+const EMBEDDING_VERSION = process.env.EMBEDDING_VERSION?.trim() || undefined;
+const COLLECTION_NAME =
+  process.env.QDRANT_COLLECTION?.trim() ||
+  (EMBEDDING_VERSION
+    ? `telaah_cache_${EMBEDDING_VERSION.replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 48)}`
+    : "telaah_intelligence_cache");
 const CACHE_TTL_DAYS = 7;
 
 export const CACHE_DATA_SOURCE = REPORT_DATA_SOURCE;
 export const CACHE_DATA_VERSION = REPORT_DATA_VERSION;
+/**
+ * Calibrated on 2026-12-07 with qwen3-embedding-8b: 0.82 separated 20
+ * paraphrases (min 0.823) from 28 same-symbol negatives (max 0.808) with
+ * precision and recall 1.0 in scripts/eval-cache.ts.
+ */
+export const SEMANTIC_CACHE_THRESHOLD = 0.82;
 
 export interface VectorCachePayload {
   symbol: string;
@@ -24,6 +35,7 @@ export interface VectorCachePayload {
   dataSource: string;
   dataVersion: number;
   ownerId?: string;
+  embeddingVersion?: string | null;
   report: CompanyIntelligenceReport;
 }
 
@@ -75,6 +87,14 @@ export async function ensureCollectionExists(): Promise<boolean> {
   try {
     const checkRes = await fetch(`${QDRANT_BASE_URL}/collections/${COLLECTION_NAME}`);
     if (checkRes.ok) {
+      const info = await checkRes.json().catch(() => null);
+      const existingSize = info?.result?.config?.params?.vectors?.size;
+      if (typeof existingSize === "number" && existingSize !== VECTOR_SIZE) {
+        console.warn(
+          `Qdrant collection ${COLLECTION_NAME} has vector size ${existingSize}, expected ${VECTOR_SIZE}.`
+        );
+        return false;
+      }
       isCollectionReady = true;
       return true;
     }
@@ -114,6 +134,11 @@ export async function ensureCollectionExists(): Promise<boolean> {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ field_name: "dataVersion", field_schema: "integer" }),
         }),
+        fetch(`${QDRANT_BASE_URL}/collections/${COLLECTION_NAME}/index`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ field_name: "embeddingVersion", field_schema: "keyword" }),
+        }),
       ]).catch(() => {});
 
       isCollectionReady = true;
@@ -128,13 +153,13 @@ export async function ensureCollectionExists(): Promise<boolean> {
 
 /**
  * Perform semantic search on Qdrant
- * Threshold: similarity >= 0.88
+ * Threshold: similarity >= SEMANTIC_CACHE_THRESHOLD
  * Freshness: capturedDate must be within the last 7 days (WIB)
  */
 export async function searchSemanticReportCache(
   prompt: string,
   symbol?: string,
-  minSimilarity: number = 0.88,
+  minSimilarity: number = SEMANTIC_CACHE_THRESHOLD,
   requiredMode?: AnalysisMode,
   ownerId?: string
 ): Promise<SemanticMatchResult> {
@@ -144,7 +169,7 @@ export async function searchSemanticReportCache(
       return { isMatch: false, score: 0, isFresh: false };
     }
 
-    const vector = await getEmbedding(prompt);
+    const vector = await getEmbedding(prompt, { kind: "query" });
     if (!vector) {
       return { isMatch: false, score: 0, isFresh: false };
     }
@@ -164,6 +189,13 @@ export async function searchSemanticReportCache(
 
     if (ownerId) {
       mustConditions.push({ key: "ownerId", match: { value: ownerId } });
+    }
+
+    if (EMBEDDING_VERSION) {
+      mustConditions.push({
+        key: "embeddingVersion",
+        match: { value: EMBEDDING_VERSION },
+      });
     }
 
     // If caller specifically asks for "full" mode, do not serve a "quick" cache
@@ -241,7 +273,7 @@ export async function upsertReportToVectorCache(
     const collectionOk = await ensureCollectionExists();
     if (!collectionOk) return false;
 
-    const vector = await getEmbedding(prompt);
+    const vector = await getEmbedding(prompt, { kind: "query" });
     if (!vector) return false;
 
     const cleanSymbol = symbol.toUpperCase().replace(".JK", "");
@@ -260,6 +292,7 @@ export async function upsertReportToVectorCache(
       dataSource: CACHE_DATA_SOURCE,
       dataVersion: CACHE_DATA_VERSION,
       ownerId,
+      embeddingVersion: EMBEDDING_VERSION ?? null,
       report,
     };
 

@@ -6,13 +6,29 @@ export interface GroundingReport {
   checkedAt: string;
 }
 
-interface NumericToken {
+export interface NumericToken {
   raw: string;
   value: number;
+  start: number;
+  end: number;
+}
+
+export interface NumericCitation {
+  raw: string;
+  value: number;
+  evidenceIds: string[];
+  modules: string[];
+}
+
+export interface CitationEvidence {
+  id: string;
+  module?: string;
+  summary?: string;
+  rawData?: unknown;
 }
 
 const NUMBER_PATTERN =
-  /(?:rp\s*)?(\d[\d.,]*)\s*(%|persen|triliun|miliar|juta|ribu|t|m|b)?/gi;
+  /(?:rp\s*)?(\d[\d.,]*)(?:\s*(%)|\s*(persen|triliun|miliar|juta|ribu)\b|\s*([tmb])(?![A-Za-z]))?/gi;
 
 function scaleFor(unit: string | undefined): number {
   switch ((unit ?? "").toLowerCase()) {
@@ -69,21 +85,133 @@ function isYear(value: number): boolean {
   return Number.isInteger(value) && value >= 1900 && value <= 2100;
 }
 
-export function extractNumbers(text: string): NumericToken[] {
+export function extractNumberSpans(text: string): NumericToken[] {
   const tokens: NumericToken[] = [];
+  // Preserve offsets while hiding evidence ids from the number matcher.
   const source = text.replace(
     /\b(?:ev|doc|theory)_[A-Za-z0-9_-]+\b/g,
-    " "
+    (id) => " ".repeat(id.length)
   );
+  const pattern = new RegExp(NUMBER_PATTERN.source, "gi");
   let match: RegExpExecArray | null;
-  while ((match = NUMBER_PATTERN.exec(source)) !== null) {
-    const value = parseNumber(match[1]);
+  while ((match = pattern.exec(source)) !== null) {
+    const numericRaw = match[1].replace(/[.,]+$/, "");
+    const value = parseNumber(numericRaw);
     if (value === null || isYear(value)) continue;
-    const scaled = value * scaleFor(match[2]);
+    const unit = match[2] || match[3] || match[4];
+    const scaled = value * scaleFor(unit);
     if (!Number.isFinite(scaled) || scaled === 0) continue;
-    tokens.push({ raw: match[0].trim(), value: scaled });
+
+    const matchedText = match[0];
+    const leading = matchedText.length - matchedText.trimStart().length;
+    const trailing = matchedText.length - matchedText.trimEnd().length;
+    const trimmedRaw = matchedText.slice(leading, matchedText.length - trailing);
+    const trailingPunctuation = trimmedRaw.match(/[.,]+$/)?.[0].length ?? 0;
+    const raw = trimmedRaw.slice(0, trimmedRaw.length - trailingPunctuation);
+    if (!raw) continue;
+
+    const previous = source[match.index + leading - 1]?.toLowerCase();
+    if ((previous === "q" || previous === "h") && value <= 4) {
+      // Quarter/half labels such as Q3 or H1 are period markers, not facts.
+      continue;
+    }
+
+    tokens.push({
+      raw,
+      value: scaled,
+      start: match.index + leading,
+      end: match.index + matchedText.length - trailing - trailingPunctuation,
+    });
   }
   return tokens;
+}
+
+export function extractNumbers(text: string): NumericToken[] {
+  return extractNumberSpans(text);
+}
+
+function safeStringify(value: unknown): string {
+  if (value === undefined || value === null) return "";
+  try {
+    return JSON.stringify(value) ?? "";
+  } catch {
+    return "";
+  }
+}
+
+function isCitableToken(token: NumericToken): boolean {
+  if (token.value >= 1000) return true;
+  // Decimals, percentages, currency, and scaled units are material enough to
+  // cite. This skips incidental single digits such as "Q1" or list numbers.
+  return (
+    /[.,]/.test(token.raw) ||
+    /\brp\b/i.test(token.raw) ||
+    /%|persen|triliun|miliar|juta|ribu/i.test(token.raw) ||
+    /(?:^|\s)(?:t|m|b)$/i.test(token.raw)
+  );
+}
+
+/**
+ * Map numbers in a narrative to the evidence records that contain the same
+ * value. Exact textual matches win over numeric matches to reduce false
+ * citations when several modules report the same figure.
+ */
+export function buildNumericCitations(
+  answer: string,
+  evidenceRecords: CitationEvidence[]
+): NumericCitation[] {
+  if (!answer || evidenceRecords.length === 0) return [];
+
+  const records = evidenceRecords
+    .filter((record) => record.id)
+    .map((record) => {
+      const text = `${record.summary ?? ""} ${safeStringify(record.rawData)}`;
+      return {
+        id: record.id,
+        module: record.module ?? "unknown",
+        text,
+        lowerText: text.toLowerCase(),
+        tokens: extractNumbers(text),
+      };
+    });
+
+  const citations: NumericCitation[] = [];
+  const seen = new Set<string>();
+
+  for (const token of extractNumbers(answer)) {
+    if (!isCitableToken(token)) continue;
+
+    let matches = records
+      .map((record) => {
+        const exact = record.lowerText.includes(token.raw.toLowerCase());
+        const valueMatch = record.tokens.some((candidate) =>
+          approximatelyEqual(candidate.value, token.value)
+        );
+        return { ...record, exact, valueMatch };
+      })
+      .filter((record) => record.exact || record.valueMatch);
+
+    if (matches.length === 0) continue;
+
+    const exactMatches = matches.filter((record) => record.exact);
+    if (exactMatches.length > 0) matches = exactMatches;
+
+    const evidenceIds = [...new Set(matches.map((record) => record.id))].slice(0, 3);
+    if (evidenceIds.length === 0) continue;
+
+    const dedupeKey = `${token.raw.toLowerCase()}|${token.value}`;
+    if (seen.has(dedupeKey)) continue;
+    seen.add(dedupeKey);
+
+    citations.push({
+      raw: token.raw,
+      value: token.value,
+      evidenceIds,
+      modules: [...new Set(matches.map((record) => record.module))],
+    });
+  }
+
+  return citations;
 }
 
 function approximatelyEqual(left: number, right: number): boolean {

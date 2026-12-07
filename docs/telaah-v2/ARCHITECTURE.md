@@ -140,6 +140,9 @@ GET/PUT/DELETE /api/chat/sessions
   and served through an owner-checked route.
 - localStorage keeps a bounded display cache; it is no longer the source of
   truth for chat sessions.
+- Mutations publish owner-scoped events to Redis
+  (`telaah:chat:events:<owner>`); `/api/chat/events` streams them over SSE, so
+  delete/pin/clear/new-session updates propagate without a reload.
 
 ### Period contract
 

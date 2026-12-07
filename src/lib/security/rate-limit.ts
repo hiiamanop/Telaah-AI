@@ -30,6 +30,7 @@ export const RATE_LIMIT_RULES = {
   harmonicAlerts: { limit: 12, windowMs: 60_000 },
   chat: { limit: 120, windowMs: 60_000 },
   chatImages: { limit: 30, windowMs: 60_000 },
+  chatStream: { limit: 30, windowMs: 60_000 },
   ops: { limit: 120, windowMs: 60_000 },
   reports: { limit: 120, windowMs: 60_000 },
 } satisfies Record<string, RateLimitRule>;

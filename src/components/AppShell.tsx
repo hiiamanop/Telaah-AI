@@ -1,10 +1,12 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { MinimalSidebar } from "@/components/chat/MinimalSidebar";
 import { ChatSession } from "@/components/chat/types";
 import { getWatchlistSymbols } from "@/lib/storage/history";
+import type { ChatEvent } from "@/lib/chat/events";
+import type { ChatSessionSummary } from "@/lib/chat/store";
 import {
   clearChatSessions,
   deleteChatSession,
@@ -23,6 +25,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [watchlist, setWatchlist] = useState<string[]>([]);
   const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
   const [userEmail, setUserEmail] = useState<string | null>(null);
+  const activeSessionRef = useRef<string | null>(null);
+  const goHomeRef = useRef<(query: string) => void>(() => {});
+  const suppressedDeletes = useRef(new Map<string, number>());
+  const suppressedClearAt = useRef(0);
 
   const refresh = () => {
     try {
@@ -107,7 +113,105 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     window.dispatchEvent(new CustomEvent("telaah:navigate", { detail: query }));
   };
 
+  useEffect(() => {
+    activeSessionRef.current = activeSessionId;
+  }, [activeSessionId]);
+
+  goHomeRef.current = goHome;
+
+  useEffect(() => {
+    if (pathname === "/login") return;
+    const source = new EventSource("/api/chat/events");
+
+    const handleChatEvent = (raw: MessageEvent) => {
+      let event: ChatEvent;
+      try {
+        event = JSON.parse(raw.data) as ChatEvent;
+      } catch {
+        return;
+      }
+
+      if (event.type === "session_deleted") {
+        const suppressedAt = suppressedDeletes.current.get(event.sessionId);
+        if (suppressedAt && Date.now() - suppressedAt < 10_000) {
+          suppressedDeletes.current.delete(event.sessionId);
+          return;
+        }
+        setSessions((prev) =>
+          prev.filter((session) => session.id !== event.sessionId)
+        );
+        window.dispatchEvent(
+          new CustomEvent("telaah:session-deleted", {
+            detail: event.sessionId,
+          })
+        );
+        if (activeSessionRef.current === event.sessionId) {
+          goHomeRef.current(`newChat=${Date.now()}`);
+        }
+        return;
+      }
+
+      if (event.type === "session_pinned") {
+        setSessions((prev) =>
+          prev.map((session) =>
+            session.id === event.sessionId
+              ? { ...session, isPinned: event.isPinned }
+              : session
+          )
+        );
+        window.dispatchEvent(
+          new CustomEvent("telaah:session-pinned", {
+            detail: { id: event.sessionId, isPinned: event.isPinned },
+          })
+        );
+        return;
+      }
+
+      if (event.type === "session_saved" && event.summary) {
+        const summary: ChatSessionSummary = event.summary;
+        setSessions((prev) => {
+          const exists = prev.some((session) => session.id === summary.id);
+          const next = exists
+            ? prev.map((session) =>
+                session.id === summary.id
+                  ? { ...session, ...summaryToSession(summary) }
+                  : session
+              )
+            : [summaryToSession(summary), ...prev];
+          try {
+            localStorage.setItem(SESSIONS_KEY, JSON.stringify(next));
+          } catch {
+            // display cache only
+          }
+          return next;
+        });
+        return;
+      }
+
+      if (event.type === "sessions_cleared") {
+        if (Date.now() - suppressedClearAt.current < 10_000) {
+          suppressedClearAt.current = 0;
+          return;
+        }
+        setSessions([]);
+        try {
+          localStorage.removeItem(SESSIONS_KEY);
+        } catch {
+          // ignore
+        }
+        window.dispatchEvent(new Event("telaah:sessions-cleared"));
+        if (activeSessionRef.current) {
+          goHomeRef.current(`newChat=${Date.now()}`);
+        }
+      }
+    };
+
+    source.addEventListener("chat", handleChatEvent as EventListener);
+    return () => source.close();
+  }, [pathname]);
+
   const handleDeleteSession = async (id: string) => {
+    suppressedDeletes.current.set(id, Date.now());
     const next = sessions.filter((session) => session.id !== id);
     persist(next);
     window.dispatchEvent(new CustomEvent("telaah:session-deleted", { detail: id }));
@@ -141,6 +245,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     if (!confirm("Apakah Anda yakin ingin menghapus seluruh riwayat obrolan?")) {
       return;
     }
+    suppressedClearAt.current = Date.now();
     try {
       await clearChatSessions();
     } catch (error) {

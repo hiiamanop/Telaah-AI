@@ -51,6 +51,10 @@ Restore outline:
 3. Start the pod: `podman pod start telaah-pod` or `./deploy/podman/up.sh`.
 4. Verify `/api/health/ready` and `/ops`.
 
+- Mutations publish owner-scoped events over Redis (`telaah:chat:events:<owner>`)
+  and `/api/chat/events` streams them via SSE. Delete, pin, clear, and save
+  update the sidebar without a reload.
+
 ## Session revocation
 
 Increment `AUTH_SESSION_VERSION` in `.env` and restart the app container. Every

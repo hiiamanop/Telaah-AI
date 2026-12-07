@@ -1,7 +1,7 @@
 # Telaah v.2 — Residual Risks
 
-**Branch:** `feat/telaah-v2`  
-**Status:** local verification passed; deployment pending
+**Branch:** `main` (merged via PR #32)  
+**Status:** deployed to production as v0.2.0; residual risks remain
 
 Tidak semua temuan audit bisa ditutup dalam satu perubahan tanpa mengganti arsitektur produk. Daftar ini adalah sisa risiko yang harus diselesaikan sebelum production serius.
 
@@ -11,11 +11,11 @@ Tidak semua temuan audit bisa ditutup dalam satu perubahan tanpa mengganti arsit
 
 ### 1. Full authentication and tenant isolation
 
-V.2 menambahkan signed owner cookie, owner-scoped report store/cache, dan `reportId` verification. Tetapi belum ada login, role, atau multi-tenant authorization. Cloudflare Access masih menjadi perimeter utama.
+V.2 menambahkan signed owner cookie, owner-scoped report store/cache, `reportId` verification, dan rate limit per owner jika cookie tersedia. Tetapi belum ada login, role, atau multi-tenant authorization. Cloudflare Access masih menjadi perimeter utama.
 
 **Risiko:** siapa pun yang bisa melewati Cloudflare Access dapat membuat owner baru dan memakai LLM.
 
-**Next:** auth provider atau signed session dengan allowlist owner; rate limit per owner.
+**Next:** auth provider atau signed session dengan allowlist owner; role/tenant policy.
 
 ### 2. Full LLM evaluation harness
 
@@ -98,14 +98,13 @@ Synthesis masih OpenRouter hosted. Tidak ada model lokal di v.2.
 
 ---
 
-## Aturan sebelum deploy
+## Status deployment
 
-1. Set `OWNER_SECRET` di environment production. Tanpa itu, cookie owner memakai secret acak per proses dan invalid setelah restart.
-2. Pastikan `OPENROUTER_API_KEY` tersedia.
-3. Jalankan `npm ci`, `npm run build`, health check, dan satu analisis nyata.
-4. Uji alur:
-   - analyze → dapat `reportId`;
-   - QA dengan `reportId` berhasil;
-   - restart app → report lama 409 dan user diminta reload;
-   - ganti emiten di pertanyaan QA → ditolak dengan pesan yang jelas.
-5. Jangan deploy jika `npm audit --omit=dev` tidak nol.
+- PR #32 sudah merged.
+- Production `webos` menjalankan **v0.2.0**.
+- `OWNER_SECRET` sudah diset di `.env` production dengan backup.
+- `npm audit --omit=dev` = 0.
+- Smoke production: analyze BBCA → 200 + `reportId`; QA dengan `reportId` → 200; cross-symbol guard → 200 dengan pesan; public page → 200.
+- Health: app/Redis/Qdrant/scraper/OpenRouter ok; Stockbit degraded (known token issue).
+
+Aturan untuk perubahan berikutnya tetap: jangan deploy jika audit production tidak nol, dan uji analyze → QA → cross-symbol → restart sebelum menganggap rilis aman.

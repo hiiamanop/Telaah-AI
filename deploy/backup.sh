@@ -13,19 +13,19 @@ chmod 700 "$BACKUP_DIR"
 cd "$ROOT"
 
 EXCLUDES=(
-  --exclude="./node_modules"
-  --exclude="./.next"
-  --exclude="./.git"
-  --exclude="./.env.bak.*"
-  --exclude="./data/qdrant_storage"
+  --exclude="node_modules"
+  --exclude=".next"
+  --exclude=".git"
+  --exclude=".env.bak.*"
+  --exclude="data/qdrant_storage"
 )
 
 if [ "${INCLUDE_QDRANT:-0}" = "1" ]; then
   EXCLUDES=(
-    --exclude="./node_modules"
-    --exclude="./.next"
-    --exclude="./.git"
-    --exclude="./.env.bak.*"
+    --exclude="node_modules"
+    --exclude=".next"
+    --exclude=".git"
+    --exclude=".env.bak.*"
   )
 fi
 

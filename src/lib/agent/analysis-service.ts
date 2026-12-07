@@ -54,7 +54,7 @@ function exactTerminalKey(
   symbol: string,
   ownerId?: string
 ): string {
-  const model = process.env.OPENROUTER_MODEL || "qwen/qwen3.5-397b-a17b";
+  const model = process.env.LLM_MODEL || process.env.OPENROUTER_MODEL || "qwen/qwen3.5-397b-a17b";
   return `terminal:exact:v2:${getTodayWIB()}:${hashKey(
     `${prompt}|${mode}|${symbol}|${REPORT_DATA_VERSION}|${model}|${ownerId ?? "public"}`
   )}`;

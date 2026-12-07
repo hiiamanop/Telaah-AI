@@ -161,118 +161,360 @@ function cleanAndParseJson<T = any>(rawContent: string, selectedModel: string): 
   }
 }
 
-export async function callOpenRouter<T = any>({
-  systemPrompt,
-  userPrompt,
-  model,
-  responseFormat = "json",
-  temperature = 0.1,
-  maxTokens = 1800,
-}: {
+export function isLlmConfigured(): boolean {
+  const provider = (process.env.LLM_PROVIDER || "openrouter").toLowerCase();
+  const style = (
+    process.env.LLM_API_STYLE ||
+    (provider === "local" || provider === "ollama" ? "ollama" : "openai")
+  ).toLowerCase();
+  if (style === "ollama") return true;
+  return Boolean(process.env.LLM_API_KEY || process.env.OPENROUTER_API_KEY);
+}
+
+type ApiStyle = "ollama" | "openai";
+
+interface LlmConfig {
+  style: ApiStyle;
+  baseUrl: string;
+  apiKey: string;
+  model: string;
+  label: string;
+  timeoutMs: number;
+}
+
+interface CallOptions {
   systemPrompt: string;
   userPrompt: string;
   model?: string;
   responseFormat?: "json" | "text";
   temperature?: number;
   maxTokens?: number;
-}): Promise<T> {
-  const apiKey = process.env.OPENROUTER_API_KEY || "";
-  // Model Qwen 3.5 397B dengan deepthink (reasoning) dimatikan: menghasilkan output instan (3-5 detik) tanpa token bloat
-  const primaryModel = model || process.env.OPENROUTER_MODEL || "qwen/qwen3.5-397b-a17b";
-  const fallbackModel = "openai/gpt-4o-mini";
+  onUsage?: (usage: LlmUsage) => void;
+}
 
-  if (!apiKey) {
-    throw new Error("OPENROUTER_API_KEY tidak ditemukan di environment.");
+export interface LlmUsage {
+  promptTokens?: number | null;
+  completionTokens?: number | null;
+  totalTokens?: number | null;
+  totalDurationMs?: number | null;
+}
+
+function normalizeBaseUrl(raw: string): string {
+  return raw.trim().replace(/\/+$/, "");
+}
+
+function readStyle(value: string | undefined, provider: string): ApiStyle {
+  const raw = (value || "").toLowerCase();
+  if (raw === "ollama" || raw === "openai") return raw;
+  return provider === "local" || provider === "ollama" ? "ollama" : "openai";
+}
+
+function primaryConfig(modelOverride?: string): LlmConfig {
+  const provider = (process.env.LLM_PROVIDER || "openrouter").toLowerCase();
+  const style = readStyle(process.env.LLM_API_STYLE, provider);
+  const defaultBase =
+    style === "ollama" ? "http://127.0.0.1:11434" : "https://openrouter.ai/api/v1";
+  return {
+    style,
+    baseUrl: normalizeBaseUrl(process.env.LLM_BASE_URL || defaultBase),
+    apiKey:
+      process.env.LLM_API_KEY ||
+      process.env.OPENROUTER_API_KEY ||
+      "",
+    model:
+      modelOverride ||
+      process.env.LLM_MODEL ||
+      process.env.OPENROUTER_MODEL ||
+      "qwen/qwen3.5-397b-a17b",
+    label: provider,
+    timeoutMs:
+      Number(process.env.LLM_TIMEOUT_MS || 0) ||
+      (style === "ollama" ? 300_000 : 45_000),
+  };
+}
+
+function fallbackConfig(primary: LlmConfig): LlmConfig | null {
+  const baseUrl = process.env.LLM_FALLBACK_BASE_URL?.trim();
+  const model = process.env.LLM_FALLBACK_MODEL?.trim();
+  if (baseUrl && model) {
+    const rawStyle = (
+      process.env.LLM_FALLBACK_API_STYLE ||
+      (baseUrl.includes("ollama") ? "ollama" : primary.style)
+    ).toLowerCase();
+    return {
+      style: rawStyle === "ollama" ? "ollama" : "openai",
+      baseUrl: normalizeBaseUrl(baseUrl),
+      apiKey:
+        process.env.LLM_FALLBACK_API_KEY ||
+        process.env.OPENROUTER_API_KEY ||
+        "",
+      model,
+      label: "fallback",
+      timeoutMs:
+        Number(process.env.LLM_FALLBACK_TIMEOUT_MS || 0) ||
+        (rawStyle === "ollama" ? 300_000 : 45_000),
+    };
   }
 
-  // Helper internal untuk memanggil OpenRouter dengan model tertentu
-  async function makeRequest(modelToUse: string): Promise<T> {
-    const startedAt = Date.now();
-    const isReasoningModel = modelToUse.includes("r1");
-
-    const payload: any = {
-      model: modelToUse,
-      temperature,
-      max_tokens: maxTokens,
-      // Matikan deepthink/reasoning khusus Qwen 3.5 agar respon secepat kilat (3-5 detik)
-      reasoning: { effort: "none" },
-      // Mencegah degenerate repetition loop di level sampling tokenizer
-      frequency_penalty: 0.3,
-      presence_penalty: 0.2,
-      messages: [
-        { role: "system", content: systemPrompt },
-        { role: "user", content: userPrompt },
-      ],
+  // Preserve the historical OpenRouter safety net, but never route a local
+  // request to a paid API the operator did not configure.
+  if (primary.label === "openrouter" && primary.style === "openai") {
+    return {
+      ...primary,
+      model: "openai/gpt-4o-mini",
+      label: "fallback",
     };
+  }
+  return null;
+}
 
-    if (responseFormat === "json" && !isReasoningModel) {
-      payload.response_format = { type: "json_object" };
-    }
-
-    let res: Response | null = null;
-    let lastError = "";
-    for (let attempt = 0; attempt < 2; attempt += 1) {
-      const attemptResponse = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${apiKey}`,
-          "Content-Type": "application/json",
-          "HTTP-Referer": "https://telaah360.local",
-          "X-Title": "Telaah 360",
-        },
-        body: JSON.stringify(payload),
-        signal: AbortSignal.timeout(45_000),
+async function fetchWithRetry(
+  url: string,
+  init: RequestInit,
+  timeoutMs: number
+): Promise<Response> {
+  let lastError = "";
+  let lastStatus = 0;
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      const response = await fetch(url, {
+        ...init,
+        signal: AbortSignal.timeout(timeoutMs),
       });
-      res = attemptResponse;
-      if (attemptResponse.ok) break;
-      lastError = await attemptResponse.text().catch(() => attemptResponse.statusText);
+      if (response.ok) return response;
+      lastStatus = response.status;
+      lastError = await response.text().catch(() => response.statusText);
       if (
         attempt === 0 &&
-        (attemptResponse.status === 429 || attemptResponse.status >= 500)
+        (response.status === 429 || response.status >= 500)
       ) {
         await new Promise((resolve) => setTimeout(resolve, 500));
         continue;
       }
-      break;
+      throw new Error(`LLM request failed [${lastStatus}]: ${lastError}`);
+    } catch (error: any) {
+      if (error instanceof Error && error.message.startsWith("LLM request failed")) {
+        throw error;
+      }
+      lastStatus = 0;
+      lastError = error?.message || "request failed";
+      if (attempt === 0) {
+        await new Promise((resolve) => setTimeout(resolve, 500));
+        continue;
+      }
     }
+  }
+  throw new Error(`LLM request failed [${lastStatus}]: ${lastError}`);
+}
 
-    const response = res;
-    if (!response || !response.ok) {
-      const status = response?.status ?? 0;
-      throw new Error(`OpenRouter error [${status}]: ${lastError || "request failed"}`);
-    }
+function trace(
+  event: string,
+  model: string,
+  startedAt: number,
+  usage: unknown,
+  extra: Record<string, unknown> = {}
+): void {
+  if (process.env.LLM_TRACE === "0") return;
+  console.info(
+    JSON.stringify({
+      event,
+      model,
+      latencyMs: Date.now() - startedAt,
+      usage,
+      ...extra,
+    })
+  );
+}
 
-    const data = await response.json();
-    if (process.env.LLM_TRACE !== "0") {
-      console.info(
-        JSON.stringify({
-          event: "llm_call",
-          model: modelToUse,
-          latencyMs: Date.now() - startedAt,
-          usage: data.usage ?? null,
-        })
-      );
-    }
-    const rawContent = data.choices?.[0]?.message?.content;
-    if (!rawContent) {
-      throw new Error(`OpenRouter mengembalikan respons kosong dari model ${modelToUse}.`);
-    }
+function parseContent<T>(
+  rawContent: string,
+  model: string,
+  responseFormat: "json" | "text"
+): T {
+  const cleaned = rawContent.replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
+  if (!cleaned) {
+    throw new Error(`Model ${model} mengembalikan respons kosong.`);
+  }
+  if (responseFormat === "json") {
+    return cleanAndParseJson<T>(cleaned, model);
+  }
+  return cleaned as unknown as T;
+}
 
-    if (responseFormat === "json") {
-      return cleanAndParseJson<T>(rawContent, modelToUse);
-    }
+async function makeOllamaRequest<T>(
+  config: LlmConfig,
+  options: CallOptions
+): Promise<T> {
+  const startedAt = Date.now();
+  const base = normalizeBaseUrl(config.baseUrl).replace(/\/v1$/i, "");
+  const responseFormat = options.responseFormat ?? "json";
+  const maxTokens =
+    options.maxTokens ?? Number(process.env.LLM_MAX_TOKENS || 3000);
 
-    const cleanText = rawContent.replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
-    return cleanText as unknown as T;
+  const payload: Record<string, unknown> = {
+    model: config.model,
+    stream: false,
+    think: false,
+    messages: [
+      { role: "system", content: options.systemPrompt },
+      { role: "user", content: options.userPrompt },
+    ],
+    options: {
+      temperature: options.temperature ?? 0.1,
+      num_predict: maxTokens,
+      num_ctx: Number(process.env.LLM_CONTEXT_LENGTH || 16384),
+      repeat_penalty: 1.05,
+    },
+  };
+  if (responseFormat === "json") payload.format = "json";
+
+  const response = await fetchWithRetry(
+    `${base}/api/chat`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...(config.apiKey && config.apiKey !== "ollama"
+          ? { Authorization: `Bearer ${config.apiKey}` }
+          : {}),
+      },
+      body: JSON.stringify(payload),
+    },
+    config.timeoutMs
+  );
+
+  if (!response.ok) {
+    const detail = await response.text().catch(() => response.statusText);
+    throw new Error(`Ollama error [${response.status}]: ${detail}`);
   }
 
+  const data = await response.json();
+  const usage: LlmUsage = {
+    promptTokens: data.prompt_eval_count ?? null,
+    completionTokens: data.eval_count ?? null,
+    totalTokens:
+      typeof data.prompt_eval_count === "number" &&
+      typeof data.eval_count === "number"
+        ? data.prompt_eval_count + data.eval_count
+        : null,
+    totalDurationMs: data.total_duration
+      ? Math.round(data.total_duration / 1_000_000)
+      : null,
+  };
+  trace("llm_call", config.model, startedAt, usage);
+  options.onUsage?.(usage);
+
+  const rawContent = data?.message?.content;
+  if (typeof rawContent !== "string" || !rawContent.trim()) {
+    throw new Error(`Ollama mengembalikan respons kosong dari model ${config.model}.`);
+  }
+  return parseContent<T>(rawContent, config.model, responseFormat);
+}
+
+async function makeOpenAiRequest<T>(
+  config: LlmConfig,
+  options: CallOptions
+): Promise<T> {
+  const startedAt = Date.now();
+  const isOpenRouter =
+    config.baseUrl.includes("openrouter.ai") || config.label === "openrouter";
+  if (!config.apiKey && !isOpenRouter) {
+    throw new Error("LLM_API_KEY tidak ditemukan di environment.");
+  }
+  if (!config.apiKey && isOpenRouter) {
+    throw new Error("OPENROUTER_API_KEY tidak ditemukan di environment.");
+  }
+
+  const responseFormat = options.responseFormat ?? "json";
+  const maxTokens =
+    options.maxTokens ?? Number(process.env.LLM_MAX_TOKENS || 1800);
+  const modelToUse = config.model;
+  const isReasoningModel = modelToUse.includes("r1");
+
+  const payload: any = {
+    model: modelToUse,
+    temperature: options.temperature ?? 0.1,
+    max_tokens: maxTokens,
+    messages: [
+      { role: "system", content: options.systemPrompt },
+      { role: "user", content: options.userPrompt },
+    ],
+  };
+
+  if (isOpenRouter) {
+    payload.reasoning = { effort: "none" };
+    payload.frequency_penalty = 0.3;
+    payload.presence_penalty = 0.2;
+  }
+  if (responseFormat === "json" && !isReasoningModel) {
+    payload.response_format = { type: "json_object" };
+  }
+
+  const response = await fetchWithRetry(
+    `${config.baseUrl}/chat/completions`,
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${config.apiKey}`,
+        "Content-Type": "application/json",
+        ...(isOpenRouter
+          ? {
+              "HTTP-Referer": "https://telaah360.local",
+              "X-Title": "Telaah 360",
+            }
+          : {}),
+      },
+      body: JSON.stringify(payload),
+    },
+    config.timeoutMs
+  );
+
+  if (!response.ok) {
+    const detail = await response.text().catch(() => response.statusText);
+    throw new Error(`${config.label} error [${response.status}]: ${detail}`);
+  }
+
+  const data = await response.json();
+  const usage: LlmUsage = {
+    promptTokens: data.usage?.prompt_tokens ?? null,
+    completionTokens: data.usage?.completion_tokens ?? null,
+    totalTokens: data.usage?.total_tokens ?? null,
+  };
+  trace("llm_call", modelToUse, startedAt, usage);
+  options.onUsage?.(usage);
+
+  const rawContent = data.choices?.[0]?.message?.content;
+  if (typeof rawContent !== "string" || !rawContent.trim()) {
+    throw new Error(
+      `${config.label} mengembalikan respons kosong dari model ${modelToUse}.`
+    );
+  }
+  return parseContent<T>(rawContent, modelToUse, responseFormat);
+}
+
+async function makeRequest<T>(
+  config: LlmConfig,
+  options: CallOptions
+): Promise<T> {
+  return config.style === "ollama"
+    ? makeOllamaRequest<T>(config, options)
+    : makeOpenAiRequest<T>(config, options);
+}
+
+export async function callOpenRouter<T = any>(
+  options: CallOptions
+): Promise<T> {
+  const primary = primaryConfig(options.model);
   try {
-    return await makeRequest(primaryModel);
+    return await makeRequest<T>(primary, options);
   } catch (primaryError: any) {
-    if (primaryModel !== fallbackModel) {
-      console.warn(`[OpenRouter] Model ${primaryModel} gagal (${primaryError.message}). Mencoba fallback ke ${fallbackModel}...`);
-      return await makeRequest(fallbackModel);
-    }
-    throw primaryError;
+    const fallback = fallbackConfig(primary);
+    if (!fallback || fallback.model === primary.model) throw primaryError;
+    console.warn(
+      `[LLM] ${primary.label}/${primary.model} gagal (${primaryError.message}). ` +
+        `Mencoba fallback ${fallback.label}/${fallback.model}...`
+    );
+    return await makeRequest<T>(fallback, options);
   }
 }
+

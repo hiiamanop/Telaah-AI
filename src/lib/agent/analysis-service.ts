@@ -11,11 +11,13 @@ import {
   NO_SYMBOL_MESSAGE,
   conversationalReply,
   detectConversationalIntent,
-  detectSectorRequest,
   looksLikePromptInjection,
   sanitizeUserPrompt,
 } from "./conversation";
 import { buildBankShortlistMessage } from "@/lib/screener/bank-screener";
+import { buildStockIdeasMessage } from "@/lib/screener/stock-ideas";
+import { answerGeneralQuestion, compareGuidance } from "./general-answer";
+import { routeInput } from "./router";
 import { getMarketProvider } from "@/lib/market";
 import { isKnownTicker } from "@/lib/market/ticker-registry";
 import { hasNewerFundamentalUpdate } from "@/lib/market/financial-overrides";
@@ -82,7 +84,7 @@ export async function runAnalysis(input: AnalysisInput): Promise<AnalysisResult>
   const { text: prompt, tooLong } = sanitizeUserPrompt(input.prompt);
   const mode: AnalysisMode = input.mode === "quick" ? "quick" : "full";
   const ownerId = input.ownerId;
-  const confirmedSymbol = String(input.confirmedSymbol || "")
+  let confirmedSymbol = String(input.confirmedSymbol || "")
     .trim()
     .toUpperCase()
     .replace(".JK", "");
@@ -115,14 +117,45 @@ export async function runAnalysis(input: AnalysisInput): Promise<AnalysisResult>
     if (reply) return { type: "message", message: reply };
   }
 
-  const sectorRequest = detectSectorRequest(prompt);
-  if (sectorRequest) {
+  const route = await routeInput(prompt, confirmedSymbol);
+
+  if (route.intent === "injection") {
+    return { type: "message", message: INJECTION_REFUSAL };
+  }
+  if (route.intent === "sector_screen") {
     return { type: "message", message: await buildBankShortlistMessage() };
   }
-
-  const conversationalIntent = detectConversationalIntent(prompt);
-  if (conversationalIntent) {
-    return { type: "message", message: conversationalReply(conversationalIntent) };
+  if (route.intent === "stock_ideas") {
+    return { type: "message", message: await buildStockIdeasMessage() };
+  }
+  if (route.intent === "smalltalk") {
+    const intent = detectConversationalIntent(prompt) ?? "greeting";
+    return { type: "message", message: conversationalReply(intent) };
+  }
+  if (route.intent === "company_compare") {
+    return { type: "message", message: compareGuidance(route.symbols) };
+  }
+  if (
+    route.intent === "education" ||
+    route.intent === "market_overview" ||
+    route.intent === "portfolio_review" ||
+    route.intent === "general_finance" ||
+    route.intent === "out_of_scope"
+  ) {
+    return {
+      type: "message",
+      message: await answerGeneralQuestion({
+        intent: route.intent,
+        question: prompt,
+      }),
+    };
+  }
+  if (
+    route.intent === "company_analysis" &&
+    !confirmedSymbol &&
+    route.symbols[0]
+  ) {
+    confirmedSymbol = route.symbols[0];
   }
 
   // Exact prompt cache: avoids even the embedding call for a repeat prompt.

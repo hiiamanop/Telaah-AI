@@ -142,6 +142,14 @@ Report answers now map numbers to evidence records and render a clickable badge
 that opens the matching evidence. Implemented in `grounding.ts`,
 `MarkdownText.tsx`, and `ReportHeader.tsx`.
 
+### General chat router
+
+`router.ts` classifies company, comparison, sector, stock-idea, education,
+market, portfolio, general-finance, smalltalk, injection, and out-of-scope
+inputs. Rules handle high-confidence cases; the local LLM handles ambiguous
+ones. `general-answer.ts` adds flexible persona answers with scope and
+injection guards. `eval:router`: 42/42 with the LLM fallback.
+
 ### Local model
 
 Generation, vision, and translation use a configurable provider. Production

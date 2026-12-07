@@ -1,10 +1,19 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { MinimalSidebar } from "@/components/chat/MinimalSidebar";
 import { ChatSession } from "@/components/chat/types";
 import { getWatchlistSymbols } from "@/lib/storage/history";
+import type { ChatEvent } from "@/lib/chat/events";
+import type { ChatSessionSummary } from "@/lib/chat/store";
+import {
+  clearChatSessions,
+  deleteChatSession,
+  fetchChatSessions,
+  patchChatSession,
+  summaryToSession,
+} from "@/lib/chat/client";
 
 const SESSIONS_KEY = "telaah_chat_sessions";
 
@@ -16,6 +25,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [watchlist, setWatchlist] = useState<string[]>([]);
   const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
   const [userEmail, setUserEmail] = useState<string | null>(null);
+  const activeSessionRef = useRef<string | null>(null);
+  const goHomeRef = useRef<(query: string) => void>(() => {});
+  const suppressedDeletes = useRef(new Map<string, number>());
+  const suppressedClearAt = useRef(0);
 
   const refresh = () => {
     try {
@@ -36,6 +49,32 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       })
       .catch(() => {
         if (!cancelled) setUserEmail(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [pathname]);
+
+  useEffect(() => {
+    if (pathname === "/login") return;
+    let cancelled = false;
+    fetchChatSessions()
+      .then((summaries) => {
+        if (cancelled) return;
+        if (summaries.length > 0) {
+          const list = summaries.map(summaryToSession);
+          setSessions(list);
+          try {
+            localStorage.setItem(SESSIONS_KEY, JSON.stringify(list));
+          } catch {
+            // display cache only
+          }
+        } else {
+          refresh();
+        }
+      })
+      .catch(() => {
+        if (!cancelled) refresh();
       });
     return () => {
       cancelled = true;
@@ -74,6 +113,154 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     window.dispatchEvent(new CustomEvent("telaah:navigate", { detail: query }));
   };
 
+  useEffect(() => {
+    activeSessionRef.current = activeSessionId;
+  }, [activeSessionId]);
+
+  goHomeRef.current = goHome;
+
+  useEffect(() => {
+    if (pathname === "/login") return;
+    const source = new EventSource("/api/chat/events");
+
+    const handleChatEvent = (raw: MessageEvent) => {
+      let event: ChatEvent;
+      try {
+        event = JSON.parse(raw.data) as ChatEvent;
+      } catch {
+        return;
+      }
+
+      if (event.type === "session_deleted") {
+        const suppressedAt = suppressedDeletes.current.get(event.sessionId);
+        if (suppressedAt && Date.now() - suppressedAt < 10_000) {
+          suppressedDeletes.current.delete(event.sessionId);
+          return;
+        }
+        setSessions((prev) =>
+          prev.filter((session) => session.id !== event.sessionId)
+        );
+        window.dispatchEvent(
+          new CustomEvent("telaah:session-deleted", {
+            detail: event.sessionId,
+          })
+        );
+        if (activeSessionRef.current === event.sessionId) {
+          goHomeRef.current(`newChat=${Date.now()}`);
+        }
+        return;
+      }
+
+      if (event.type === "session_pinned") {
+        setSessions((prev) =>
+          prev.map((session) =>
+            session.id === event.sessionId
+              ? { ...session, isPinned: event.isPinned }
+              : session
+          )
+        );
+        window.dispatchEvent(
+          new CustomEvent("telaah:session-pinned", {
+            detail: { id: event.sessionId, isPinned: event.isPinned },
+          })
+        );
+        return;
+      }
+
+      if (event.type === "session_saved" && event.summary) {
+        const summary: ChatSessionSummary = event.summary;
+        setSessions((prev) => {
+          const exists = prev.some((session) => session.id === summary.id);
+          const next = exists
+            ? prev.map((session) =>
+                session.id === summary.id
+                  ? { ...session, ...summaryToSession(summary) }
+                  : session
+              )
+            : [summaryToSession(summary), ...prev];
+          try {
+            localStorage.setItem(SESSIONS_KEY, JSON.stringify(next));
+          } catch {
+            // display cache only
+          }
+          return next;
+        });
+        return;
+      }
+
+      if (event.type === "sessions_cleared") {
+        if (Date.now() - suppressedClearAt.current < 10_000) {
+          suppressedClearAt.current = 0;
+          return;
+        }
+        setSessions([]);
+        try {
+          localStorage.removeItem(SESSIONS_KEY);
+        } catch {
+          // ignore
+        }
+        window.dispatchEvent(new Event("telaah:sessions-cleared"));
+        if (activeSessionRef.current) {
+          goHomeRef.current(`newChat=${Date.now()}`);
+        }
+      }
+    };
+
+    source.addEventListener("chat", handleChatEvent as EventListener);
+    return () => source.close();
+  }, [pathname]);
+
+  const handleDeleteSession = async (id: string) => {
+    suppressedDeletes.current.set(id, Date.now());
+    const next = sessions.filter((session) => session.id !== id);
+    persist(next);
+    window.dispatchEvent(new CustomEvent("telaah:session-deleted", { detail: id }));
+    try {
+      await deleteChatSession(id);
+    } catch (error) {
+      console.warn("Gagal menghapus sesi di server:", error);
+    }
+    if (activeSessionId === id) {
+      goHome(`newChat=${Date.now()}`);
+    }
+  };
+
+  const handleTogglePinSession = (id: string) => {
+    const target = sessions.find((session) => session.id === id);
+    const isPinned = !target?.isPinned;
+    persist(
+      sessions.map((session) =>
+        session.id === id ? { ...session, isPinned } : session
+      )
+    );
+    window.dispatchEvent(
+      new CustomEvent("telaah:session-pinned", { detail: { id, isPinned } })
+    );
+    void patchChatSession(id, { isPinned }).catch((error) => {
+      console.warn("Gagal menyimpan pin sesi:", error);
+    });
+  };
+
+  const handleClearAllSessions = async () => {
+    if (!confirm("Apakah Anda yakin ingin menghapus seluruh riwayat obrolan?")) {
+      return;
+    }
+    suppressedClearAt.current = Date.now();
+    try {
+      await clearChatSessions();
+    } catch (error) {
+      console.warn("Gagal menghapus riwayat obrolan di server:", error);
+    }
+    setSessions([]);
+    try {
+      localStorage.removeItem(SESSIONS_KEY);
+    } catch {
+      // ignore
+    }
+    window.dispatchEvent(new Event("telaah:sessions-cleared"));
+    goHome(`newChat=${Date.now()}`);
+  };
+
   if (pathname === "/login") {
     return <>{children}</>;
   }
@@ -87,13 +274,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         sessions={sessions}
         activeSessionId={activeSessionId}
         onSelectSession={(id) => goHome(`session=${encodeURIComponent(id)}`)}
-        onTogglePinSession={(id) => persist(sessions.map((s) => s.id === id ? { ...s, isPinned: !s.isPinned } : s))}
-        onDeleteSession={(id) => persist(sessions.filter((s) => s.id !== id))}
+        onTogglePinSession={handleTogglePinSession}
+        onDeleteSession={handleDeleteSession}
         watchlistSymbols={watchlist}
         onSelectSymbol={(symbol) => goHome(`symbol=${encodeURIComponent(symbol)}`)}
-        onClearAllSessions={() => {
-          if (confirm("Apakah Anda yakin ingin menghapus seluruh riwayat obrolan?")) persist([]);
-        }}
+        onClearAllSessions={handleClearAllSessions}
         userEmail={userEmail}
       />
       <div className="flex-1 min-w-0">{children}</div>

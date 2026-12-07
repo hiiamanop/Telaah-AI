@@ -55,7 +55,7 @@ async function checkStockbit(): Promise<HealthCheck> {
     if (!exp) return { status: "degraded", detail: "refresh token tidak terbaca" };
     const days = Math.floor((exp * 1000 - Date.now()) / 86_400_000);
     if (days < 0) return { status: "down", detail: "refresh token expired" };
-    if (days <= 7) {
+    if (days <= 3) {
       return { status: "degraded", detail: `refresh token tersisa ${days} hari` };
     }
     return { status: "ok", detail: `refresh token tersisa ${days} hari` };

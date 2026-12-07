@@ -5,6 +5,7 @@ import {
   clearChatSessions,
   listChatSessions,
 } from "@/lib/chat/store";
+import { publishChatEvent } from "@/lib/chat/events";
 
 export async function GET(req: NextRequest): Promise<NextResponse> {
   const limited = await guardRateLimit(req, "chat", RATE_LIMIT_RULES.chat);
@@ -31,5 +32,8 @@ export async function DELETE(req: NextRequest): Promise<NextResponse> {
   }
 
   const deleted = await clearChatSessions(ownerId);
+  if (deleted > 0) {
+    void publishChatEvent(ownerId, { type: "sessions_cleared" });
+  }
   return NextResponse.json({ success: true, deleted });
 }

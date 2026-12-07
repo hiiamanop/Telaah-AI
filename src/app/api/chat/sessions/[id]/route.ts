@@ -8,6 +8,7 @@ import {
   patchChatSession,
   putChatSession,
 } from "@/lib/chat/store";
+import { publishChatEvent } from "@/lib/chat/events";
 
 interface RouteContext {
   params: Promise<{ id: string }>;
@@ -63,6 +64,11 @@ export async function PUT(
   const { id } = await context.params;
   try {
     const summary = await putChatSession(ownerId, id, body);
+    void publishChatEvent(ownerId, {
+      type: "session_saved",
+      sessionId: id,
+      summary,
+    });
     return NextResponse.json({ success: true, session: summary });
   } catch (error: any) {
     const status = error?.message === "Chat session is too large." ? 413 : 400;
@@ -100,6 +106,11 @@ export async function PATCH(
   if (!summary) {
     return NextResponse.json({ error: "Session not found." }, { status: 404 });
   }
+  void publishChatEvent(ownerId, {
+    type: "session_pinned",
+    sessionId: id,
+    isPinned: summary.isPinned,
+  });
   return NextResponse.json({ success: true, session: summary });
 }
 
@@ -117,5 +128,8 @@ export async function DELETE(
 
   const { id } = await context.params;
   const deleted = await deleteChatSession(ownerId, id);
+  if (deleted) {
+    void publishChatEvent(ownerId, { type: "session_deleted", sessionId: id });
+  }
   return NextResponse.json({ success: true, deleted });
 }

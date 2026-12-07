@@ -94,6 +94,7 @@ The session is a rotating refresh token. **The scraper must be the only process 
 
 1. Open a private browser window and sign in at `https://stockbit.com/login`. Complete password/OTP yourself; never share the password or OTP.
 2. DevTools → Application → Cookies → `https://stockbit.com` → copy the value of **`credentialStorage`**.
+   If `credentialStorage` is unavailable, the bare **`sb_social_refresh_token`** JWT is also accepted by `stockbit-login.sh`. When extracting from a HAR export, copy only that cookie value to a local `chmod 600` file; never paste the token into chat or commit it.
 3. Save it to a temporary file, e.g. `data/stockbit_credential.txt`, then:
    ```bash
    podman cp data/stockbit_credential.txt telaah-scraper:/tmp/stockbit_cookie

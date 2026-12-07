@@ -167,7 +167,9 @@ Qdrant collection name includes `EMBEDDING_VERSION`. The semantic threshold is
 
 Chat sessions, messages, report snapshots, pin state, and images are stored
 under `data/chat` and `data/chat-images`, scoped by owner. localStorage is a
-bounded display cache.
+bounded display cache. Delete, pin, clear, and save events are published to an
+owner-scoped Redis channel and streamed through `/api/chat/events` (SSE), so the
+sidebar updates without a reload.
 
 ### Evaluations
 

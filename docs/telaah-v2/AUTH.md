@@ -1,6 +1,6 @@
 # Telaah v.2 — Google OAuth2 Login
 
-**Status:** deployed to production on 2026-12-07 (commit `7ce8c1e`). Google OAuth client and the six auth env vars are configured on `webos`. Proxy, synthetic-session analyze/QA, and bad-state callback smoke tests pass. Real browser login still needs owner confirmation.
+**Status:** deployed to production on 2026-12-07 (auth commit `7ce8c1e`; current production `c72e031`). Google OAuth client and the six auth env vars are configured on `webos`. Proxy, synthetic-session analyze/QA, bad-state callback, and real owner browser login have passed.
 
 ## Model akses
 

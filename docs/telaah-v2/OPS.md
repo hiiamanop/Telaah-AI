@@ -44,6 +44,10 @@ Default output: `~/telaah-backups/telaah-YYYYmmdd-HHMMSS.tar.gz`, mode 600,
 `data/qdrant_storage` by default. Use `INCLUDE_QDRANT=1` to include it and
 `BACKUP_KEEP` to change retention.
 
+Verified on 2026-12-07: a default archive was 2.7 MB, contained `.env` and
+`data/chat`, had zero `qdrant_storage` entries, and extracted successfully into
+a temporary directory.
+
 Restore outline:
 
 1. Stop the pod: `podman pod stop telaah-pod`.

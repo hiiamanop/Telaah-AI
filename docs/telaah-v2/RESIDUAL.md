@@ -103,15 +103,17 @@ Production audit bersih. `npm audit` penuh masih melaporkan advisory di ESLint/V
 ### 11. Ops durability
 
 - Podman auto-start is installed through a user systemd unit
-  (`deploy/podman/enable-autostart.sh`).
-- Daily backup/restore is available through `deploy/backup.sh` and the
-  `telaah-backup.timer` (14-day retention).
+  (`deploy/podman/enable-autostart.sh`); `telaah-pod.service` is enabled.
+- Daily backup is enabled through `telaah-backup.timer` (03:30, 14-day
+  retention). A manual run produced a 2.7 MB archive with `.env`,
+  `data/chat`, and no `qdrant_storage`; a file-level restore drill extracted
+  the archive successfully.
 - `/ops` provides LLM token/latency/cost and login audit visibility.
 - Stockbit session relogin is still manual; Qdrant backup is opt-in via
   `INCLUDE_QDRANT=1`.
 
-**Next:** verify a restore drill and decide whether Qdrant should be included in
-every backup.
+**Next:** perform a full pod restore drill on a non-production host and decide
+whether Qdrant belongs in every backup.
 
 ### 12. Annual/quarterly fallback
 
@@ -135,19 +137,38 @@ add a local data snapshot and a local embedding model.
 
 ## Status deployment
 
-- PR #32 sudah merged; production `webos` menjalankan **v0.2.0**.
-- PR #33 (Google OAuth2 login) merged dan deployed 2026-12-07 pada commit `7ce8c1e`.
-- PR #34 (P1 citations, Ollama, server chat history) merged dan deployed 2026-12-07 pada commit `bbbe810`.
-- `OWNER_SECRET` dan enam auth env (`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`, `AUTH_ALLOWED_EMAILS`, `AUTH_SESSION_SECRET`, `APP_URL`) sudah diset di `.env` production dengan backup.
-- `LLM_PROVIDER=local`, `LLM_BASE_URL=http://127.0.0.1:11434`, `LLM_MODEL=qwen3.5:9b-q4_K_M`, `LLM_CONTEXT_LENGTH=16384`.
-- Ollama berjalan di pod dengan `ollama/ollama:rocm`, `/dev/kfd`, `/dev/dri`, dan `--ipc=host`; model **100% GPU** di RX 7600, 6.0 GB VRAM.
-- Embedding production memakai `qwen3-embedding-8b` 4096 dimensi; koleksi Qdrant baru berisi 1 point setelah analyze BBCA.
+- Production `webos` berjalan pada **`eceff76`** (P1/P2 hardening + backup fixes).
+- PR #33 (Google OAuth2 login) deployed `7ce8c1e`; PR #34 (P1 citations, Ollama,
+  server chat history) deployed `bbbe810`; PR #35/#36 (general router + answer
+  style) deployed `945e8b5`; PR #37 (P1/P2 hardening) deployed `3328479`;
+  PR #38/#39 (backup root/exclude) deployed `eceff76`.
+- `OWNER_SECRET`, enam auth env, `AUTH_SESSION_VERSION=1`, and
+  `TRUST_PROXY_HEADERS=true` are set in `.env` production with backups.
+- `LLM_PROVIDER=local`, `LLM_BASE_URL=http://127.0.0.1:11434`,
+  `LLM_MODEL=qwen3.5:9b-q4_K_M`, `LLM_CONTEXT_LENGTH=16384`.
+- Ollama berjalan di pod dengan `ollama/ollama:rocm`, `/dev/kfd`, `/dev/dri`,
+  dan `--ipc=host`; model **100% GPU** di RX 7600, 6.0 GB VRAM.
+- Embedding production memakai `qwen3-embedding-8b` 4096 dimensi; koleksi
+  Qdrant baru berisi 1 point setelah analyze BBCA.
 - `npm audit --omit=dev` = 0.
-- Smoke auth: `/` → `/login`; `/api/analyze` tanpa cookie → 401; `/api/auth/login` → Google dengan PKCE; callback state invalid → `/login?error=state`; session sintetis → `/api/auth/me` benar.
-- Smoke P1: analyze BBCA full → 200, `reportId`, `synthesisFailed=false`, grounding 1 (85 s); QA → 200 (3,2 s); cross-symbol guard → 200; semantic cache paraphrase → hit dengan score 0.894 (0,9 s); cross-owner QA → 409.
-- Smoke chat: upload gambar → 200; PUT/GET list/GET session → 200; GET gambar → 200 `image/png`; PATCH pin → 200; DELETE → 200; GET setelah delete → 404.
-- Health: app/Redis/Qdrant/scraper/LLM ok; Stockbit degraded (known token issue).
-- Eval: cache 52 pairs (precision/recall 1.0 di 0.82); LLM golden set 30/30, p50 1,5 s, p95 4,2 s.
+- Smoke auth: `/` → `/login`; `/api/analyze` tanpa cookie → 401;
+  `/api/auth/login` → Google dengan PKCE; callback state invalid →
+  `/login?error=state`; synthetic session → `/api/auth/me` benar.
+- Smoke P1: analyze BBCA full → 200, `reportId`, `synthesisFailed=false`,
+  grounding 1 (85 s); QA → 200 (3,2 s); cross-symbol guard → 200; semantic
+  cache paraphrase → hit score 0.894 (0,9 s); cross-owner QA → 409.
+- Smoke P2: `/api/health/live` 200; `/api/health/ready` 200 (app/LLM/Redis/
+  Qdrant/scraper ok); general answer 200 (9,4 s, no LaTeX); `/ops` 200;
+  telemetry records `general_answer` and `qa`; analyze cache hit 1,5 s;
+  `GET /api/reports/<id>` 200; QA with `reportId` 200 (2,4 s).
+- Smoke chat: upload gambar → 200; PUT/GET list/GET session → 200; GET gambar →
+  200 `image/png`; PATCH pin → 200; DELETE → 200; GET setelah delete → 404.
+- Ops: `telaah-pod.service` + `telaah-backup.timer` enabled; backup 2,7 MB
+  without Qdrant; file-level restore drill passed.
+- Health: app/Redis/Qdrant/scraper/LLM ok; Stockbit degraded (known token
+  issue).
+- Eval: cache 52 pairs (precision/recall 1.0 at 0.82); LLM golden set 30/30;
+  router 42/42; security red-team 32/32.
 - Sisa verifikasi: login browser nyata dengan akun allowlist, lalu logout.
 
 Aturan untuk perubahan berikutnya tetap: jangan deploy jika audit production tidak nol, dan uji analyze → QA → cross-symbol → chat history → restart sebelum menganggap rilis aman.

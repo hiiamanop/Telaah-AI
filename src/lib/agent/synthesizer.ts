@@ -195,7 +195,7 @@ Jawab HANYA dalam format JSON valid berikut:
       temperature: 0.1,
     });
   } catch (error: any) {
-    synthesisError = error?.message || "OpenRouter synthesis failed.";
+    synthesisError = "Layanan sintesis AI tidak tersedia; data mentah tetap dapat digunakan.";
     console.error("Error in synthesizeIntelligenceReport:", error);
     response = {
       directAnswer: `Sintesis AI gagal untuk ${evidence.symbol} (${evidence.companyName}). Data pasar mentah tetap tersedia; periksa koneksi/API key OpenRouter.`,

@@ -167,7 +167,7 @@ export async function callOpenRouter<T = any>({
   model,
   responseFormat = "json",
   temperature = 0.1,
-  maxTokens = 4000,
+  maxTokens = 1800,
 }: {
   systemPrompt: string;
   userPrompt: string;

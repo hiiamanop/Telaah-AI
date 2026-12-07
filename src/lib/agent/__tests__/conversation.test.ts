@@ -5,6 +5,7 @@ import {
   conversationalReply,
   detectConversationalIntent,
   detectSectorRequest,
+  detectStockIdeasRequest,
   looksLikePromptInjection,
   sanitizeUserPrompt,
 } from "../conversation";
@@ -51,5 +52,17 @@ describe("conversation guard", () => {
     expect(detectSectorRequest("saham bank apa yang bagus")).toBe("bank");
     expect(detectSectorRequest("Analisis BANK")).toBeNull();
     expect(detectSectorRequest("Analisis BBCA")).toBeNull();
+  });
+
+  it("detects generic stock-idea requests without a ticker", () => {
+    expect(
+      detectStockIdeasRequest("aku pengen tahu dong ada saran emiten saham ga yang bisa aku pantau")
+    ).toBe(true);
+    expect(detectStockIdeasRequest("rekomendasi saham teknologi")).toBe(true);
+    expect(detectStockIdeasRequest("kasih ide emiten dong")).toBe(true);
+    expect(detectStockIdeasRequest("emiten apa yang bagus untuk dipantau")).toBe(true);
+    expect(detectStockIdeasRequest("Analisis BBCA")).toBe(false);
+    expect(detectStockIdeasRequest("rekomendasi untuk BBCA?")).toBe(false);
+    expect(detectStockIdeasRequest("berapa harga saham BBCA?")).toBe(false);
   });
 });

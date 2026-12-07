@@ -12,10 +12,12 @@ import {
   conversationalReply,
   detectConversationalIntent,
   detectSectorRequest,
+  detectStockIdeasRequest,
   looksLikePromptInjection,
   sanitizeUserPrompt,
 } from "./conversation";
 import { buildBankShortlistMessage } from "@/lib/screener/bank-screener";
+import { buildStockIdeasMessage } from "@/lib/screener/stock-ideas";
 import { getMarketProvider } from "@/lib/market";
 import { isKnownTicker } from "@/lib/market/ticker-registry";
 import { hasNewerFundamentalUpdate } from "@/lib/market/financial-overrides";
@@ -118,6 +120,10 @@ export async function runAnalysis(input: AnalysisInput): Promise<AnalysisResult>
   const sectorRequest = detectSectorRequest(prompt);
   if (sectorRequest) {
     return { type: "message", message: await buildBankShortlistMessage() };
+  }
+
+  if (detectStockIdeasRequest(prompt)) {
+    return { type: "message", message: await buildStockIdeasMessage() };
   }
 
   const conversationalIntent = detectConversationalIntent(prompt);

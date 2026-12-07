@@ -64,12 +64,12 @@ describe("open-market API routes", () => {
     expect(body.needsConfirmation).toBeUndefined();
   });
 
-  it("asks for a ticker when the prompt has no symbol", async () => {
+  it("asks for a ticker when the prompt has no symbol or idea intent", async () => {
     const response = await postAnalyze(
       new Request("http://localhost/api/analyze", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ prompt: "rekomendasi saham teknologi" }),
+        body: JSON.stringify({ prompt: "bagaimana cara membaca laporan keuangan" }),
       }) as any
     );
     const body = await response.json();

@@ -1,3 +1,5 @@
+import { extractValidTickers } from "./chat-router";
+
 export const MAX_PROMPT_CHARS = 4000;
 
 const INJECTION_PATTERNS = [
@@ -67,14 +69,54 @@ export function detectSectorRequest(text: string): SectorRequest | null {
   return "bank";
 }
 
+/**
+ * True only when the text contains a real ticker token, either uppercase or
+ * in an explicit "saham/emiten/kode XXXX" phrase. Lowercase Indonesian words
+ * such as "halo" or "yang" must not block conversational routing just because
+ * they share four letters with a listed ticker.
+ */
+function hasExplicitTickerToken(text: string): boolean {
+  const uppercase = text.match(/\b[A-Z]{4}\b/g) ?? [];
+  if (uppercase.some((token) => extractValidTickers(token).length > 0)) {
+    return true;
+  }
+
+  const tagged = text.match(/(?:saham|emiten|kode)\s+[a-z]{4}\b/gi) ?? [];
+  return tagged.some((phrase) => {
+    const word = phrase.split(/\s+/).pop() ?? "";
+    return extractValidTickers(word).length > 0;
+  });
+}
+
 export type ConversationalIntent = "greeting" | "thanks" | "capabilities";
+
+/**
+ * A request for watchlist ideas without a ticker or a supported sector. This
+ * must run before the generic "no symbol" message so "ada saran emiten?"
+ * returns a shortlist instead of asking for a ticker.
+ */
+export function detectStockIdeasRequest(text: string): boolean {
+  const value = text.trim();
+  if (!value) return false;
+
+  const hasExplicitTicker = hasExplicitTickerToken(value);
+  if (hasExplicitTicker) return false;
+
+  const lower = value.toLowerCase();
+  const ideaWords =
+    /(saran|rekomendasi|rekomendasiin|ide|inspirasi|pilihan|cari|carikan|screen|screening|pantau|watchlist|shortlist|daftar)/i.test(
+      lower
+    );
+  const assetWords =
+    /(saham|emiten|investasi|portofolio|ticker)/i.test(lower);
+  return ideaWords && assetWords;
+}
 
 export function detectConversationalIntent(text: string): ConversationalIntent | null {
   const value = text.trim().toLowerCase();
   if (!value) return null;
 
-  const hasExplicitTicker =
-    /\b[A-Z]{4}\b/.test(text) || /(?:saham|emiten|kode)\s+[a-z]{4}\b/i.test(text);
+  const hasExplicitTicker = hasExplicitTickerToken(text);
   const isShort = value.split(/\s+/).filter(Boolean).length <= 3;
 
   if (

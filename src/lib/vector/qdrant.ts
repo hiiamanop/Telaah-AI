@@ -19,6 +19,12 @@ const CACHE_TTL_DAYS = 7;
 
 export const CACHE_DATA_SOURCE = REPORT_DATA_SOURCE;
 export const CACHE_DATA_VERSION = REPORT_DATA_VERSION;
+/**
+ * Calibrated on 2026-12-07 with qwen3-embedding-8b: 0.82 separated 20
+ * paraphrases (min 0.823) from 28 same-symbol negatives (max 0.808) with
+ * precision and recall 1.0 in scripts/eval-cache.ts.
+ */
+export const SEMANTIC_CACHE_THRESHOLD = 0.82;
 
 export interface VectorCachePayload {
   symbol: string;
@@ -147,13 +153,13 @@ export async function ensureCollectionExists(): Promise<boolean> {
 
 /**
  * Perform semantic search on Qdrant
- * Threshold: similarity >= 0.88
+ * Threshold: similarity >= SEMANTIC_CACHE_THRESHOLD
  * Freshness: capturedDate must be within the last 7 days (WIB)
  */
 export async function searchSemanticReportCache(
   prompt: string,
   symbol?: string,
-  minSimilarity: number = 0.88,
+  minSimilarity: number = SEMANTIC_CACHE_THRESHOLD,
   requiredMode?: AnalysisMode,
   ownerId?: string
 ): Promise<SemanticMatchResult> {

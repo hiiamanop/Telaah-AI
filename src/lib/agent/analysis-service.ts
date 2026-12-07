@@ -20,6 +20,7 @@ import { getMarketProvider } from "@/lib/market";
 import { isKnownTicker } from "@/lib/market/ticker-registry";
 import { hasNewerFundamentalUpdate } from "@/lib/market/financial-overrides";
 import {
+  SEMANTIC_CACHE_THRESHOLD,
   getTodayWIB,
   searchSemanticReportCache,
   upsertReportToVectorCache,
@@ -145,7 +146,7 @@ export async function runAnalysis(input: AnalysisInput): Promise<AnalysisResult>
     const cacheCheck = await searchSemanticReportCache(
       prompt,
       confirmedSymbol,
-      0.88,
+      SEMANTIC_CACHE_THRESHOLD,
       mode,
       ownerId
     );
@@ -233,7 +234,7 @@ export async function runAnalysis(input: AnalysisInput): Promise<AnalysisResult>
   const cacheHit = await searchSemanticReportCache(
     prompt,
     targetSymbol,
-    0.88,
+    SEMANTIC_CACHE_THRESHOLD,
     mode,
     ownerId
   );

@@ -12,6 +12,7 @@ import {
   safeReturnTo,
   setAuthCookie,
 } from "@/lib/auth/session";
+import { recordAuthEvent, requestContext } from "@/lib/auth/audit";
 
 const OAUTH_COOKIE_PATH = "/api/auth";
 
@@ -27,7 +28,18 @@ function clearOauthCookie(response: NextResponse, name: string): void {
   });
 }
 
-function loginError(req: NextRequest, code: string): NextResponse {
+function loginError(
+  req: NextRequest,
+  code: string,
+  email = ""
+): NextResponse {
+  const context = requestContext(req.headers);
+  void recordAuthEvent({
+    email,
+    result: "failure",
+    reason: code,
+    ...context,
+  });
   return NextResponse.redirect(`${appBaseUrl(req)}/login?error=${code}`);
 }
 
@@ -60,7 +72,7 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
 
     const profile = await verifyGoogleIdToken(tokens.id_token, nonce);
     if (!isEmailAllowed(profile.email)) {
-      return loginError(req, "not_allowed");
+      return loginError(req, "not_allowed", profile.email);
     }
 
     const token = createSessionToken({
@@ -69,6 +81,12 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
       emailVerified: profile.email_verified === true,
       name: profile.name || profile.email,
       picture: profile.picture,
+    });
+
+    void recordAuthEvent({
+      email: profile.email,
+      result: "success",
+      ...requestContext(req.headers),
     });
 
     const response = NextResponse.redirect(`${appBaseUrl(req)}${next}`);

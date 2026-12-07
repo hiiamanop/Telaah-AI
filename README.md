@@ -89,6 +89,7 @@ GOOGLE_CLIENT_SECRET=your_google_client_secret
 GOOGLE_REDIRECT_URI=http://localhost:3000/api/auth/callback
 AUTH_ALLOWED_EMAILS=you@example.com
 AUTH_SESSION_SECRET=generate_another_long_random_secret
+AUTH_SESSION_VERSION=1
 APP_URL=http://localhost:3000
 
 # Local LLM through Ollama (recommended)
@@ -116,6 +117,10 @@ QDRANT_URL=http://localhost:6333
 
 If `LLM_PROVIDER=local` is not set, the app falls back to the legacy OpenRouter
 configuration. Do not commit `.env` or API keys.
+
+Ops dashboard: `/ops` shows LLM tokens, latency, estimated cost, and login
+audit. `/api/health/live` is liveness; `/api/health/ready` checks the LLM and
+reports dependency health. See `docs/telaah-v2/OPS.md`.
 
 ## Menjalankan Qdrant
 

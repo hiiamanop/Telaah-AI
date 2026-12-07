@@ -39,6 +39,42 @@ jobs:
       - name: Build
         run: npm run build
 
+      - name: Start app for E2E
+        env:
+          AUTH_SESSION_SECRET: ci-e2e-session-secret
+          AUTH_ALLOWED_EMAILS: e2e@example.com
+          AUTH_SESSION_VERSION: "1"
+          OWNER_SECRET: ci-e2e-owner-secret
+          APP_URL: http://127.0.0.1:3000
+          RATE_LIMIT_ENABLED: "false"
+          LLM_PROVIDER: openrouter
+          OPENROUTER_API_KEY: ""
+          REDIS_URL: redis://127.0.0.1:1
+          QDRANT_URL: http://127.0.0.1:1
+        run: |
+          npm run start > /tmp/telaah-e2e.log 2>&1 &
+          echo $! > /tmp/telaah-e2e.pid
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:3000/api/health/live >/dev/null; then
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/telaah-e2e.log
+          exit 1
+
+      - name: E2E smoke
+        env:
+          E2E_BASE_URL: http://127.0.0.1:3000
+          AUTH_SESSION_SECRET: ci-e2e-session-secret
+          AUTH_ALLOWED_EMAILS: e2e@example.com
+          AUTH_SESSION_VERSION: "1"
+        run: npm run e2e:smoke
+
+      - name: Stop app
+        if: always()
+        run: kill "$(cat /tmp/telaah-e2e.pid)" || true
+
   scraper:
     runs-on: ubuntu-latest
     timeout-minutes: 10

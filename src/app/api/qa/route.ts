@@ -139,6 +139,7 @@ export async function POST(req: NextRequest) {
           userPrompt,
           responseFormat: "text",
           temperature: 0.2,
+          operation: "qa",
         });
       } catch (error) {
         console.warn("QA model unavailable; using report summary fallback:", error);

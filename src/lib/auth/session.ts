@@ -1,6 +1,7 @@
 import {
   createHash,
   createHmac,
+  randomUUID,
   timingSafeEqual,
 } from "node:crypto";
 import type { NextRequest, NextResponse } from "next/server";
@@ -23,8 +24,14 @@ export interface AuthSession {
   name: string;
   picture?: string;
   ownerId: string;
+  jti: string;
+  sessionVersion: string;
   iat: number;
   exp: number;
+}
+
+export function currentSessionVersion(): string {
+  return (process.env.AUTH_SESSION_VERSION || "1").trim() || "1";
 }
 
 function secret(): string {
@@ -70,6 +77,8 @@ export function createSessionToken(profile: GoogleProfile): string {
     name: profile.name,
     picture: profile.picture,
     ownerId: ownerIdForGoogleSub(profile.sub),
+    jti: randomUUID(),
+    sessionVersion: currentSessionVersion(),
     iat: now,
     exp: now + SESSION_TTL_SECONDS,
   };
@@ -88,6 +97,7 @@ export function verifySessionToken(token: string): AuthSession | null {
       )
     ) as AuthSession;
     if (parsed.v !== 1 || !parsed.ownerId || !parsed.email) return null;
+    if ((parsed.sessionVersion ?? "1") !== currentSessionVersion()) return null;
     if (!Number.isFinite(parsed.exp) || parsed.exp <= Math.floor(Date.now() / 1000)) {
       return null;
     }

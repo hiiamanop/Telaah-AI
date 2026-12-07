@@ -62,7 +62,10 @@ export const FinancialModule: React.FC<FinancialModuleProps> = ({ financials }) 
     const month = d.getMonth();
     const qNum = Math.floor(month / 3) + 1;
     const yearShort = d.getFullYear().toString().slice(-2);
-    const qLabel = `Q${qNum} '${yearShort}`;
+    const qLabel =
+      p.periodType === "quarter"
+        ? `Q${qNum} '${yearShort}`
+        : p.date.slice(0, 7);
 
     const revT = p.revenue !== null ? Number((p.revenue / 1e12).toFixed(2)) : 0;
     const netT = p.netIncome !== null ? Number((p.netIncome / 1e12).toFixed(2)) : 0;

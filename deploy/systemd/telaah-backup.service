@@ -1,0 +1,8 @@
+[Unit]
+Description=Back up Telaah configuration and data
+After=telaah-pod.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/workspace/Telaah-AI
+ExecStart=%h/workspace/Telaah-AI/deploy/backup.sh

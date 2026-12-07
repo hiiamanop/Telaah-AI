@@ -389,6 +389,12 @@ export async function executeEvidencePlan(
     );
   }
 
+  if (financials.latest && financials.latest.periodType !== "quarter") {
+    dataLimitations.push(
+      "Periode laporan tidak diketahui (bisa annual atau kumulatif); pertumbuhan QoQ/YoY tidak dihitung dari data ini."
+    );
+  }
+
   if (
     fundamentalUpdate &&
     (!financials.latestPeriodDate ||

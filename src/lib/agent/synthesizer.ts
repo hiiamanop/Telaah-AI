@@ -193,6 +193,7 @@ Jawab HANYA dalam format JSON valid berikut:
       systemPrompt,
       userPrompt: userInstruction,
       temperature: 0.1,
+      operation: "synthesis",
     });
   } catch (error: any) {
     synthesisError = "Layanan sintesis AI tidak tersedia; data mentah tetap dapat digunakan.";

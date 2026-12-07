@@ -271,12 +271,12 @@ export default function Home() {
       }
     };
 
-    const fallbackToLocal = () => {
+    const fallbackToLocal = async () => {
       const localSessions = readLocalSessions();
       if (localSessions.length === 0) {
         if (history.length > 0 && !cancelled) {
-          const latest = getReportFromCache(history[0].symbol);
-          if (latest) setReport(latest);
+          const latest = await getReportFromCache(history[0].symbol);
+          if (latest && !cancelled) setReport(latest);
         }
         return;
       }
@@ -355,7 +355,7 @@ export default function Home() {
         console.warn("Server chat history unavailable; using local cache.", error);
       }
 
-      if (!cancelled) fallbackToLocal();
+      if (!cancelled) await fallbackToLocal();
     })();
 
     return () => {
@@ -551,7 +551,7 @@ export default function Home() {
     setViewMode("terminal"); // Beralih langsung ke kanvas terminal emiten
 
     // 1. Cek local storage cache terlebih dahulu
-    const cached = getReportFromCache(clean);
+    const cached = await getReportFromCache(clean);
     if (cached) {
       setReport(cached);
       setErrorMessage(null);

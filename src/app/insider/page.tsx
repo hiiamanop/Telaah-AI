@@ -77,7 +77,7 @@ export default function InsiderPage() {
     setSymbol(clean);
     setIsLoading(true);
 
-    const cached = getReportFromCache(clean);
+    const cached = await getReportFromCache(clean);
     if (cached && cached.insiderRadar) {
       setReport(cached);
       setIsLoading(false);

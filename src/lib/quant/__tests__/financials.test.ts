@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { latestCompletedQuarterEnd, quarterLabel } from "../financials";
+import {
+  analyzeFinancialHealth,
+  latestCompletedQuarterEnd,
+  quarterLabel,
+} from "../financials";
 import {
   getFundamentalUpdate,
   hasNewerFundamentalUpdate,
@@ -27,6 +31,20 @@ describe("financial period labels", () => {
     expect(
       latestCompletedQuarterEnd(new Date("2026-04-01T00:00:00Z"))
     ).toBe("2026-03-31");
+  });
+
+  it("does not compute quarterly growth from unknown or annual fallback data", () => {
+    const result = analyzeFinancialHealth([], {
+      historical_financials: [
+        { date: "2025-12-31", revenue: 100, net_income: 10 },
+        { date: "2026-12-31", revenue: 200, net_income: 20 },
+      ],
+    });
+    expect(result.status).toBe("partial");
+    expect(result.latest?.periodType).toBe("unknown");
+    expect(result.qoqGrowth.revenuePct).toBeNull();
+    expect(result.qoqGrowth.netIncomePct).toBeNull();
+    expect(result.yoyGrowth.revenuePct).toBeNull();
   });
 });
 

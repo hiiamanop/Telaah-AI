@@ -176,8 +176,61 @@ New scripts:
 - `npm run eval:cache`: semantic-cache threshold sweep.
 - `npm run eval:llm`: 30-question golden set with keyword, refusal, grounding,
   latency, and token metrics.
+- `npm run eval:router`: 42-case intent routing harness.
+- `npm run eval:security`: 32-case injection/scope/allowed red-team harness.
+- `npm run e2e:smoke`: API E2E against a running build.
 
 ---
+
+## P2 hardening (2026-12-07)
+
+### Session revocation and audit
+
+- `AUTH_SESSION_VERSION` is embedded in the session token; bump + restart to
+  revoke every cookie.
+- Login success/failure events are written to `data/auth/events.jsonl` and
+  exposed in `/ops`.
+- `AUTH_EVENTS_FILE` can override the log path.
+
+### Server-first report canvas
+
+- `GET /api/reports/<id>` returns the owner-scoped report.
+- localStorage stores history summaries only; the full report cache was
+  removed and legacy keys are deleted on read.
+- Report store TTL is now 7 days.
+
+### Health liveness/readiness
+
+- `/api/health/live`: process liveness.
+- `/api/health/ready`: LLM readiness, with Redis/Qdrant/scraper reported as
+  degraded dependencies and 503 when the LLM is unusable.
+
+### LLM telemetry
+
+- Provider adapter and vision calls record model, operation, tokens, latency,
+  and estimated cost.
+- `/ops` shows totals, P95 latency, by-model/by-operation tables, recent calls,
+  and login audit.
+- `GET /api/ops/llm-usage` is owner-scoped.
+
+### Period contract
+
+- `historical_financials` is marked `unknown`; QoQ/YoY are not computed from it.
+- The coordinator adds a limitation and the chart no longer invents a quarter
+  label.
+
+### Security and E2E
+
+- `eval:security`: 32/32 injection/scope/allowed cases.
+- `e2e:smoke`: 14 checks covering auth, chat, report lookup, health, and ops.
+- CI now starts the production build and runs the E2E smoke.
+
+### Ops scripts
+
+- `deploy/backup.sh` + systemd timer: daily `.env`/`data` backup, 14-day
+  retention, Qdrant optional.
+- `deploy/podman/enable-autostart.sh` + user systemd unit: pod starts after
+  reboot with linger enabled.
 
 ## Verification
 

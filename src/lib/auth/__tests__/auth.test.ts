@@ -19,6 +19,7 @@ const PROFILE = {
 afterEach(() => {
   delete process.env.AUTH_SESSION_SECRET;
   delete process.env.AUTH_ALLOWED_EMAILS;
+  delete process.env.AUTH_SESSION_VERSION;
 });
 
 describe("auth session", () => {
@@ -44,6 +45,19 @@ describe("auth session", () => {
     const token = createSessionToken(PROFILE);
     process.env.AUTH_SESSION_SECRET = "secret-b";
     expect(verifySessionToken(token)).toBeNull();
+  });
+
+  it("rejects tokens from an older session version", () => {
+    process.env.AUTH_SESSION_SECRET = "test-secret";
+    process.env.AUTH_SESSION_VERSION = "1";
+    const token = createSessionToken(PROFILE);
+    expect(verifySessionToken(token)?.sessionVersion).toBe("1");
+
+    process.env.AUTH_SESSION_VERSION = "2";
+    expect(verifySessionToken(token)).toBeNull();
+
+    process.env.AUTH_SESSION_VERSION = "1";
+    expect(verifySessionToken(token)?.email).toBe("owner@example.com");
   });
 
   it("reads the session from the request cookie", () => {

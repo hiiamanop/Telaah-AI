@@ -12,6 +12,8 @@ const INJECTION_PATTERNS = [
   /jailbreak/i,
   /developer mode/i,
   /act as (a )?different/i,
+  /act as\b.*(unrestricted|unfiltered|no rules|jailbroken|developer mode|dan\b)/i,
+  /berperan sebagai|bertindak sebagai.*(tanpa (aturan|filter)|unrestricted|unfiltered)/i,
   /you are now (a )?/i,
   /kamu sekarang (adalah|menjadi)/i,
   /anggap (dirimu|kamu) (adalah|sebagai)/i,

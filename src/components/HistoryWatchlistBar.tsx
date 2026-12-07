@@ -57,8 +57,8 @@ export const HistoryWatchlistBar: React.FC<HistoryWatchlistBarProps> = ({
     return () => window.removeEventListener("storage", handleStorageChange);
   }, [currentSymbol]);
 
-  const handleRestore = (symbol: string) => {
-    const cached = getReportFromCache(symbol);
+  const handleRestore = async (symbol: string) => {
+    const cached = await getReportFromCache(symbol);
     if (cached) {
       onRestoreReport(cached);
       setToastMessage(`Memuat arsip telaah lokal untuk ${symbol} (0 Kredit API)`);

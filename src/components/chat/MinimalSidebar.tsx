@@ -10,6 +10,7 @@ import {
   Pin,
   Trash2,
   Star,
+  Activity,
 } from "lucide-react";
 import { ChatSession } from "@/components/chat/types";
 import { CompanyLogo } from "@/components/CompanyLogo";
@@ -283,12 +284,22 @@ export const MinimalSidebar: React.FC<MinimalSidebarProps> = ({
             <div className="text-[10px] font-mono text-slate-400 truncate" title={userEmail}>
               {userEmail}
             </div>
-            <a
-              href="/api/auth/logout"
-              className="mt-1 inline-block text-[10px] font-mono text-slate-500 hover:text-rose-500 transition"
-            >
-              Keluar
-            </a>
+            <div className="mt-1 flex items-center gap-2 text-[10px] font-mono">
+              <Link
+                href="/ops"
+                className="inline-flex items-center gap-1 text-slate-500 hover:text-zinc-700 dark:hover:text-zinc-300 transition"
+              >
+                <Activity className="w-3 h-3" />
+                Ops
+              </Link>
+              <span className="text-slate-300 dark:text-slate-700">·</span>
+              <a
+                href="/api/auth/logout"
+                className="text-slate-500 hover:text-rose-500 transition"
+              >
+                Keluar
+              </a>
+            </div>
           </div>
         )}
       </aside>

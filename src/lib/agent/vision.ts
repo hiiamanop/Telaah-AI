@@ -1,4 +1,5 @@
 import { fetchArticleFromUrl, searchLiveWebNews } from "./web-fetcher";
+import { recordLlmUsage } from "@/lib/observability/llm-usage";
 
 export interface VisionExtractionResult {
   detectedTicker: string | null;
@@ -75,6 +76,7 @@ async function extractWithOllamaVision(
   systemPrompt: string,
   config: VisionConfig
 ): Promise<string> {
+  const startedAt = Date.now();
   const base = config.baseUrl.replace(/\/v1$/i, "");
   const response = await fetch(`${base}/api/chat`, {
     method: "POST",
@@ -115,6 +117,19 @@ async function extractWithOllamaVision(
   if (typeof content !== "string" || !content.trim()) {
     throw new Error("Ollama vision returned an empty response.");
   }
+  void recordLlmUsage({
+    provider: "vision",
+    model: config.model,
+    operation: "vision",
+    promptTokens: data?.prompt_eval_count ?? null,
+    completionTokens: data?.eval_count ?? null,
+    totalTokens:
+      typeof data?.prompt_eval_count === "number" &&
+      typeof data?.eval_count === "number"
+        ? data.prompt_eval_count + data.eval_count
+        : null,
+    latencyMs: Date.now() - startedAt,
+  });
   return content;
 }
 
@@ -125,6 +140,7 @@ async function extractWithOpenAiVision(
   config: VisionConfig,
   model: string
 ): Promise<string> {
+  const startedAt = Date.now();
   const imageContents = images.slice(0, 4).map((image) => ({
     type: "image_url",
     image_url: {
@@ -164,6 +180,15 @@ async function extractWithOpenAiVision(
   if (typeof content !== "string" || !content.trim()) {
     throw new Error("Vision model returned an empty response.");
   }
+  void recordLlmUsage({
+    provider: "vision",
+    model,
+    operation: "vision",
+    promptTokens: data?.usage?.prompt_tokens ?? null,
+    completionTokens: data?.usage?.completion_tokens ?? null,
+    totalTokens: data?.usage?.total_tokens ?? null,
+    latencyMs: Date.now() - startedAt,
+  });
   return content;
 }
 

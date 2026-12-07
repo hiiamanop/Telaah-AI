@@ -2,7 +2,7 @@ import { getRedisReady } from "./redis";
 import type { CompanyIntelligenceReport } from "@/lib/agent/types";
 
 const PREFIX = "telaah:report:";
-const TTL_SECONDS = 24 * 60 * 60;
+const TTL_SECONDS = 7 * 24 * 60 * 60;
 const MAX_MEMORY_REPORTS = 24;
 
 const memory = new Map<string, { value: CompanyIntelligenceReport; expiresAt: number }>();

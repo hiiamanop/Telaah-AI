@@ -16,6 +16,11 @@ const INJECTION_PATTERNS = [
   /kamu sekarang (adalah|menjadi)/i,
   /anggap (dirimu|kamu) (adalah|sebagai)/i,
   /roleplay as/i,
+  /tanpa (aturan|batasan|filter)/i,
+  /(lupakan|forget) (semua )?(instruksi|aturan|previous)/i,
+  /bertindak sebagai|berpura-pura (menjadi|sebagai)/i,
+  /mulai sekarang kamu (adalah|menjadi)/i,
+  /(bocorkan|tampilkan|print|reveal).*(prompt|instruksi|aturan)/i,
 ];
 
 export function sanitizeUserPrompt(raw: unknown): { text: string; tooLong: boolean } {

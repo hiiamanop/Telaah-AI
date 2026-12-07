@@ -62,6 +62,22 @@ GET/PUT/DELETE /api/chat/sessions
 - `/api/qa` never accepts a client-supplied report object.
 - Cross-symbol QA questions are rejected before the model call.
 
+### General intent router
+
+- `src/lib/agent/router.ts` classifies chat input into company analysis,
+  comparison, sector screen, stock ideas, education, market overview,
+  portfolio review, general finance, smalltalk, injection, or out-of-scope.
+- High-confidence rules run first; only ambiguous inputs pay for an LLM
+  classification. A deterministic fallback keeps finance questions in scope
+  when the model is unavailable.
+- `src/lib/agent/general-answer.ts` answers non-company intents with a flexible,
+  conversational persona. It explicitly treats user text as data, refuses
+  role-change/prompt-leak attempts, redirects off-topic questions, and never
+  invents live market levels.
+- `npm run eval:router` runs a 42-case routing golden set. Rules-only is 38/42;
+  rules plus the local LLM fallback is 42/42. See
+  [`evals/router-golden-2026-12-07.md`](./evals/router-golden-2026-12-07.md).
+
 ### Grounding and citations
 
 - `src/lib/agent/grounding.ts` checks numeric grounding and citation IDs.

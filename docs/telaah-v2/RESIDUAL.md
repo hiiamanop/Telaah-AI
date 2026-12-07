@@ -25,7 +25,11 @@ golden set against the configured provider. On 2026-12-07 with
 100% numeric grounding, p50 1.5 s, p95 4.2 s. Report:
 [`evals/llm-golden-2026-12-07.md`](./evals/llm-golden-2026-12-07.md).
 
-**Next:** expand the golden set, add a retrieval-specific fixture, and compare
+`eval:router` adds a 42-case intent-routing harness: 38/42 rules-only and 42/42
+with the local LLM fallback, p95 2.1 s. Report:
+[`evals/router-golden-2026-12-07.md`](./evals/router-golden-2026-12-07.md).
+
+**Next:** expand the golden sets, add a retrieval-specific fixture, and compare
 local and hosted models on the same cases.
 
 ### 3. Per-number citation UI

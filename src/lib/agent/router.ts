@@ -43,8 +43,14 @@ const MARKET_PATTERN =
 const PORTFOLIO_PATTERN =
   /\b(portofolio|portfolio|alokasi (aset|dana)|holdings|posisi saya|rebalancing|profil risiko|risk profile)\b/i;
 
+const ANALYSIS_VERB_PATTERN =
+  /\b(analisis|telaah|valuasi|prospek|teknikal|fundamental|harga|beli|jual)\b/i;
+
 const FINANCE_PATTERN =
   /\b(saham|emiten|investasi|pasar modal|dividen|obligasi|reksa dana|etf|valuasi|per|pbv|ihsg|idx|trading|portofolio|keuangan|finansial)\b/i;
+
+const FINANCE_EDUCATION_PATTERN =
+  /\b(saham|emiten|pasar modal|investasi|keuangan|finansial|dividen|obligasi|reksa dana|etf|valuasi|per|pbv|ihsg|idx|trading|portofolio|laporan|neraca|laba|rugi|ekuitas|utang|kas|aset|roe|der|eps|margin|pendapatan|profit|bank|perbankan|ekonomi|inflasi|suku bunga|makro)\b/i;
 
 function normalizedSymbols(text: string): string[] {
   return [...new Set(extractValidTickers(text))].filter((symbol) =>
@@ -87,6 +93,16 @@ export function routeByRules(
     };
   }
 
+  if (PORTFOLIO_PATTERN.test(value) && !ANALYSIS_VERB_PATTERN.test(value)) {
+    return {
+      intent: "portfolio_review",
+      symbols: [],
+      confidence: 0.88,
+      source: "rules",
+      reason: "portfolio language without an analysis request",
+    };
+  }
+
   const symbols = normalizedSymbols(value);
   if (symbols.length >= 2 && COMPARE_PATTERN.test(value)) {
     return {
@@ -120,16 +136,6 @@ export function routeByRules(
     };
   }
 
-  if (PORTFOLIO_PATTERN.test(value)) {
-    return {
-      intent: "portfolio_review",
-      symbols: [],
-      confidence: 0.85,
-      source: "rules",
-      reason: "portfolio language",
-    };
-  }
-
   if (MARKET_PATTERN.test(value)) {
     return {
       intent: "market_overview",
@@ -140,13 +146,16 @@ export function routeByRules(
     };
   }
 
-  if (EDUCATION_PATTERN.test(value) || EDUCATION_TAIL_PATTERN.test(value)) {
+  if (
+    (EDUCATION_PATTERN.test(value) || EDUCATION_TAIL_PATTERN.test(value)) &&
+    FINANCE_EDUCATION_PATTERN.test(value)
+  ) {
     return {
       intent: "education",
       symbols: [],
       confidence: 0.9,
       source: "rules",
-      reason: "education phrasing",
+      reason: "education phrasing with a finance term",
     };
   }
 

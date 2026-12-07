@@ -12,14 +12,22 @@ export const STARTER_UNIVERSE = [
   "ASII",
   "ANTM",
   "ADRO",
-  "ICBP",
-  "CTRA",
-  "AKRA",
-  "MIKA",
 ];
 
 const CACHE_TTL_MS = 10 * 60 * 1000;
+const FETCH_TIMEOUT_MS = Number(process.env.STOCK_IDEAS_TIMEOUT_MS || 6000);
 let cachedMessage: { at: number; text: string } | null = null;
+
+async function withTimeout<T>(
+  promise: Promise<T>,
+  timeoutMs: number,
+  fallback: T
+): Promise<T> {
+  return Promise.race([
+    promise,
+    new Promise<T>((resolve) => setTimeout(() => resolve(fallback), timeoutMs)),
+  ]);
+}
 
 const STARTER_SECTORS: Record<string, string> = {
   BBCA: "Perbankan",
@@ -162,9 +170,11 @@ export async function buildStockIdeasMessage(): Promise<string> {
   }
 
   try {
-    const metrics = await getMarketMetrics(STARTER_UNIVERSE, {
-      includeFlow: true,
-    });
+    const metrics = await withTimeout(
+      getMarketMetrics(STARTER_UNIVERSE, { includeFlow: true }),
+      FETCH_TIMEOUT_MS,
+      [] as MarketMetricItem[]
+    );
     const valid = metrics.filter(
       (item) =>
         item.lastPrice > 0 &&

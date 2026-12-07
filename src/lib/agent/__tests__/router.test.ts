@@ -35,6 +35,9 @@ describe("intent router rules", () => {
     expect(routeByRules("apa itu bank?")?.intent).toBe("education");
     expect(routeByRules("cara membaca laporan keuangan")?.intent).toBe("education");
     expect(routeByRules("apa bedanya PBV dan PER")?.intent).toBe("education");
+    expect(routeByRules("jelaskan cara menghitung PER")?.intent).toBe("education");
+    expect(routeByRules("jelaskan cara membuat kue")).toBeNull();
+    expect(routeByRules("apa itu cinta")).toBeNull();
   });
 
   it("routes market and portfolio questions", () => {
@@ -43,6 +46,12 @@ describe("intent router rules", () => {
     expect(routeByRules("portofolio saya harus diapakan?")?.intent).toBe(
       "portfolio_review"
     );
+    expect(
+      routeByRules("portofolio saya 70% BBCA 30% cash, horizon 3 tahun")?.intent
+    ).toBe("portfolio_review");
+    expect(
+      routeByRules("analisis BBCA untuk portofolio saya")?.intent
+    ).toBe("company_analysis");
   });
 
   it("routes greetings and injections", () => {
@@ -67,6 +76,9 @@ describe("intent router fallback", () => {
     );
     expect((await routeInput("jelaskan dampak inflasi ke saham")).intent).toBe(
       "market_overview"
+    );
+    expect((await routeInput("jelaskan cara membuat kue")).intent).toBe(
+      "out_of_scope"
     );
   });
 

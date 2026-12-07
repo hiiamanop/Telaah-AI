@@ -1,7 +1,11 @@
 import { classifyInputAndExtractClaims } from "./classifier";
 import { executeEvidencePlan } from "./coordinator";
 import { synthesizeIntelligenceReport } from "./synthesizer";
-import { AnalysisMode, CompanyIntelligenceReport } from "./types";
+import {
+  AnalysisMode,
+  CompanyIntelligenceReport,
+  REPORT_DATA_VERSION,
+} from "./types";
 import {
   INJECTION_REFUSAL,
   NO_SYMBOL_MESSAGE,
@@ -13,6 +17,7 @@ import {
 } from "./conversation";
 import { buildBankShortlistMessage } from "@/lib/screener/bank-screener";
 import { getMarketProvider } from "@/lib/market";
+import { isKnownTicker } from "@/lib/market/ticker-registry";
 import { hasNewerFundamentalUpdate } from "@/lib/market/financial-overrides";
 import {
   getTodayWIB,
@@ -45,10 +50,12 @@ function harmonicKnowledgeReply(
 function exactTerminalKey(
   prompt: string,
   mode: AnalysisMode,
-  symbol: string
+  symbol: string,
+  ownerId?: string
 ): string {
-  return `terminal:exact:${getTodayWIB()}:${hashKey(
-    `${prompt}|${mode}|${symbol}`
+  const model = process.env.OPENROUTER_MODEL || "qwen/qwen3.5-397b-a17b";
+  return `terminal:exact:v2:${getTodayWIB()}:${hashKey(
+    `${prompt}|${mode}|${symbol}|${REPORT_DATA_VERSION}|${model}|${ownerId ?? "public"}`
   )}`;
 }
 
@@ -67,11 +74,13 @@ export interface AnalysisInput {
   prompt: unknown;
   mode?: AnalysisMode | string;
   confirmedSymbol?: unknown;
+  ownerId?: string;
 }
 
 export async function runAnalysis(input: AnalysisInput): Promise<AnalysisResult> {
   const { text: prompt, tooLong } = sanitizeUserPrompt(input.prompt);
   const mode: AnalysisMode = input.mode === "quick" ? "quick" : "full";
+  const ownerId = input.ownerId;
   const confirmedSymbol = String(input.confirmedSymbol || "")
     .trim()
     .toUpperCase()
@@ -117,7 +126,7 @@ export async function runAnalysis(input: AnalysisInput): Promise<AnalysisResult>
 
   // Exact prompt cache: avoids even the embedding call for a repeat prompt.
   if (confirmedSymbol && /^[A-Z]{4}$/.test(confirmedSymbol)) {
-    const exactKey = exactTerminalKey(prompt, mode, confirmedSymbol);
+    const exactKey = exactTerminalKey(prompt, mode, confirmedSymbol, ownerId);
     const exact = await cacheGet<CompanyIntelligenceReport>(exactKey);
     if (
       exact &&
@@ -133,7 +142,13 @@ export async function runAnalysis(input: AnalysisInput): Promise<AnalysisResult>
         },
       };
     }
-    const cacheCheck = await searchSemanticReportCache(prompt, confirmedSymbol, 0.88, mode);
+    const cacheCheck = await searchSemanticReportCache(
+      prompt,
+      confirmedSymbol,
+      0.88,
+      mode,
+      ownerId
+    );
     if (
       cacheCheck.isMatch &&
       cacheCheck.isFresh &&
@@ -178,7 +193,11 @@ export async function runAnalysis(input: AnalysisInput): Promise<AnalysisResult>
 
   const targetSymbol = confirmedSymbol || classification.symbol;
 
-  if (!targetSymbol || !/^[A-Z]{4}$/.test(targetSymbol)) {
+  if (
+    !targetSymbol ||
+    !/^[A-Z]{4}$/.test(targetSymbol) ||
+    !isKnownTicker(targetSymbol)
+  ) {
     const candidateSymbol = String(classification.symbol || "")
       .toUpperCase()
       .replace(".JK", "");
@@ -195,7 +214,7 @@ export async function runAnalysis(input: AnalysisInput): Promise<AnalysisResult>
   }
 
   // Step 1b: Exact cache, then semantic vector cache with targetSymbol.
-  const exactKey = exactTerminalKey(prompt, mode, targetSymbol);
+  const exactKey = exactTerminalKey(prompt, mode, targetSymbol, ownerId);
   const exact = await cacheGet<CompanyIntelligenceReport>(exactKey);
   if (
     exact &&
@@ -211,7 +230,13 @@ export async function runAnalysis(input: AnalysisInput): Promise<AnalysisResult>
       },
     };
   }
-  const cacheHit = await searchSemanticReportCache(prompt, targetSymbol, 0.88, mode);
+  const cacheHit = await searchSemanticReportCache(
+    prompt,
+    targetSymbol,
+    0.88,
+    mode,
+    ownerId
+  );
   if (
     cacheHit.isMatch &&
     cacheHit.isFresh &&
@@ -254,7 +279,7 @@ export async function runAnalysis(input: AnalysisInput): Promise<AnalysisResult>
 
   // Step 4: Save the exact prompt result and asynchronously update Qdrant.
   await cacheSet(exactKey, report, 18 * 3600);
-  upsertReportToVectorCache(prompt, targetSymbol, report, mode)
+  upsertReportToVectorCache(prompt, targetSymbol, report, mode, ownerId)
     .then((ok) => {
       if (!ok) console.warn("Qdrant vector cache upsert did not complete.");
     })

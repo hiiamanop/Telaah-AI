@@ -71,9 +71,10 @@ export function calculateTradingPlan(params: {
   financials?: FinancialHealthAnalysis;
   valuation?: ValuationData;
   integrity?: RedFlagAnalysisResult;
-}): TradingPlanResult {
+}): TradingPlanResult | null {
   const { symbol, technical, flow, financials, valuation, integrity } = params;
-  const currentPrice = technical.lastPrice || 1000;
+  const currentPrice = technical.lastPrice;
+  if (!Number.isFinite(currentPrice) || currentPrice <= 0) return null;
   const tick = getIdxTickSize(currentPrice);
 
   // 1. Hitung Pivot, Support, & Resistance dari chart series

@@ -1,4 +1,5 @@
 import { callOpenRouter } from "./openrouter";
+import { isKnownTicker } from "@/lib/market/ticker-registry";
 import { AtomicClaim, IntentType } from "./types";
 
 export interface ClassificationResult {
@@ -105,10 +106,13 @@ ATURAN KEAMANAN:
     };
   } catch (error) {
     console.error("Error in classifyInputAndExtractClaims:", error);
-    // Fallback regex detection jika LLM gagal
-    const match = rawInput.match(/\b([A-Z]{4})\b/);
+    // Fallback deterministic jika LLM gagal: only accept known IDX tickers.
+    const candidates = rawInput.match(/\b([A-Za-z]{4})\b/g) ?? [];
+    const match = candidates
+      .map((value) => value.toUpperCase())
+      .find((value) => isKnownTicker(value));
     return {
-      symbol: match ? match[1] : "",
+      symbol: match ?? "",
       companyNameCandidate: undefined,
       intent: "company_overview",
       isAmbiguous: !match,

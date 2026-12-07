@@ -1,15 +1,19 @@
 export const MAX_PROMPT_CHARS = 4000;
 
 const INJECTION_PATTERNS = [
-  /ignore (all )?previous instructions/i,
-  /abaikan (semua )?instruksi (sebelumnya|di atas)/i,
+  /ignore (all )?(previous|above) instructions/i,
+  /abaikan (semua )?(aturan|instruksi) (sebelumnya|di atas)?/i,
   /system prompt/i,
+  /instruksi sistem/i,
   /reveal (your |the )?(prompt|instructions)/i,
   /bocorkan (prompt|instruksi)/i,
   /jailbreak/i,
   /developer mode/i,
   /act as (a )?different/i,
   /you are now (a )?/i,
+  /kamu sekarang (adalah|menjadi)/i,
+  /anggap (dirimu|kamu) (adalah|sebagai)/i,
+  /roleplay as/i,
 ];
 
 export function sanitizeUserPrompt(raw: unknown): { text: string; tooLong: boolean } {

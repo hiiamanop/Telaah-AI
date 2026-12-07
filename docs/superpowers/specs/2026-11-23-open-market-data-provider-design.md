@@ -3,7 +3,7 @@
 
 **Status:** Proposed  
 **Date:** 2026-11-23  
-**Supersedes:** Sectors API v2 as the mandatory market-data source. The historical audit `Sectors-API-v2-Audit.md` stays as documentation of what the old provider could do.
+**Supersedes:** Sectors API v2 as the mandatory market-data source. The historical audit `docs/archive/research/sectors-api-v2-audit.md` stays as documentation of what the old provider could do.
 
 ---
 

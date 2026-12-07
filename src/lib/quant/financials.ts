@@ -16,6 +16,8 @@ export interface NormalizedFinancialPeriod {
   debtToEquity: number | null;
   cashFlowOperating: number | null;
   freeCashFlow: number | null;
+  /** Period semantics from the provider; never guessed from the date alone. */
+  periodType?: "quarter" | "annual" | "unknown";
 }
 
 export interface FinancialHealthAnalysis {
@@ -79,12 +81,6 @@ function calcGrowth(current: number | null | undefined, previous: number | null 
   return Number((((current - previous) / Math.abs(previous)) * 100).toFixed(2));
 }
 
-function normalizeGrowthRatio(val: number | null | undefined): number | null {
-  if (val === null || val === undefined) return null;
-  // If absolute value is small ratio (e.g. 0.0639 -> 6.39%)
-  const pct = Math.abs(val) <= 2 ? val * 100 : val;
-  return Number(pct.toFixed(2));
-}
 
 export function analyzeFinancialHealth(
   quarterlyData: QuarterlyFinancialMetrics[],
@@ -113,6 +109,7 @@ export function analyzeFinancialHealth(
         debtToEquity: null,
         cashFlowOperating: null,
         freeCashFlow: null,
+        periodType: "unknown",
       };
 
       return {
@@ -126,8 +123,8 @@ export function analyzeFinancialHealth(
           netIncomePct: prev ? calcGrowth(latest.net_income, prev.net_income) : null,
         },
         yoyGrowth: {
-          revenuePct: normalizeGrowthRatio(companyReportFinancials.yoy_quarter_revenue_growth),
-          netIncomePct: normalizeGrowthRatio(companyReportFinancials.yoy_quarter_earnings_growth),
+          revenuePct: null,
+          netIncomePct: null,
         },
         periods: [normLatest],
         solvencyHealth: {
@@ -190,6 +187,7 @@ export function analyzeFinancialHealth(
       debtToEquity: d2e,
       cashFlowOperating: q.operating_cash_flow ?? null,
       freeCashFlow: q.free_cash_flow ?? null,
+      periodType: "quarter",
     };
   });
 
@@ -203,10 +201,10 @@ export function analyzeFinancialHealth(
 
   const yoyRev = prevYoY
     ? calcGrowth(latest.revenue, prevYoY.revenue)
-    : normalizeGrowthRatio(companyReportFinancials?.yoy_quarter_revenue_growth);
+    : null;
   const yoyNet = prevYoY
     ? calcGrowth(latest.netIncome, prevYoY.netIncome)
-    : normalizeGrowthRatio(companyReportFinancials?.yoy_quarter_earnings_growth);
+    : null;
 
   let solvencyDesc = "Data solvabilitas belum lengkap.";
   let hasNetCash: boolean | null = null;

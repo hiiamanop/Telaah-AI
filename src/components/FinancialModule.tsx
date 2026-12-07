@@ -92,7 +92,7 @@ export const FinancialModule: React.FC<FinancialModuleProps> = ({ financials }) 
             </span>
           </div>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            Laporan Keuangan Kuartalan • Mata Uang: IDR (Rupiah)
+            {financials.latest?.periodType === "quarter" ? "Laporan Keuangan Kuartalan" : "Laporan Keuangan • periode tidak diketahui"} • Mata Uang: IDR (Rupiah)
           </p>
         </div>
 

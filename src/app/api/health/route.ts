@@ -110,9 +110,18 @@ export async function GET() {
 
   checks.stockbit = await timed(checkStockbit);
 
-  const coreDown = ["redis", "qdrant"].some(
-    (key) => checks[key]?.status === "down"
-  );
+  checks.openrouter = {
+    status: process.env.OPENROUTER_API_KEY ? "ok" : "degraded",
+    detail: process.env.OPENROUTER_API_KEY
+      ? "API key configured"
+      : "OPENROUTER_API_KEY belum diset",
+    latencyMs: 0,
+  };
+
+  // Redis and Qdrant have in-process/lexical fallbacks; they must not turn the
+  // whole application into a false 503. Only the app itself is a hard liveness
+  // requirement.
+  const coreDown = false;
   const degraded = Object.values(checks).some(
     (check) => check.status === "degraded" || check.status === "down"
   );
@@ -121,7 +130,7 @@ export async function GET() {
     {
       ok: !coreDown,
       status: coreDown ? "down" : degraded ? "degraded" : "ok",
-      version: process.env.APP_VERSION || "0.1.0",
+      version: process.env.APP_VERSION || "0.2.0",
       uptimeSeconds: Math.floor(process.uptime()),
       timestamp: new Date().toISOString(),
       checks,

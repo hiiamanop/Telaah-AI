@@ -1,29 +1,16 @@
 /**
  * Web fetcher and live news retrieval for screenshots containing partial articles,
  * news headlines, or external URLs.
+ *
+ * URL fetches go through safeFetchText, which blocks private/loopback hosts,
+ * validates redirects, caps response size, and applies a timeout.
  */
+import { safeFetchText } from "@/lib/security/safe-fetch";
 
 export async function fetchArticleFromUrl(url: string): Promise<string | null> {
   try {
-    const cleanUrl = url.trim();
-    if (!cleanUrl.startsWith("http://") && !cleanUrl.startsWith("https://")) {
-      return null;
-    }
-
-    const res = await fetch(cleanUrl, {
-      headers: {
-        "User-Agent":
-          "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
-        Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-      },
-      next: { revalidate: 3600 },
-    });
-
-    if (!res.ok) return null;
-    const html = await res.text();
-
-    // Strip scripts, styles, navigation, footer tags
-    const cleaned = html
+    const cleaned = await safeFetchText(url);
+    return cleaned
       .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, " ")
       .replace(/<style\b[^<]*(?:(?!<\/style>)<[^<]*)*<\/style>/gi, " ")
       .replace(/<nav\b[^<]*(?:(?!<\/nav>)<[^<]*)*<\/nav>/gi, " ")
@@ -31,9 +18,8 @@ export async function fetchArticleFromUrl(url: string): Promise<string | null> {
       .replace(/<footer\b[^<]*(?:(?!<\/footer>)<[^<]*)*<\/footer>/gi, " ")
       .replace(/<[^>]+>/g, " ")
       .replace(/\s+/g, " ")
-      .trim();
-
-    return cleaned.slice(0, 3500);
+      .trim()
+      .slice(0, 3500);
   } catch (err) {
     console.warn("Failed to fetch article URL:", err);
     return null;
@@ -54,19 +40,8 @@ export async function searchLiveWebNews(
 
     if (!cleanQuery) return null;
 
-    // Search via DuckDuckGo HTML endpoint
     const url = `https://html.duckduckgo.com/html/?q=${encodeURIComponent(cleanQuery + " saham IDX")}`;
-    const res = await fetch(url, {
-      headers: {
-        "User-Agent":
-          "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
-      },
-      next: { revalidate: 3600 },
-    });
-
-    if (!res.ok) return null;
-    const html = await res.text();
-
+    const html = await safeFetchText(url, { truncateChars: 80_000 });
     const snippets: string[] = [];
     const snippetRegex = /<a class="result__snippet[^>]*>([\s\S]*?)<\/a>/gi;
     let match;

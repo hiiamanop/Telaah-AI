@@ -20,4 +20,13 @@ describe("extractValidTickers", () => {
   it("does not treat a sector word as a new target", () => {
     expect(detectNewTargetSymbol("emiten bank yang lain", "BANK")).toBeNull();
   });
+
+  it("recognizes lowercase known tickers", () => {
+    expect(extractValidTickers("saya lihat ptba naik 298%")).toEqual(["PTBA"]);
+    expect(extractValidTickers("analisis bbca")).toEqual(["BBCA"]);
+  });
+
+  it("rejects unknown four-letter words", () => {
+    expect(extractValidTickers("Analisis ZZZZ")).toEqual([]);
+  });
 });

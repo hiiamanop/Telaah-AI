@@ -1,14 +1,15 @@
 {
   "name": "telaah-ai",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint",
+    "lint": "eslint src --ext .ts,.tsx",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "eval:v2": "tsx scripts/eval-v2.ts"
   },
   "dependencies": {
     "clsx": "^2.1.1",
@@ -16,12 +17,12 @@
     "ioredis": "^6.0.0",
     "lightweight-charts": "^4.2.2",
     "lucide-react": "^0.475.0",
-    "next": "^14.2.24",
+    "next": "^16.5.1",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "recharts": "^2.15.1",
     "tailwind-merge": "^2.6.0",
-    "zod": "^3.24.2"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/ioredis": "^4.28.10",
@@ -31,7 +32,7 @@
     "autoprefixer": "^10.4.20",
     "eslint": "^8.57.1",
     "eslint-config-next": "^14.2.35",
-    "postcss": "^8.5.2",
+    "postcss": "^8.5.23",
     "tailwindcss": "^3.4.17",
     "tsx": "^4.23.15",
     "typescript": "^5.7.3",

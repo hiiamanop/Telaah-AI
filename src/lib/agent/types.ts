@@ -14,11 +14,12 @@ import {
   InsiderClusterAnalysis,
   CommodityLensData,
 } from "../sectors/types";
+import type { GroundingReport } from "./grounding";
 
 export type AnalysisMode = "quick" | "full";
 
 export const REPORT_DATA_SOURCE = "open-market";
-export const REPORT_DATA_VERSION = 9;
+export const REPORT_DATA_VERSION = 10;
 
 /**
  * Manual update for a period the provider has not ingested yet. This is a
@@ -138,6 +139,7 @@ export interface CompanyIntelligenceReport {
   dataSource: "open-market" | "sectors";
   dataVersion: number;
   dataLimitations: string[];
+  grounding?: GroundingReport;
   synthesisFailed?: boolean;
   synthesisError?: string;
 

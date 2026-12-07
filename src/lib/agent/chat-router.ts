@@ -1,3 +1,5 @@
+import { isKnownTicker } from "@/lib/market/ticker-registry";
+
 /**
  * Utility for context-aware chat intent routing and IDX ticker extraction.
  * Distinguishes genuine IDX tickers from common 4-letter Indonesian/English words,
@@ -14,6 +16,9 @@ const COMMON_WORDS_BLACKLIST = new Set([
   "CARA", "AGAR", "BIAR", "DAPAT", "MAKA", "LEBI", "KURG", "TIDK", "TIDA", "BANY",
   "SEDI", "LIAT", "CEKK", "BAGI", "MANA", "GIMA", "APAK", "TENT", "SUDA", "BELU",
   "INFO", "DATA", "POST", "CHAT", "USER", "BOTS", "FULL", "FREE", "TEST", "WITH",
+  "NAIK", "BELI", "JUAL", "LABA", "RUGI", "BUKA", "TUTUP", "MURAH", "MAHAL",
+  "BAGUS", "JELEK", "UANG", "DANA", "LIHAT", "TANYA", "JAWAB", "BANTU", "MULAI",
+  "KERJA", "HARGA", "SAHAM", "EMITEN", "KIRIM", "PASAR",
   "WHEN", "WHAT", "MORE", "LESS", "GOOD", "MUCH", "SOME", "MANY", "VERY", "JUST",
   "WELL", "HAVE", "BEEN", "WILL", "FROM", "THEM", "THEY", "THIS", "THAT", "HERE",
 ]);
@@ -35,7 +40,11 @@ export function extractValidTickers(text: string): string[] {
     ) {
       continue;
     }
-    if (!COMMON_WORDS_BLACKLIST.has(sym) && !found.includes(sym)) {
+    if (
+      isKnownTicker(sym) &&
+      !COMMON_WORDS_BLACKLIST.has(sym) &&
+      !found.includes(sym)
+    ) {
       found.push(sym);
     }
   }
@@ -44,7 +53,26 @@ export function extractValidTickers(text: string): string[] {
   const capsMatches = text.matchAll(/\b([A-Z]{4})\b/g);
   for (const m of capsMatches) {
     const sym = m[1].toUpperCase();
-    if (!COMMON_WORDS_BLACKLIST.has(sym) && !found.includes(sym)) {
+    if (
+      isKnownTicker(sym) &&
+      !COMMON_WORDS_BLACKLIST.has(sym) &&
+      !found.includes(sym)
+    ) {
+      found.push(sym);
+    }
+  }
+
+  // 3. Lowercase tickers are accepted only when they exist in the IDX
+  // universe. This fixes "ptba" without treating ordinary words as tickers.
+  const lowerMatches = text.matchAll(/\b([a-z]{4})\b/g);
+  for (const m of lowerMatches) {
+    const sym = m[1].toUpperCase();
+    if (LOWERCASE_AMBIGUOUS_TICKERS.has(sym)) continue;
+    if (
+      isKnownTicker(sym) &&
+      !COMMON_WORDS_BLACKLIST.has(sym) &&
+      !found.includes(sym)
+    ) {
       found.push(sym);
     }
   }

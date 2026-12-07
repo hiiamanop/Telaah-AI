@@ -19,7 +19,7 @@ The product is a research and execution assistant, not a promise of returns.
 
 The first strategy is **BSJP (beli sore, jual pagi)**: buy near the close,
 hold overnight, sell at the next morning open. The detailed rules, costs, and
-backtest assumptions are in [BSJP_DAILY.md](BSJP_DAILY.md).
+backtest assumptions are in [BSJP_DAILY.md](../../BSJP_DAILY.md).
 
 This choice replaces the open holding-period question. Swing and intraday
 strategies remain out of scope for v1.

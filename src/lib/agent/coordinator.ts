@@ -24,6 +24,7 @@ import {
 } from "../quant/financials";
 import { analyzeFlowLens, FlowLensAnalysis } from "../quant/flow";
 import { getFundamentalUpdate } from "../market/financial-overrides";
+import { getCompanyName } from "@/lib/sectors/companies";
 import {
   AnalysisMode,
   AtomicClaim,
@@ -250,7 +251,7 @@ export async function executeEvidencePlan(
 
   let quarterlyPromise: Promise<QuarterlyFinancialMetrics[] | null> =
     needFinancials && hasCapability("quarterlyFinancials")
-      ? provider.getQuarterlyFinancials(clean, mode === "full" ? 4 : 2).catch(() => null)
+      ? provider.getQuarterlyFinancials(clean, 5).catch(() => null)
       : Promise.resolve(null);
 
   let segmentsPromise: Promise<any | null> = hasCapability("segments")
@@ -290,7 +291,7 @@ export async function executeEvidencePlan(
     );
   }
 
-  const companyName = companyReport?.company_name || `PT ${clean} Tbk`;
+  const companyName = companyReport?.company_name || getCompanyName(clean) || clean;
   const dataLimitations: string[] = [];
 
   if (!companyReport) {
@@ -352,7 +353,7 @@ export async function executeEvidencePlan(
     evidenceRecords.push({
       id: "ev_overview_01",
       module: "overview",
-      sourceEndpoint: `/v2/company/report/${clean}/?sections=overview`,
+      sourceEndpoint: `${provider.id}:company-profile:${clean}`,
       asOfDate: retrievedAt.split("T")[0],
       retrievedAt,
       summary: `Profil emiten ${clean}: Sektor ${companyReport.overview.sector || "N/A"}, Subsektor ${
@@ -382,6 +383,12 @@ export async function executeEvidencePlan(
     }
   }
 
+  if (financials.periods.length > 0 && financials.periods.length < 5) {
+    dataLimitations.push(
+      "Riwayat kuartalan kurang dari 5 periode; YoY tidak dihitung dari data kuartalan."
+    );
+  }
+
   if (
     fundamentalUpdate &&
     (!financials.latestPeriodDate ||
@@ -396,7 +403,7 @@ export async function executeEvidencePlan(
     evidenceRecords.push({
       id: "ev_fin_01",
       module: "financials",
-      sourceEndpoint: `/v2/financials/quarterly/${clean}/`,
+      sourceEndpoint: `${provider.id}:quarterly-financials:${clean}`,
       asOfDate: financials.latestPeriodDate || retrievedAt.split("T")[0],
       retrievedAt,
       summary: `Kinerja keuangan periode ${financials.latestPeriodDate}: Pendapatan Rp ${(
@@ -416,7 +423,7 @@ export async function executeEvidencePlan(
     evidenceRecords.push({
       id: "ev_flow_01",
       module: "flowlens",
-      sourceEndpoint: `/v2/broker-summary/${clean}/ & /v2/foreign-flow/${clean}/`,
+      sourceEndpoint: `${provider.id}:broker-summary+foreign-flow:${clean}`,
       asOfDate: flowLens.endDate || retrievedAt.split("T")[0],
       retrievedAt,
       summary: `FlowLens (${flowLens.totalTradingDays} hari bursa): Arus dana asing 5H Rp ${(
@@ -441,7 +448,7 @@ export async function executeEvidencePlan(
     evidenceRecords.push({
       id: "ev_tech_01",
       module: "technical",
-      sourceEndpoint: `/v2/daily/${clean}/`,
+      sourceEndpoint: `${provider.id}:daily-ohlcv:${clean}`,
       asOfDate: technical.lastDate,
       retrievedAt,
       summary: `Data teknikal per ${technical.lastDate}: Harga Rp ${technical.lastPrice} (${
@@ -509,7 +516,7 @@ export async function executeEvidencePlan(
       evidenceRecords.push({
         id: "ev_peers_01",
         module: "valuation",
-        sourceEndpoint: `/v2/company/report/${clean}/?sections=peers,valuation`,
+        sourceEndpoint: `${provider.id}:peers+valuation:${clean}`,
         asOfDate: retrievedAt.split("T")[0],
         retrievedAt,
         summary: `Peer Lens pembanding untuk subsektor ${group} dengan ${validPeers.length} emiten kompetitor.`,
@@ -537,7 +544,7 @@ export async function executeEvidencePlan(
     evidenceRecords.push({
       id: "ev_events_01",
       module: "events",
-      sourceEndpoint: `/v2/company/corporate-actions/${clean}/, /v2/filings/, /v2/news/`,
+      sourceEndpoint: `${provider.id}:corporate-actions+filings+news:${clean}`,
       asOfDate: retrievedAt.split("T")[0],
       retrievedAt,
       summary: `Terdapat ${normalizedActions.length} aksi korporasi tercatat, ${events.filings.length} keterbukaan kepemilikan/insider, dan ${events.news.length} berita terbaru.`,
@@ -563,7 +570,7 @@ export async function executeEvidencePlan(
     evidenceRecords.push({
       id: "ev_insider_01",
       module: "insider",
-      sourceEndpoint: `/v2/filings/?symbol=${clean} & /v2/company/report/${clean}/?sections=management,ownership`,
+      sourceEndpoint: `${provider.id}:filings+management+ownership:${clean}`,
       asOfDate: retrievedAt.split("T")[0],
       retrievedAt,
       summary: `Insider & Whale Radar: ${insiderRadar.summary}`,
@@ -584,7 +591,7 @@ export async function executeEvidencePlan(
     evidenceRecords.push({
       id: "ev_commodity_01",
       module: "commodity",
-      sourceEndpoint: `/v2/mining/* & Acuan Komoditas Global (${commodityLens.primaryCommodity})`,
+      sourceEndpoint: `local:commodity-lens+global-benchmarks:${commodityLens.primaryCommodity}`,
       asOfDate: retrievedAt.split("T")[0],
       retrievedAt,
       summary: `Commodity Lens: Emiten komoditas dengan eksposur utama ${commodityLens.primaryCommodity}. ${commodityLens.sensitivityEstimate.narrative}`,
@@ -607,7 +614,7 @@ export async function executeEvidencePlan(
       evidenceRecords.push({
         id: "ev_segments_01",
         module: "segments",
-        sourceEndpoint: `/v2/company/get-segments/${clean}/`,
+        sourceEndpoint: `${provider.id}:segments:${clean}`,
         asOfDate: String(segmentsData.financial_year || retrievedAt.split("T")[0]),
         retrievedAt,
         summary: `Segmen Pendapatan Resmi (${segmentsData.financial_year}): ${revSources.join(", ")}`,
@@ -642,24 +649,31 @@ export async function executeEvidencePlan(
   });
 
   // 11. Process Multi-Horizon Trading & Risk Plan
-  const tradingPlan = calculateTradingPlan({
-    symbol: clean,
-    technical,
-    flow: flowLens,
-    financials,
-    valuation: finalValuation,
-    integrity,
-  });
+  const tradingPlan =
+    calculateTradingPlan({
+      symbol: clean,
+      technical,
+      flow: flowLens,
+      financials,
+      valuation: finalValuation,
+      integrity,
+    }) ?? undefined;
 
-  evidenceRecords.push({
-    id: "ev_tradingplan_01",
-    module: "technical",
-    sourceEndpoint: "Telaah Multi-Horizon Quantitative Trading & Risk Engine",
-    asOfDate: retrievedAt.split("T")[0],
-    retrievedAt,
-    summary: `Trading Plan: Rekomendasi Horizon ${tradingPlan.horizons[tradingPlan.bestFitHorizon].label} (RRR ${tradingPlan.horizons[tradingPlan.bestFitHorizon].rrr}x). Support S1: Rp ${tradingPlan.supports.s1}, Resistance R1: Rp ${tradingPlan.resistances.r1}.`,
-    rawData: tradingPlan,
-  });
+  if (tradingPlan) {
+    evidenceRecords.push({
+      id: "ev_tradingplan_01",
+      module: "technical",
+      sourceEndpoint: "Telaah Multi-Horizon Quantitative Trading & Risk Engine",
+      asOfDate: retrievedAt.split("T")[0],
+      retrievedAt,
+      summary: `Trading Plan: Rekomendasi Horizon ${tradingPlan.horizons[tradingPlan.bestFitHorizon].label} (RRR ${tradingPlan.horizons[tradingPlan.bestFitHorizon].rrr}x). Support S1: Rp ${tradingPlan.supports.s1}, Resistance R1: Rp ${tradingPlan.resistances.r1}.`,
+      rawData: tradingPlan,
+    });
+  } else {
+    dataLimitations.push(
+      "Trading plan tidak tersedia karena harga/chart belum valid; tidak ada level yang dikarang."
+    );
+  }
 
   return {
     symbol: clean,

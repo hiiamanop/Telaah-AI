@@ -29,4 +29,10 @@ describe("extractValidTickers", () => {
   it("rejects unknown four-letter words", () => {
     expect(extractValidTickers("Analisis ZZZZ")).toEqual([]);
   });
+
+  it("does not treat greetings as tickers", () => {
+    expect(extractValidTickers("halo analisis BBCA")).toEqual(["BBCA"]);
+    expect(extractValidTickers("halo")).toEqual([]);
+    expect(extractValidTickers("selamat pagi")).toEqual([]);
+  });
 });

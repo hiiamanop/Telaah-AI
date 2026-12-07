@@ -11,7 +11,8 @@
     "test:watch": "vitest",
     "eval:v2": "tsx scripts/eval-v2.ts",
     "eval:cache": "tsx scripts/eval-cache.ts",
-    "eval:llm": "tsx scripts/eval-llm.ts"
+    "eval:llm": "tsx scripts/eval-llm.ts",
+    "eval:router": "tsx scripts/eval-router.ts"
   },
   "dependencies": {
     "clsx": "^2.1.1",

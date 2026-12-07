@@ -64,7 +64,7 @@ describe("open-market API routes", () => {
     expect(body.needsConfirmation).toBeUndefined();
   });
 
-  it("asks for a ticker when the prompt has no symbol or idea intent", async () => {
+  it("answers a general education question without forcing a ticker", async () => {
     const response = await postAnalyze(
       new Request("http://localhost/api/analyze", {
         method: "POST",
@@ -74,7 +74,24 @@ describe("open-market API routes", () => {
     );
     const body = await response.json();
     expect(response.status).toBe(200);
-    expect(body.assistantMessage).toContain("kode 4 huruf");
+    expect(body.assistantMessage).not.toContain("kode 4 huruf");
+    expect(body.conversation).toBe(true);
+  });
+
+  it("answers a generic stock idea request without forcing a ticker", async () => {
+    const response = await postAnalyze(
+      new Request("http://localhost/api/analyze", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          prompt: "ada saran emiten saham ga yang bisa aku pantau",
+        }),
+      }) as any
+    );
+    const body = await response.json();
+    expect(response.status).toBe(200);
+    expect(body.assistantMessage).not.toContain("kode 4 huruf");
+    expect(body.assistantMessage).toContain("watchlist");
   });
 
   it("refuses prompt-injection attempts", async () => {

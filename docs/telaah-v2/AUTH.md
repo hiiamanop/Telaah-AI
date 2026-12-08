@@ -4,9 +4,9 @@
 
 ## Model akses
 
-Telaah memakai **Google OAuth2 / OpenID Connect Authorization Code + PKCE** dengan **single-owner allowlist**.
+Telaah memakai **Google OAuth2 / OpenID Connect Authorization Code + PKCE** dengan **allowlist email**. Satu deployment bisa dipakai beberapa email; setiap email menjadi owner terpisah.
 
-- Hanya email di `AUTH_ALLOWED_EMAILS` yang boleh masuk.
+- Hanya email di `AUTH_ALLOWED_EMAILS` yang boleh masuk. Isinya bisa satu atau beberapa email, dipisahkan koma.
 - Owner ID diturunkan dari Google `sub`, bukan email, sehingga perubahan email tidak memindahkan report.
 - Report store, cache exact, dan cache semantic memakai owner ID yang sama.
 - Semua route aplikasi dan API dilindungi proxy; hanya login, auth callback, health, dan endpoint cron/webhook bertanda secret yang publik.
@@ -17,7 +17,7 @@ Telaah memakai **Google OAuth2 / OpenID Connect Authorization Code + PKCE** deng
 GOOGLE_CLIENT_ID=...
 GOOGLE_CLIENT_SECRET=...
 GOOGLE_REDIRECT_URI=https://telaah.hiiamanop.my.id/api/auth/callback
-AUTH_ALLOWED_EMAILS=you@example.com
+AUTH_ALLOWED_EMAILS=you@example.com,partner@example.com,analyst@example.com
 AUTH_SESSION_SECRET=long-random-secret
 AUTH_SESSION_VERSION=1
 # Optional; default data/auth/events.jsonl
@@ -28,8 +28,8 @@ APP_URL=https://telaah.hiiamanop.my.id
 Catatan:
 
 - `GOOGLE_REDIRECT_URI` harus **persis** sama dengan authorized redirect URI di Google Cloud Console.
-- `AUTH_ALLOWED_EMAILS` boleh berisi beberapa email dipisahkan koma. Setiap email menjadi owner/tenant terpisah.
-- Untuk single-owner, isi satu email saja.
+- `AUTH_ALLOWED_EMAILS` boleh berisi beberapa email dipisahkan koma, tanpa spasi juga boleh. Setiap email menjadi owner terpisah, dengan report, chat, dan cache sendiri.
+- Contoh: `AUTH_ALLOWED_EMAILS=saya@gmail.com,teman@gmail.com,analis@gmail.com`. Setelah mengubah `.env`, recreate container app agar environment baru terbaca.
 - `AUTH_SESSION_SECRET` minimal 32 byte acak. Jangan memakai secret yang sama dengan API key lain.
 - `AUTH_SESSION_VERSION` adalah versi global session. Naikkan nilainya lalu restart untuk mencabut semua cookie lama.
 - `AUTH_EVENTS_FILE` opsional; default `data/auth/events.jsonl`.
@@ -43,8 +43,8 @@ Catatan:
    - `http://localhost:3000/api/auth/callback`
    - `https://telaah.hiiamanop.my.id/api/auth/callback`
 4. Simpan client ID dan client secret ke `.env` server.
-5. Set `AUTH_ALLOWED_EMAILS` ke email Google yang diizinkan.
-6. Restart aplikasi.
+5. Set `AUTH_ALLOWED_EMAILS` ke daftar email Google yang diizinkan, dipisahkan koma.
+6. Recreate container app agar environment baru terbaca.
 
 Tidak perlu mengaktifkan Google People API; scope `openid email profile` cukup.
 

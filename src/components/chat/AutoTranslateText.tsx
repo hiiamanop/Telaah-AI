@@ -4,16 +4,18 @@ import React, { useEffect, useState, useRef } from "react";
 import { useI18n } from "@/lib/i18n/context";
 import { MarkdownText } from "./MarkdownText";
 import type { NumericCitation } from "@/lib/agent/grounding";
+import type { EvidenceRecord } from "@/lib/agent/types";
 
 interface AutoTranslateTextProps {
   text: string;
   isUser?: boolean;
   className?: string;
   citations?: NumericCitation[];
+  evidenceRecords?: EvidenceRecord[];
   onSelectEvidence?: (evidenceId: string) => void;
 }
 
-export function AutoTranslateText({ text, isUser, className = "", citations, onSelectEvidence }: AutoTranslateTextProps) {
+export function AutoTranslateText({ text, isUser, className = "", citations, evidenceRecords, onSelectEvidence }: AutoTranslateTextProps) {
   const { locale } = useI18n();
   const [displayText, setDisplayText] = useState(text);
   const [isTranslating, setIsTranslating] = useState(false);
@@ -68,6 +70,7 @@ export function AutoTranslateText({ text, isUser, className = "", citations, onS
         isUser={isUser}
         className={className}
         citations={citations}
+        evidenceRecords={evidenceRecords}
         onSelectEvidence={onSelectEvidence}
       />
     </div>

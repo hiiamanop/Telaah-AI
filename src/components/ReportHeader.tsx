@@ -628,6 +628,7 @@ export const ReportHeader: React.FC<ReportHeaderProps> = ({
               text={integrity?.retailSummary || report.directAnswer}
               className="text-white"
               citations={retailCitations}
+              evidenceRecords={report.evidenceRecords}
               onSelectEvidence={onSelectEvidence}
             />
           </div>
@@ -645,6 +646,7 @@ export const ReportHeader: React.FC<ReportHeaderProps> = ({
                   text={report.directAnswer}
                   className="text-white font-medium"
                   citations={numericCitations}
+                  evidenceRecords={report.evidenceRecords}
                   onSelectEvidence={onSelectEvidence}
                 />
               </div>
@@ -654,6 +656,7 @@ export const ReportHeader: React.FC<ReportHeaderProps> = ({
                     text={report.executiveSummary}
                     className="text-slate-200"
                     citations={numericCitations}
+                    evidenceRecords={report.evidenceRecords}
                     onSelectEvidence={onSelectEvidence}
                   />
                 </div>

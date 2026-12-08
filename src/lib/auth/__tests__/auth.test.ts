@@ -23,6 +23,7 @@ const PROFILE = {
 afterEach(() => {
   delete process.env.AUTH_SESSION_SECRET;
   delete process.env.AUTH_ALLOWED_EMAILS;
+  delete process.env.AUTH_ALLOW_ANY_GOOGLE_EMAIL;
   delete process.env.AUTH_SESSION_VERSION;
   delete process.env.GOOGLE_CLIENT_ID;
   delete process.env.GOOGLE_CLIENT_SECRET;
@@ -113,5 +114,21 @@ describe("google helpers", () => {
     process.env.GOOGLE_CLIENT_SECRET = "client-secret";
     process.env.AUTH_SESSION_SECRET = "session-secret";
     expect(googleAuthConfigured()).toBe(true);
+  });
+
+  it("can open signup to any verified Google email when explicitly enabled", () => {
+    process.env.AUTH_ALLOW_ANY_GOOGLE_EMAIL = "1";
+    process.env.AUTH_ALLOWED_EMAILS = "";
+    process.env.GOOGLE_CLIENT_ID = "client-id";
+    process.env.GOOGLE_CLIENT_SECRET = "client-secret";
+    process.env.AUTH_SESSION_SECRET = "session-secret";
+    expect(googleAuthConfigured()).toBe(true);
+    expect(isEmailAllowed("anyone@gmail.com")).toBe(true);
+  });
+
+  it("keeps signup closed without the open-signup flag", () => {
+    process.env.AUTH_ALLOW_ANY_GOOGLE_EMAIL = "0";
+    process.env.AUTH_ALLOWED_EMAILS = "owner@example.com";
+    expect(isEmailAllowed("anyone@gmail.com")).toBe(false);
   });
 });

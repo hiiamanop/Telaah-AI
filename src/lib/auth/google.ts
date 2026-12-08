@@ -96,11 +96,18 @@ export function googleRedirectUri(req?: NextRequest): string {
   return `${appBaseUrl(req)}/api/auth/callback`;
 }
 
+function allowAnyGoogleEmail(): boolean {
+  const value = (process.env.AUTH_ALLOW_ANY_GOOGLE_EMAIL ?? "")
+    .trim()
+    .toLowerCase();
+  return value === "1" || value === "true" || value === "yes" || value === "on";
+}
+
 export function googleAuthConfigured(): boolean {
   return Boolean(
     googleClientId() &&
       googleClientSecret() &&
-      allowedEmails().length > 0 &&
+      (allowedEmails().length > 0 || allowAnyGoogleEmail()) &&
       (process.env.AUTH_SESSION_SECRET ||
         process.env.OWNER_SECRET ||
         process.env.SESSION_SECRET)
@@ -108,6 +115,10 @@ export function googleAuthConfigured(): boolean {
 }
 
 export function isEmailAllowed(email: string): boolean {
+  // The OAuth callback only reaches this function after Google confirms
+  // email_verified === true. This flag therefore opens signup, not unverified
+  // or unauthenticated access.
+  if (allowAnyGoogleEmail()) return true;
   const normalized = email.trim().toLowerCase();
   return allowedEmails().some((entry) =>
     entry.startsWith("@")

@@ -6,7 +6,8 @@
 
 Telaah memakai **Google OAuth2 / OpenID Connect Authorization Code + PKCE** dengan **allowlist email**. Satu deployment bisa dipakai beberapa email; setiap email menjadi owner terpisah.
 
-- Hanya email di `AUTH_ALLOWED_EMAILS` yang boleh masuk. Isinya bisa satu atau beberapa email, dipisahkan koma.
+- Hanya email di `AUTH_ALLOWED_EMAILS` yang boleh masuk. Isinya bisa satu atau beberapa email, dipisahkan koma, atau aturan domain seperti `@std.stei.itb.ac.id`.
+- Set `AUTH_ALLOW_ANY_GOOGLE_EMAIL=1` untuk membuka login ke **semua akun Google yang email-nya sudah terverifikasi**. Ini open registration, bukan whitelist.
 - Owner ID diturunkan dari Google `sub`, bukan email, sehingga perubahan email tidak memindahkan report.
 - Report store, cache exact, dan cache semantic memakai owner ID yang sama.
 - Semua route aplikasi dan API dilindungi proxy; hanya login, auth callback, health, dan endpoint cron/webhook bertanda secret yang publik.
@@ -18,6 +19,8 @@ GOOGLE_CLIENT_ID=...
 GOOGLE_CLIENT_SECRET=...
 GOOGLE_REDIRECT_URI=https://telaah.hiiamanop.my.id/api/auth/callback
 AUTH_ALLOWED_EMAILS=you@example.com,@std.stei.itb.ac.id
+# Optional: allow any verified Google email (open registration)
+AUTH_ALLOW_ANY_GOOGLE_EMAIL=0
 AUTH_SESSION_SECRET=long-random-secret
 AUTH_SESSION_VERSION=1
 # Optional; default data/auth/events.jsonl
@@ -31,6 +34,7 @@ Catatan:
 - `AUTH_ALLOWED_EMAILS` boleh berisi beberapa email dipisahkan koma, tanpa spasi juga boleh. Setiap email menjadi owner terpisah, dengan report, chat, dan cache sendiri.
 - Entri yang diawali `@` adalah aturan domain: semua akun Google dengan domain persis itu boleh masuk. Contoh `@std.stei.itb.ac.id` mengizinkan `mahasiswa@std.stei.itb.ac.id`, tetapi tidak `mahasiswa@stei.itb.ac.id` atau subdomain lain.
 - Contoh campuran: `AUTH_ALLOWED_EMAILS=saya@gmail.com,teman@gmail.com,@std.stei.itb.ac.id`. Setelah mengubah `.env`, recreate container app agar environment baru terbaca.
+- `AUTH_ALLOW_ANY_GOOGLE_EMAIL=1` membuka aplikasi untuk semua akun Google terverifikasi; setiap login menjadi owner baru. Gunakan hanya kalau risiko pemakaian GPU, storage, dan session Stockbit oleh publik sudah diterima.
 - `AUTH_SESSION_SECRET` minimal 32 byte acak. Jangan memakai secret yang sama dengan API key lain.
 - `AUTH_SESSION_VERSION` adalah versi global session. Naikkan nilainya lalu restart untuk mencabut semua cookie lama.
 - `AUTH_EVENTS_FILE` opsional; default `data/auth/events.jsonl`.

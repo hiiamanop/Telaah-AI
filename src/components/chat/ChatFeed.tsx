@@ -204,6 +204,11 @@ export const ChatFeed: React.FC<ChatFeedProps> = ({
                       onOpenDividendCalc(msg.stockCard.report);
                     }
                   }}
+                  onOpenTerminal={() => {
+                    if (onOpenDeepDive && msg.stockCard?.report) {
+                      onOpenDeepDive(msg.stockCard.report);
+                    }
+                  }}
                 />
               ) : msg.stockCard ? (
                 <StockMiniCard

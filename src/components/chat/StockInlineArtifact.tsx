@@ -32,6 +32,7 @@ interface StockInlineArtifactProps {
   onShare?: () => void;
   onOpenTradingPlan?: () => void;
   onOpenDividendCalc?: () => void;
+  onOpenTerminal?: () => void;
 }
 
 export const StockInlineArtifact: React.FC<StockInlineArtifactProps> = ({
@@ -41,6 +42,7 @@ export const StockInlineArtifact: React.FC<StockInlineArtifactProps> = ({
   onShare = () => {},
   onOpenTradingPlan = () => {},
   onOpenDividendCalc = () => {},
+  onOpenTerminal,
 }) => {
   const [isExpanded, setIsExpanded] = useState(false);
   const [activeTab, setActiveTab] = useState<"overview" | "financials" | "flow" | "technical" | "peers" | "all">("overview");
@@ -59,22 +61,35 @@ export const StockInlineArtifact: React.FC<StockInlineArtifactProps> = ({
       />
 
       {/* 2. Toggle Bar Modul Rinci */}
-      <div className="px-4 py-2.5 bg-slate-50 dark:bg-white/5 border-t border-slate-200 dark:border-white/10 flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <Sparkles className="w-4 h-4 text-amber-500" />
-          <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+      <div className="px-4 py-2.5 bg-slate-50 dark:bg-white/5 border-t border-slate-200 dark:border-white/10 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-2">
+          <Sparkles className="w-4 h-4 shrink-0 text-amber-500" />
+          <span className="truncate text-xs font-semibold text-slate-700 dark:text-slate-300">
             {isExpanded ? "Navigasi Modul Terbuka" : "Eksplorasi Modul Finansial, Bandar & Teknikal"}
           </span>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setIsExpanded(!isExpanded)}
-          className="flex items-center gap-1.5 px-3 py-1 text-xs font-semibold rounded-md bg-white dark:bg-black border border-slate-200 dark:border-white/15 text-slate-800 dark:text-slate-200 hover:border-zinc-500 hover:text-zinc-950 transition"
-        >
-          <span>{isExpanded ? "Tutup Rincian Modul" : "Buka Modul Riset Lengkap"}</span>
-          {isExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-        </button>
+        <div className="flex shrink-0 items-center gap-2">
+          {onOpenTerminal && (
+            <button
+              type="button"
+              onClick={onOpenTerminal}
+              className="flex items-center gap-1.5 rounded-md bg-zinc-900 px-3 py-1 text-xs font-semibold text-white transition hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-white"
+              title={`Buka terminal ${report.symbol}`}
+            >
+              <ExternalLink className="w-3.5 h-3.5" />
+              <span>Buka Terminal</span>
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => setIsExpanded(!isExpanded)}
+            className="flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-800 transition hover:border-zinc-500 hover:text-zinc-950 dark:border-white/15 dark:bg-black dark:text-slate-200"
+          >
+            <span>{isExpanded ? "Tutup Rincian Modul" : "Buka Modul Riset Lengkap"}</span>
+            {isExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+          </button>
+        </div>
       </div>
 
       {/* 3. Area Modul Terbuka (Accordion) */}

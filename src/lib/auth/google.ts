@@ -77,7 +77,7 @@ export function googleClientSecret(): string {
 export function allowedEmails(): string[] {
   return (process.env.AUTH_ALLOWED_EMAILS ?? "")
     .split(",")
-    .map((email) => email.trim().toLowerCase())
+    .map((entry) => entry.trim().toLowerCase())
     .filter(Boolean);
 }
 
@@ -108,7 +108,12 @@ export function googleAuthConfigured(): boolean {
 }
 
 export function isEmailAllowed(email: string): boolean {
-  return allowedEmails().includes(email.trim().toLowerCase());
+  const normalized = email.trim().toLowerCase();
+  return allowedEmails().some((entry) =>
+    entry.startsWith("@")
+      ? normalized.endsWith(entry)
+      : normalized === entry
+  );
 }
 
 export function buildGoogleAuthUrl(params: {

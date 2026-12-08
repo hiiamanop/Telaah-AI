@@ -7,7 +7,11 @@ import {
   safeReturnTo,
   verifySessionToken,
 } from "../session";
-import { isEmailAllowed, pkceChallenge } from "../google";
+import {
+  googleAuthConfigured,
+  isEmailAllowed,
+  pkceChallenge,
+} from "../google";
 
 const PROFILE = {
   sub: "google-sub-123",
@@ -20,6 +24,10 @@ afterEach(() => {
   delete process.env.AUTH_SESSION_SECRET;
   delete process.env.AUTH_ALLOWED_EMAILS;
   delete process.env.AUTH_SESSION_VERSION;
+  delete process.env.GOOGLE_CLIENT_ID;
+  delete process.env.GOOGLE_CLIENT_SECRET;
+  delete process.env.OWNER_SECRET;
+  delete process.env.SESSION_SECRET;
 });
 
 describe("auth session", () => {
@@ -88,5 +96,22 @@ describe("google helpers", () => {
     process.env.AUTH_ALLOWED_EMAILS = "Owner@Example.com, second@example.com";
     expect(isEmailAllowed("owner@example.com")).toBe(true);
     expect(isEmailAllowed("other@example.com")).toBe(false);
+  });
+
+  it("allows every email at an allowlisted domain", () => {
+    process.env.AUTH_ALLOWED_EMAILS =
+      "owner@example.com,@std.stei.itb.ac.id";
+    expect(isEmailAllowed("student@std.stei.itb.ac.id")).toBe(true);
+    expect(isEmailAllowed("STUDENT@STD.STEI.ITB.AC.ID")).toBe(true);
+    expect(isEmailAllowed("student@stei.itb.ac.id")).toBe(false);
+    expect(isEmailAllowed("student@evilstd.stei.itb.ac.id")).toBe(false);
+  });
+
+  it("treats a domain rule as configured auth", () => {
+    process.env.AUTH_ALLOWED_EMAILS = "@std.stei.itb.ac.id";
+    process.env.GOOGLE_CLIENT_ID = "client-id";
+    process.env.GOOGLE_CLIENT_SECRET = "client-secret";
+    process.env.AUTH_SESSION_SECRET = "session-secret";
+    expect(googleAuthConfigured()).toBe(true);
   });
 });

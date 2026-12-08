@@ -17,7 +17,7 @@ Telaah memakai **Google OAuth2 / OpenID Connect Authorization Code + PKCE** deng
 GOOGLE_CLIENT_ID=...
 GOOGLE_CLIENT_SECRET=...
 GOOGLE_REDIRECT_URI=https://telaah.hiiamanop.my.id/api/auth/callback
-AUTH_ALLOWED_EMAILS=you@example.com,partner@example.com,analyst@example.com
+AUTH_ALLOWED_EMAILS=you@example.com,@std.stei.itb.ac.id
 AUTH_SESSION_SECRET=long-random-secret
 AUTH_SESSION_VERSION=1
 # Optional; default data/auth/events.jsonl
@@ -29,7 +29,8 @@ Catatan:
 
 - `GOOGLE_REDIRECT_URI` harus **persis** sama dengan authorized redirect URI di Google Cloud Console.
 - `AUTH_ALLOWED_EMAILS` boleh berisi beberapa email dipisahkan koma, tanpa spasi juga boleh. Setiap email menjadi owner terpisah, dengan report, chat, dan cache sendiri.
-- Contoh: `AUTH_ALLOWED_EMAILS=saya@gmail.com,teman@gmail.com,analis@gmail.com`. Setelah mengubah `.env`, recreate container app agar environment baru terbaca.
+- Entri yang diawali `@` adalah aturan domain: semua akun Google dengan domain persis itu boleh masuk. Contoh `@std.stei.itb.ac.id` mengizinkan `mahasiswa@std.stei.itb.ac.id`, tetapi tidak `mahasiswa@stei.itb.ac.id` atau subdomain lain.
+- Contoh campuran: `AUTH_ALLOWED_EMAILS=saya@gmail.com,teman@gmail.com,@std.stei.itb.ac.id`. Setelah mengubah `.env`, recreate container app agar environment baru terbaca.
 - `AUTH_SESSION_SECRET` minimal 32 byte acak. Jangan memakai secret yang sama dengan API key lain.
 - `AUTH_SESSION_VERSION` adalah versi global session. Naikkan nilainya lalu restart untuk mencabut semua cookie lama.
 - `AUTH_EVENTS_FILE` opsional; default `data/auth/events.jsonl`.

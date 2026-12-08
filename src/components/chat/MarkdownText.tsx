@@ -1,19 +1,22 @@
 "use client";
 
 import React from "react";
-import { Database } from "lucide-react";
 import { NumericCitation, extractNumberSpans } from "@/lib/agent/grounding";
+import type { EvidenceRecord } from "@/lib/agent/types";
+import { CitationBadge } from "./CitationBadge";
 
 interface MarkdownTextProps {
   content: string;
   className?: string;
   isUser?: boolean;
   citations?: NumericCitation[];
+  evidenceRecords?: EvidenceRecord[];
   onSelectEvidence?: (evidenceId: string) => void;
 }
 
 interface CitationContext {
   citations: Map<string, NumericCitation>;
+  evidenceById: Map<string, EvidenceRecord>;
   onSelectEvidence?: (evidenceId: string) => void;
 }
 
@@ -42,18 +45,12 @@ function renderTextWithCitations(
     nodes.push(
       <span key={`cite-${index}`} className="whitespace-nowrap">
         {text.slice(token.start, token.end)}
-        <button
-          type="button"
-          onClick={(event) => {
-            event.stopPropagation();
-            context.onSelectEvidence?.(citation.evidenceIds[0]);
-          }}
-          title={`Sumber: ${citation.evidenceIds.join(", ")}`}
-          aria-label={`Lihat bukti angka ${token.raw}`}
-          className="ml-0.5 inline-flex align-super text-indigo-600 dark:text-indigo-400 hover:text-indigo-500 dark:hover:text-indigo-300 transition-colors"
-        >
-          <Database className="h-2.5 w-2.5" strokeWidth={2.4} />
-        </button>
+        <CitationBadge
+          raw={token.raw}
+          citation={citation}
+          evidenceById={context.evidenceById}
+          onSelectEvidence={context.onSelectEvidence}
+        />
       </span>
     );
     cursor = token.end;
@@ -183,6 +180,7 @@ export const MarkdownText: React.FC<MarkdownTextProps> = ({
   className = "",
   isUser = false,
   citations,
+  evidenceRecords,
   onSelectEvidence,
 }) => {
   if (!content) return null;
@@ -192,6 +190,9 @@ export const MarkdownText: React.FC<MarkdownTextProps> = ({
       ? {
           citations: new Map(
             citations.map((citation) => [citationKey(citation.raw), citation])
+          ),
+          evidenceById: new Map(
+            (evidenceRecords ?? []).map((record) => [record.id, record])
           ),
           onSelectEvidence,
         }

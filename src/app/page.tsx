@@ -423,26 +423,15 @@ export default function Home() {
   };
 
   const handleNewChat = () => {
-    const newSessionId = "chat_" + Date.now();
-    const newSession: ChatSession = {
-      id: newSessionId,
-      title: "Obrolan Baru",
-      date: new Date().toLocaleDateString("id-ID"),
-      messages: [],
-      report: null, // Obrolan baru bersih tanpa terikat emiten sebelumnya
-    };
-    const updated = [newSession, ...sessions];
-    persistSessions(updated);
-    void saveChatSessionNow(newSession).catch((error) => {
-      console.warn("Gagal menyimpan sesi baru ke server:", error);
-    });
-    setActiveSessionId(newSessionId);
+    // A new chat is a draft until the first message is sent. Persisting an
+    // empty session here makes deleting the active chat look like "new chat".
+    setActiveSessionId(null);
     setMessages([]);
     setReport(null); // Reset konteks emiten global
     setViewMode("chat");
     if (typeof window !== "undefined") {
       const url = new URL(window.location.href);
-      url.searchParams.set("session", newSessionId);
+      url.searchParams.delete("session");
       url.searchParams.delete("newChat");
       window.history.replaceState(null, "", url.toString());
     }

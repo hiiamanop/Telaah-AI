@@ -17,7 +17,8 @@ Dokumen di repo ini harus sesuai dengan kode Telaah v.1 yang benar-benar berjala
 | [`telaah-v2/CHANGELOG.md`](./telaah-v2/CHANGELOG.md) | Remediasi audit v.1 dan perubahan Telaah v.2 |
 | [`telaah-v2/OPS.md`](./telaah-v2/OPS.md) | Health, dashboard, autostart, backup, dan revocation |
 | [`telaah-v2/RESIDUAL.md`](./telaah-v2/RESIDUAL.md) | Risiko dan pekerjaan yang masih tersisa di v.2 |
-| [`telaah-v2/TELAAH_V1_VS_V2_DEV.html`](./telaah-v2/TELAAH_V1_VS_V2_DEV.html) | Deck dev 16 slide: as-is v1, gap, dan perbaikan v2 |
+| [`telaah-v2/TELAAH_V1_VS_V2_DEV.html`](./telaah-v2/TELAAH_V1_VS_V2_DEV.html) | Deck dev versi detail: as-is v1, gap, dan perbaikan v2 (16 slide, interaktif) |
+| [`telaah-v2/TELAAH_V1_VS_V2_DEV.pptx`](./telaah-v2/TELAAH_V1_VS_V2_DEV.pptx) | Deck ringkas 8 slide: analisa v1 → v2 dan perbaikan fitur, dengan speaker notes |
 | [`../README.md`](../README.md) | Produk, fitur, quickstart, environment, route utama |
 | [`../TODO.md`](../TODO.md) | Task tracker operasional |
 
